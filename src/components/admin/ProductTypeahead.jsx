@@ -1,9 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Search } from 'lucide-react';
 
-const API_BASE_URL = import.meta.env.PROD 
-  ? '/api/v1' 
-  : (import.meta.env.VITE_API_URL || 'http://localhost:5001/api/v1');
+const API_BASE_URL = '/api/v1';
 
 /**
  * Reusable Product Typeahead Component
@@ -69,13 +67,13 @@ export default function ProductTypeahead({ onSelectProduct, placeholder = "Type 
             setQuery(e.target.value);
             setIsOpen(true);
           }}
-          className="w-full bg-[#111116] border border-white/10 rounded-lg pl-8 pr-3 py-1.5 text-xs text-white placeholder:text-zinc-500 focus:outline-none focus:border-blue-500 transition-colors"
+          className="w-full bg-[var(--shop-surface)] border border-[var(--shop-border)] rounded-lg pl-8 pr-3 py-1.5 text-xs text-white placeholder:text-zinc-500 focus:outline-none focus:border-blue-500 transition-colors"
         />
         <Search size={12} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-zinc-500 pointer-events-none" />
       </div>
 
       {isOpen && query.trim().length >= 3 && (
-        <div className="absolute right-0 top-full mt-1.5 z-50 w-full sm:w-80 bg-[#18181b] border border-white/15 rounded-xl shadow-2xl overflow-hidden max-h-60 overflow-y-auto">
+        <div className="absolute right-0 top-full mt-1.5 z-50 w-full sm:w-80 bg-[var(--shop-surface)] border border-[var(--shop-border)] rounded-xl shadow-2xl overflow-hidden max-h-60 overflow-y-auto">
           {isLoading ? (
             <div className="p-3 text-center text-xs text-zinc-400 font-mono">Searching products...</div>
           ) : suggestions.length === 0 ? (
@@ -90,7 +88,7 @@ export default function ProductTypeahead({ onSelectProduct, placeholder = "Type 
                   setQuery('');
                   setIsOpen(false);
                 }}
-                className="w-full text-left px-3 py-2 border-b border-white/5 hover:bg-blue-500/10 transition-colors flex justify-between items-center group cursor-pointer"
+                className="w-full text-left px-3 py-2 border-b border-[var(--shop-border)] hover:bg-blue-500/10 transition-colors flex justify-between items-center group cursor-pointer"
               >
                 <div className="truncate pr-2">
                   <span className="text-[11px] font-bold text-white block truncate">{car.brand} {car.name}</span>

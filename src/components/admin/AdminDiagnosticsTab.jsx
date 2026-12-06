@@ -26,14 +26,14 @@ export default function AdminDiagnosticsTab({
   return (
     <div className="space-y-6">
       {/* Header and Sub-navigation */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-white/5">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[var(--shop-border)]">
         <div>
           <h3 className="text-base font-black uppercase tracking-wider text-white">Observability & Diagnostics</h3>
-          <p className="text-[10px] text-[#888888] mt-0.5">Monitor system health, performance, and application errors.</p>
+          <p className="text-[10px] text-[var(--shop-muted)] mt-0.5">Monitor system health, performance, and application errors.</p>
         </div>
         
         {/* Sub-tabs menu */}
-        <div className="flex flex-wrap gap-1 bg-[#141414] border border-white/5 p-1 rounded-xl">
+        <div className="flex flex-wrap gap-1 bg-[var(--shop-surface)] border border-[var(--shop-border)] p-1 rounded-xl">
           {[
             { id: 'health', label: 'System Health', icon: Server },
             { id: 'errors', label: 'Telemetry Errors', icon: AlertTriangle }
@@ -47,7 +47,7 @@ export default function AdminDiagnosticsTab({
                 className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-wider transition-colors cursor-pointer border ${
                   active
                     ? 'bg-[#ff5500]/10 border-[#ff5500]/30 text-[#ff5500]'
-                    : 'border-transparent text-[#888888] hover:text-white'
+                    : 'border-transparent text-[var(--shop-muted)] hover:text-white'
                 }`}
               >
                 <SubIcon size={12} />
@@ -63,37 +63,37 @@ export default function AdminDiagnosticsTab({
         <div className="space-y-6">
           {/* System Health Status Grid (Bento Style) */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            <div className="bg-[#141414] border border-white/5 rounded-2xl p-5 space-y-4">
+            <div className="bg-[var(--shop-surface)] border border-[var(--shop-border)] rounded-2xl p-5 space-y-4">
               <div className="flex items-center justify-between">
-                <span className="text-[10px] font-mono text-[#888888] uppercase tracking-wider">Database Node</span>
+                <span className="text-[10px] font-mono text-[var(--shop-muted)] uppercase tracking-wider">Database Node</span>
                 <span className={`w-2 h-2 rounded-full ${(healthStatus?.database?.status === 'up' || healthStatus?.database?.status === 'healthy') ? 'bg-emerald-400 shadow-[0_0_10px_rgba(52,211,153,0.3)]' : 'bg-red-400 animate-pulse'} flex-shrink-0`} />
               </div>
               <div>
                 <h4 className="text-xs font-bold text-white uppercase tracking-wider">PostgreSQL Gateway</h4>
-                <p className="text-[10px] text-[#888888] font-mono mt-1">Status: {(healthStatus?.database?.status === 'up' || healthStatus?.database?.status === 'healthy') ? 'ONLINE (ACTIVE)' : 'OFFLINE'}</p>
+                <p className="text-[10px] text-[var(--shop-muted)] font-mono mt-1">Status: {(healthStatus?.database?.status === 'up' || healthStatus?.database?.status === 'healthy') ? 'ONLINE (ACTIVE)' : 'OFFLINE'}</p>
               </div>
             </div>
 
-            <div className="bg-[#141414] border border-white/5 rounded-2xl p-5 space-y-4">
+            <div className="bg-[var(--shop-surface)] border border-[var(--shop-border)] rounded-2xl p-5 space-y-4">
               <div className="flex items-center justify-between">
-                <span className="text-[10px] font-mono text-[#888888] uppercase tracking-wider">System Environment</span>
+                <span className="text-[10px] font-mono text-[var(--shop-muted)] uppercase tracking-wider">System Environment</span>
                 <span className="w-2 h-2 rounded-full bg-cyan-400 shadow-[0_0_10px_rgba(34,211,238,0.3)] flex-shrink-0" />
               </div>
               <div>
                 <h4 className="text-xs font-bold text-white uppercase tracking-wider">Vite & Node Runtime</h4>
-                <p className="text-[10px] text-[#888888] font-mono mt-1">Environment: {import.meta.env.MODE.toUpperCase()}</p>
+                <p className="text-[10px] text-[var(--shop-muted)] font-mono mt-1">Environment: {import.meta.env.MODE.toUpperCase()}</p>
                 <p className="text-[9px] text-zinc-500 font-mono mt-0.5">V: {healthStatus?.version || '1.0.0-GA'}</p>
               </div>
             </div>
 
-            <div className="bg-[#141414] border border-white/5 rounded-2xl p-5 space-y-4">
+            <div className="bg-[var(--shop-surface)] border border-[var(--shop-border)] rounded-2xl p-5 space-y-4">
               <div className="flex items-center justify-between">
-                <span className="text-[10px] font-mono text-[#888888] uppercase tracking-wider">Build Revision</span>
+                <span className="text-[10px] font-mono text-[var(--shop-muted)] uppercase tracking-wider">Build Revision</span>
                 <span className="w-2 h-2 rounded-full bg-purple-400 shadow-[0_0_10px_rgba(192,132,252,0.3)] flex-shrink-0" />
               </div>
               <div>
                 <h4 className="text-xs font-bold text-white uppercase tracking-wider">Git Commit</h4>
-                <p className="text-[10px] text-[#888888] font-mono mt-1 truncate block" title={healthStatus?.commit || healthStatus?.git?.commit}>
+                <p className="text-[10px] text-[var(--shop-muted)] font-mono mt-1 truncate block" title={healthStatus?.commit || healthStatus?.git?.commit}>
                   SHA: {healthStatus?.commit && healthStatus?.commit !== 'N/A' ? healthStatus.commit.slice(0, 8) : (healthStatus?.git?.commit ? healthStatus.git.commit.slice(0, 8) : 'DEVELOPMENT_BUILD')}
                 </p>
               </div>
@@ -101,16 +101,16 @@ export default function AdminDiagnosticsTab({
           </div>
 
           {/* Latency & Metrics Charts */}
-          <div className="bg-[#141414] border border-white/5 rounded-2xl p-6 space-y-6">
+          <div className="bg-[var(--shop-surface)] border border-[var(--shop-border)] rounded-2xl p-6 space-y-6">
             <div>
               <h4 className="text-xs font-black uppercase tracking-wider text-white">Route Performance Metrics</h4>
-              <p className="text-[10px] text-[#888888] mt-0.5">Monitors latency and response size profiles across routes.</p>
+              <p className="text-[10px] text-[var(--shop-muted)] mt-0.5">Monitors latency and response size profiles across routes.</p>
             </div>
 
             {perfLoading ? (
-              <div className="py-8 text-center text-[#888888] text-xs animate-pulse font-mono">Analyzing profiles...</div>
+              <div className="py-8 text-center text-[var(--shop-muted)] text-xs animate-pulse font-mono">Analyzing profiles...</div>
             ) : perfStats.length === 0 ? (
-              <div className="py-8 text-center text-[#888888] text-xs font-mono">No metrics recorded yet. Trigger api calls to log statistics.</div>
+              <div className="py-8 text-center text-[var(--shop-muted)] text-xs font-mono">No metrics recorded yet. Trigger api calls to log statistics.</div>
             ) : (
               <div className="space-y-4">
                 {perfStats.map((metric, idx) => {
@@ -120,7 +120,7 @@ export default function AdminDiagnosticsTab({
                   const latencyRating = avgLat < 200 ? 'Excellent' : avgLat < 500 ? 'Good' : 'Slow';
                   const ratingColor = avgLat < 200 ? 'text-emerald-400' : avgLat < 500 ? 'text-amber-400' : 'text-red-400';
                   return (
-                    <div key={idx} className="bg-[#1c1c1c] border border-white/5 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div key={idx} className="bg-[var(--shop-surface)] border border-[var(--shop-border)] rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                       <div>
                         <span className="text-[9px] font-mono font-bold text-[#ff5500] uppercase bg-[#ff5500]/10 border-[#ff5500]/20 px-2 py-0.5 rounded">
                           {metric.method || 'API'}
@@ -129,11 +129,11 @@ export default function AdminDiagnosticsTab({
                       </div>
                       <div className="flex items-center gap-6">
                         <div className="text-right">
-                          <span className="text-[10px] text-[#888888] block">AVG LATENCY</span>
+                          <span className="text-[10px] text-[var(--shop-muted)] block">AVG LATENCY</span>
                           <span className={`text-xs font-mono font-black ${ratingColor}`}>{avgLat.toFixed(1)} ms ({latencyRating})</span>
                         </div>
                         <div className="text-right">
-                          <span className="text-[10px] text-[#888888] block">HIT COUNT</span>
+                          <span className="text-[10px] text-[var(--shop-muted)] block">HIT COUNT</span>
                           <span className="text-xs font-mono font-black text-white">{hitCount} hits</span>
                         </div>
                       </div>
@@ -152,22 +152,22 @@ export default function AdminDiagnosticsTab({
           {telemetryLoadError && (
             <div role="alert" className="flex flex-col gap-3 rounded-2xl border border-amber-400/20 bg-amber-400/[0.07] px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
               <div>
-                <p className="text-[10px] font-black uppercase tracking-[0.14em] text-amber-300">Diagnostics temporarily unavailable</p>
+                <p className="text-[10px] font-black uppercase tracking-[0.14em] text-amber-800">Diagnostics temporarily unavailable</p>
                 <p className="mt-1 text-[11px] text-zinc-300">{telemetryLoadError}</p>
               </div>
-              <button onClick={refreshTelemetry} className="shrink-0 rounded-xl border border-amber-300/20 bg-amber-300/10 px-3.5 py-2 text-[10px] font-extrabold uppercase tracking-wider text-amber-200 hover:bg-amber-300/15">
+              <button onClick={refreshTelemetry} className="shrink-0 rounded-xl border border-amber-300/20 bg-amber-300/10 px-3.5 py-2 text-[10px] font-extrabold uppercase tracking-wider text-amber-800 hover:bg-amber-300/15">
                 Retry now
               </button>
             </div>
           )}
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
             {[
-              { label: 'Unresolved groups', value: telemetrySummary.unresolvedGroups || 0, tone: 'text-rose-300' },
-              { label: 'Occurrences (24h)', value: telemetrySummary.occurrences24h || 0, tone: 'text-amber-300' },
-              { label: 'Affected endpoints', value: telemetrySummary.affectedEndpoints || 0, tone: 'text-[#E1BD65]' },
+              { label: 'Unresolved groups', value: telemetrySummary.unresolvedGroups || 0, tone: 'text-rose-800' },
+              { label: 'Occurrences (24h)', value: telemetrySummary.occurrences24h || 0, tone: 'text-amber-800' },
+              { label: 'Affected endpoints', value: telemetrySummary.affectedEndpoints || 0, tone: 'text-[#805d23]' },
               { label: 'Slow requests (24h)', value: telemetrySummary.slowRequests24h || 0, tone: 'text-zinc-100' }
             ].map(metric => (
-              <div key={metric.label} className="rounded-2xl border border-white/[0.07] bg-[#141414] p-4">
+              <div key={metric.label} className="rounded-2xl border border-[var(--shop-border)] bg-[var(--shop-surface)] p-4">
                 <p className="text-[9px] font-bold uppercase tracking-[0.14em] text-zinc-500">{metric.label}</p>
                 <p className={`mt-2 text-2xl font-semibold tabular-nums ${metric.tone}`}>{telemetryLoading ? '...' : metric.value}</p>
               </div>
@@ -177,7 +177,7 @@ export default function AdminDiagnosticsTab({
           {/* Actions & Filters */}
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
             <div className="flex flex-wrap items-center gap-3 w-full sm:w-auto">
-              <div className="flex items-center gap-2 bg-[#141414] border border-white/5 rounded-xl px-3.5 py-2 w-full max-w-xs">
+              <div className="flex items-center gap-2 bg-[var(--shop-surface)] border border-[var(--shop-border)] rounded-xl px-3.5 py-2 w-full max-w-xs">
                 <Search size={12} className="text-zinc-500" />
                 <input
                   type="text"
@@ -191,7 +191,7 @@ export default function AdminDiagnosticsTab({
               <select
                 value={telemetryFilter}
                 onChange={(e) => setTelemetryFilter(e.target.value)}
-                className="bg-[#141414] border border-white/5 rounded-xl px-3 py-2 text-[11px] text-white focus:outline-none focus:border-[#ff5500]/50"
+                className="bg-[var(--shop-surface)] border border-[var(--shop-border)] rounded-xl px-3 py-2 text-[11px] text-white focus:outline-none focus:border-[#ff5500]/50"
               >
                 <option value="false">Unresolved Errors</option>
                 <option value="true">Resolved Errors</option>
@@ -200,12 +200,12 @@ export default function AdminDiagnosticsTab({
             </div>
 
             <div className="flex items-center gap-2">
-              <button onClick={refreshTelemetry} className="rounded-xl border border-white/10 bg-white/[0.04] px-3.5 py-2 text-[10px] font-extrabold uppercase tracking-wider text-zinc-300 transition-colors hover:bg-white/[0.08] hover:text-white">
+              <button onClick={refreshTelemetry} className="rounded-xl border border-[var(--shop-border)] bg-[#f2f2f2] px-3.5 py-2 text-[10px] font-extrabold uppercase tracking-wider text-zinc-300 transition-colors hover:bg-[#f2f2f2] hover:text-white">
                 Refresh
               </button>
               <button
                 onClick={handleClearErrors}
-                className="bg-red-950/30 border border-red-500/20 text-red-400 hover:bg-red-950/50 hover:text-red-300 font-extrabold text-[10px] px-3.5 py-2 rounded-xl uppercase tracking-wider transition-colors cursor-pointer"
+                className="bg-red-950/30 border border-red-500/20 text-red-400 hover:bg-red-950/50 hover:text-red-800 font-extrabold text-[10px] px-3.5 py-2 rounded-xl uppercase tracking-wider transition-colors cursor-pointer"
               >
                 Clear Logged Errors
               </button>
@@ -215,7 +215,7 @@ export default function AdminDiagnosticsTab({
           {/* Telemetry Error Cards */}
           <div className="space-y-4">
             {telemetryErrors.length === 0 ? (
-              <div className="bg-[#141414] border border-white/5 rounded-2xl p-12 text-center text-[#888888] text-xs font-mono">
+              <div className="bg-[var(--shop-surface)] border border-[var(--shop-border)] rounded-2xl p-12 text-center text-[var(--shop-muted)] text-xs font-mono">
                 No error logs matching your filters.
               </div>
             ) : (
@@ -229,7 +229,7 @@ export default function AdminDiagnosticsTab({
                 const source = err.errorType || err.source || 'Backend';
                 const url = err.endpoint || err.route || err.latestUrl || err.url || 'Internal operation';
                 return (
-                  <div key={err.fingerprint} className="bg-[#141414] border border-white/5 rounded-2xl p-5 space-y-4 relative group">
+                  <div key={err.fingerprint} className="bg-[var(--shop-surface)] border border-[var(--shop-border)] rounded-2xl p-5 space-y-4 relative group">
                     {/* Tags row */}
                     <div className="flex flex-wrap items-center gap-2">
                       <span className={`px-2 py-0.5 rounded text-[8px] font-black uppercase tracking-wider ${
@@ -241,7 +241,7 @@ export default function AdminDiagnosticsTab({
                         {err.category}
                       </span>
                       <div className="ml-auto flex items-center gap-3">
-                        <span className="text-[9px] text-[#555555] font-mono">
+                        <span className="text-[9px] text-[var(--shop-muted)] font-mono">
                           Occurrences: <span className="font-bold text-white">{occurrenceCount}</span>
                         </span>
                         {isAcknowledgeable && (
@@ -269,17 +269,17 @@ export default function AdminDiagnosticsTab({
                         <summary className="text-[9px] font-bold text-zinc-500 uppercase tracking-widest cursor-pointer hover:text-white list-none select-none flex items-center gap-1">
                           <span>▶</span> <span>Toggle Trace Stack</span>
                         </summary>
-                        <pre className="mt-3 p-3 bg-[#0a0a0b] border border-white/5 rounded-xl text-[9px] font-mono text-zinc-400 leading-relaxed overflow-x-auto select-text" data-lenis-prevent="true">
+                        <pre className="mt-3 p-3 bg-[var(--shop-surface)] border border-[var(--shop-border)] rounded-xl text-[9px] font-mono text-zinc-400 leading-relaxed overflow-x-auto select-text" data-lenis-prevent="true">
                           {stack}
                         </pre>
                       </details>
                     )}
 
                     {/* Trace footer */}
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-3 border-t border-white/5 text-[9px] font-mono text-[#555555]">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-3 border-t border-[var(--shop-border)] text-[9px] font-mono text-[var(--shop-muted)]">
                       <span>Seen: {firstSeen ? new Date(firstSeen).toLocaleString('en-IN') : 'N/A'} to {lastSeen ? new Date(lastSeen).toLocaleString('en-IN') : 'N/A'}</span>
                       {correlationId && (
-                        <span className="bg-zinc-900 border border-white/5 px-2 py-0.5 rounded text-[9px] font-mono text-[#888888] select-all cursor-copy" title="Click to copy Correlation ID">
+                        <span className="bg-zinc-900 border border-[var(--shop-border)] px-2 py-0.5 rounded text-[9px] font-mono text-[var(--shop-muted)] select-all cursor-copy" title="Click to copy Correlation ID">
                           CID: {correlationId}
                         </span>
                       )}

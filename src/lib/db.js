@@ -1,13 +1,20 @@
 import { getSessionCorrelationId } from './telemetry.js';
+import { readCart } from './cart.js';
 
 // ============================================================================
 // GARAGEKINGS CLIENT REST API GATEWAY MODULE (LOCAL AUTH TRANSITION)
 // Optimized for secure local session cookies
 // ============================================================================
 
-const API_BASE_URL = import.meta.env.PROD 
-  ? '/api/v1' 
-  : (import.meta.env.VITE_API_URL || 'http://localhost:5001/api/v1');
+const API_BASE_URL = '/api/v1';
+
+export function getOrderReceipt(orderId) {
+  return orderRequest(`/orders/my/${encodeURIComponent(orderId)}/receipt`);
+}
+
+export function startPreorderBalance(orderId) {
+  return orderRequest(`/orders/my/${encodeURIComponent(orderId)}/balance`, { method: 'POST' });
+}
 
 export function resolveMediaUrl(value) {
   if (!value || typeof value !== 'string') return value;
@@ -94,7 +101,21 @@ function redirectToSignIn() {
   window.location.assign(redirectUrl);
 }
 
+async function fetchApi(resource, options) {
+  if (!import.meta.env.PROD) return originalFetch(resource, options);
+  const request = new Request(resource instanceof Request ? resource.clone() : resource, options);
+  if (['GET', 'HEAD', 'OPTIONS'].includes(request.method) || request.headers.has('x-amz-content-sha256')) {
+    return originalFetch(request);
+  }
+  // Read a clone so the hash covers the same multipart boundary and bytes sent to CloudFront.
+  const digest = await crypto.subtle.digest('SHA-256', await request.clone().arrayBuffer());
+  request.headers.set('x-amz-content-sha256', Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join(''));
+  return originalFetch(request);
+}
+
 window.fetch = async function (url, options = {}) {
+  const target = new URL(url instanceof Request ? url.url : url, window.location.href);
+  if (target.origin !== window.location.origin || !target.pathname.startsWith('/api/v1/')) return originalFetch(url, options);
   options.credentials = 'include';
   
   // Inject Correlation ID
@@ -110,14 +131,14 @@ window.fetch = async function (url, options = {}) {
 
   try {
 
-    const response = await originalFetch(url, options);
+    const response = await fetchApi(url, options);
     
     // If unauthorized (401), attempt to silently refresh access token via HTTP HttpOnly refresh cookie
     if (response.status === 401) {
       const urlStr = typeof url === 'string' ? url : (url.url || '');
       if (!urlStr.includes('/auth/refresh') && !urlStr.includes('/setup/status')) {
         if (!refreshPromise) {
-          refreshPromise = originalFetch(`${API_BASE_URL}/auth/refresh`, {
+          refreshPromise = fetchApi(`${API_BASE_URL}/auth/refresh`, {
             method: 'POST',
             credentials: 'include'
           }).finally(() => {
@@ -132,7 +153,7 @@ window.fetch = async function (url, options = {}) {
             return response;
           }
 
-          const repeatedRes = await originalFetch(url, options);
+          const repeatedRes = await fetchApi(url, options);
           if (repeatedRes.status === 401) redirectToSignIn();
           return repeatedRes;
         } catch (_) {
@@ -146,6 +167,96 @@ window.fetch = async function (url, options = {}) {
     throw err;
   }
 };
+
+async function orderRequest(path, options = {}) {
+  const response = await fetch(`${API_BASE_URL}${path}`, { credentials: 'include', ...options });
+  const result = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(result.message || 'The order request failed.');
+  return result;
+}
+
+export async function prepareCheckout() {
+  const orders = await orderRequest('/orders/my?includeBalances=false');
+  const order = orders.find(item =>
+    ['payment_pending', 'payment_rejected'].includes(item.status) &&
+    Date.parse(item.paymentDueAt) > Date.now());
+  if (order) return { order, items: [] };
+  if (orders.some(item => item.status === 'payment_review')) {
+    throw new Error('Your payment is under review. Check your order history for updates.');
+  }
+  const items = readCart().map(item => ({ productId: item.productId || item.id, quantity: item.quantity }));
+  return items.length ? orderRequest('/cart', {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ items }),
+  }) : orderRequest('/cart');
+}
+
+export function createOrderFromCart(options = {}) {
+  return orderRequest('/orders', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(options),
+  });
+}
+
+export function reportLatePayment(orderId, form) {
+  form.set('late', 'true');
+  return orderRequest(`/orders/${encodeURIComponent(orderId)}/payment-proof`, { method: 'POST', body: form });
+}
+
+export const cancelCheckoutOrder = orderId => orderRequest(`/orders/${encodeURIComponent(orderId)}/cancel`, { method: 'POST' });
+
+export const getGarage = () => orderRequest('/account/garage');
+export async function getCollectorPicks() {
+  const result = await orderRequest('/collector-picks');
+  return { products: result.products.map(normalizeProductMedia) };
+}
+export const getAdminSale = () => orderRequest('/admin/sale');
+export const saveAdminSale = sale => orderRequest('/admin/sale', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(sale) });
+export const getAdminCollectorPicks = () => orderRequest('/admin/collector-picks');
+export const saveAdminCollectorPicks = config => orderRequest('/admin/collector-picks', {
+  method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(config),
+});
+export const getCoupons = () => orderRequest('/admin/coupons');
+export const storefrontFunnel = () => orderRequest('/admin/storefront/funnel');
+const pendingActivity = new Map();
+let activityTimer;
+function flushStorefrontActivity() {
+  clearTimeout(activityTimer);
+  activityTimer = undefined;
+  if (!pendingActivity.size) return;
+  const counts = Object.fromEntries(pendingActivity);
+  pendingActivity.clear();
+  void orderRequest('/storefront/activity', {
+    method: 'POST', credentials: 'omit', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ counts }), keepalive: true,
+  }).catch(() => {});
+}
+if (typeof window !== 'undefined') window.addEventListener('pagehide', flushStorefrontActivity);
+export function trackStorefront(step) {
+  const count = (pendingActivity.get(step) || 0) + 1;
+  pendingActivity.set(step, count);
+  if (count === 20) flushStorefrontActivity();
+  else activityTimer ??= setTimeout(flushStorefrontActivity, 5000);
+}
+export function quoteCoupon(code, options) {
+  return orderRequest('/cart/coupon-quote', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code, ...options }),
+  });
+}
+export function createCoupon(options) {
+  return orderRequest('/admin/coupons', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(options),
+  });
+}
+export function disableCoupon(code) {
+  return orderRequest(`/admin/coupons/${encodeURIComponent(code)}/disable`, { method: 'PATCH' });
+}
+
+export function createGarageShipment(options) {
+  return orderRequest('/account/garage/shipments', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(options),
+  });
+}
 
 function getAuthHeaders() {
   return {
@@ -215,7 +326,7 @@ export async function getCars(params = {}) {
     return data.products ? normalizedProducts : (Array.isArray(data) ? data.map(normalizeProductMedia) : data);
   } catch (err) {
     // Re-throw AbortError so callers can detect request cancellation
-    if (err?.name === 'AbortError') throw err;
+    if (err?.name === 'AbortError' || queryOptions.throwOnError) throw err;
     console.error("Error fetching cars:", err);
     return queryOptions.paginated ? { products: [], total: 0 } : [];
   }
@@ -773,7 +884,7 @@ export async function updateOrderStatus(id, status, trackingNumber) {
 
 export async function getCustomerOrders() {
   try {
-    const res = await fetch(`${API_BASE_URL}/orders/my`, {
+    const res = await fetch(`${API_BASE_URL}/orders/my?includeExpired=true`, {
       headers: getAuthHeaders()
     });
     if (!res.ok) throw new Error("Failed to fetch customer orders history");
@@ -795,6 +906,12 @@ export async function getCustomerProfile() {
     console.error("Error fetching customer profile:", err);
     return null;
   }
+}
+
+export function addCustomerDeliveryAddress(address) {
+  return orderRequest('/profile/my/addresses', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(address),
+  });
 }
 
 export async function updateCustomerProfile(profile) {

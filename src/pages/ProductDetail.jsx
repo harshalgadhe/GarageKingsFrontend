@@ -1,14 +1,15 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { motion, useReducedMotion } from 'framer-motion'
-import { ArrowLeft, ArrowRight, Check } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Check, Minus, Plus, Share2 } from 'lucide-react'
 import { SiInstagram, SiWhatsapp } from 'react-icons/si'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import Navigation from '../components/Navigation'
 import Footer from '../components/Footer'
-import VaultModuleCard from '../components/common/VaultModuleCard'
+import ShopProductCard from '../components/common/ShopProductCard'
 import { ProductDetailSkeleton } from '../components/Skeletons'
 import { CONTACT, createProductEnquiryUrl } from '../data/content'
-import { getCars, getProduct } from '../lib/db'
+import { getCars, getProduct, trackStorefront } from '../lib/db'
+import { addModelToCart, readCart, subscribeCart } from '../lib/cart'
 import { logError } from '../lib/telemetry'
 
 function imageUrl(image) {
@@ -21,6 +22,29 @@ function money(value, showZero = false) {
   return Number.isFinite(number) && (number > 0 || showZero) ? `₹${number.toLocaleString('en-IN')}` : 'Ask for price'
 }
 
+function ShareModel({ name }) {
+  const [status, setStatus] = useState('')
+  const [manualLink, setManualLink] = useState('')
+  async function share() {
+    const url = new URL(window.location.pathname, window.location.origin)
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: name, url: url.href })
+      } else {
+        await navigator.clipboard.writeText(url.href)
+        setStatus('Product link copied.')
+      }
+    } catch (error) {
+      if (error.name !== 'AbortError') setManualLink(url.href)
+    }
+  }
+  return <div>
+    <button type="button" onClick={share} className="shop-back gap-2"><Share2 size={16} aria-hidden="true" /> Share model</button>
+    {status && <p role="status" className="text-sm text-[var(--shop-muted)]">{status}</p>}
+    {manualLink && <input readOnly aria-label="Product link" value={manualLink} onFocus={event => event.currentTarget.select()} className="shop-field w-full px-3" />}
+  </div>
+}
+
 export default function ProductDetail() {
   const { id } = useParams()
   const navigate = useNavigate()
@@ -29,14 +53,19 @@ export default function ProductDetail() {
   const [related, setRelated] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+  const [cartMessage, setCartMessage] = useState('')
   const [activeImage, setActiveImage] = useState(null)
   const [selectedVariantIndex, setSelectedVariantIndex] = useState(0)
+  const [requestedQuantity, setRequestedQuantity] = useState(1)
+  const inCart = useSyncExternalStore(subscribeCart, () => readCart().some(item => item.id === id))
   const galleryTouchStart = useRef(null)
 
   useEffect(() => {
     let active = true
     setLoading(true)
     setError('')
+    setRequestedQuantity(1)
+    setCartMessage('')
 
     Promise.all([getProduct(id), getCars({ page: 1, limit: 8, paginated: true })])
       .then(([productData, cars]) => {
@@ -46,10 +75,11 @@ export default function ProductDetail() {
           return
         }
         setProduct(productData)
+        trackStorefront('product_views')
         setSelectedVariantIndex(0)
         const others = (cars?.products || [])
           .filter((car) => car.id !== id)
-          .slice(0, 4)
+          .slice(0, 3)
         setRelated(others)
       })
       .catch((err) => {
@@ -114,13 +144,13 @@ export default function ProductDetail() {
   }
 
   if (loading) {
-    return <div className="flex min-h-[100svh] flex-col justify-between bg-black pt-16 text-[#F5F5F7]"><Navigation activeSection="vault" /><ProductDetailSkeleton /><Footer /></div>
+    return <div className="shop-page shop-floor shop-warm flex min-h-[100svh] flex-col justify-between pt-16"><Navigation shopFloor activeSection="vault" /><ProductDetailSkeleton /><Footer /></div>
   }
 
   if (error || !product) {
     return (
-      <div className="flex min-h-[100svh] flex-col justify-between bg-black pt-16 text-[#F5F5F7]">
-        <Navigation activeSection="vault" />
+      <div className="shop-page shop-floor shop-warm flex min-h-[100svh] flex-col justify-between pt-16">
+        <Navigation shopFloor activeSection="vault" />
         <main className="mx-auto my-24 max-w-lg px-6 text-center">
           <p className="text-sm text-[#86868B]">{error || 'This model is no longer available.'}</p>
           <button onClick={() => navigate('/marketplace')} className="mt-6 rounded-full bg-white px-6 py-3 text-xs font-bold text-black">Return to collection</button>
@@ -138,8 +168,14 @@ export default function ProductDetail() {
     || explicitlySoldOut
     || (selectedAvailableStock !== undefined && Number(selectedAvailableStock) <= 0)
   const preOrder = Boolean(product.isPrebook || product.status === 'Pre-Order')
+  const eta = String(variant.customerEta ?? '').trim() || String(product.customerEta ?? '').trim()
   const total = Number(variant.price || product.price || product.sellingPrice || 0)
   const deposit = Number(variant.poAmount || product.poAmount || product.prebookDepositAmount || 0)
+  const canPurchase = !soldOut && Number(selectedAvailableStock) > 0 && Number.isFinite(total) && total > 0 &&
+    (!preOrder || (deposit > 0 && deposit <= total))
+  const available = Number(selectedAvailableStock) || 0
+  const quantityLimit = Math.max(1, Math.floor(Math.min(available, Number(product.maxQtyPerCustomer) || available)))
+  const quantity = Math.min(requestedQuantity, quantityLimit)
   const balance = Math.max(0, total - deposit)
   const modelId = product.sku || ''
 
@@ -158,27 +194,24 @@ export default function ProductDetail() {
 
   const facts = [
     ['Brand', product.brand || 'Not specified'],
-    ['Scale', product.scale || 'Not specified'],
-    ['Packaging', variant.casingType || product.casing || 'Not specified'],
     ['Model ID', modelId || 'Not specified'],
     ['Availability', soldOut ? 'Sold out' : preOrder ? 'Pre-booking' : 'Available'],
   ]
 
   return (
-    <div className="min-h-[100svh] bg-black pt-16 text-[#F5F5F7]">
-      <Navigation activeSection="vault" />
+    <div className="shop-page shop-floor shop-warm min-h-[100svh] pt-16">
+      <Navigation shopFloor />
 
       <main>
-        <section className="mx-auto grid max-w-[1440px] gap-8 px-4 pb-12 pt-4 sm:px-6 md:pt-6 lg:min-h-[calc(100svh-64px)] lg:grid-cols-12 lg:items-center lg:gap-12 lg:px-12 lg:pb-5 lg:pt-5">
-          <motion.div initial={reduceMotion ? false : { opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.65 }} className="relative lg:col-span-7">
-            <div className="relative flex min-h-[500px] flex-col overflow-hidden rounded-[26px] border border-white/[0.09] bg-[#0C0C0C] p-5 sm:min-h-[600px] sm:p-10 lg:h-[calc(100svh-166px)] lg:min-h-[500px] lg:max-h-[680px] lg:pl-24">
-              <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_42%,rgba(255,255,255,.11),transparent_34%),linear-gradient(145deg,rgba(255,255,255,.025),transparent_45%)]" />
-              <button onClick={() => navigate('/marketplace')} aria-label="Back to collection" className="absolute left-4 top-4 z-30 grid h-10 w-10 place-items-center rounded-full border border-white/[0.12] bg-black/65 text-[#D2D2D7] backdrop-blur-md transition hover:border-white/25 hover:text-white lg:hidden">
+        <section className="shop-wrap grid gap-5 pb-10 lg:grid-cols-12 lg:gap-8">
+          <motion.div initial={reduceMotion ? false : { opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: reduceMotion ? 0 : 0.22 }} className="relative min-w-0 self-start lg:col-span-7">
+            <div className={`shop-panel shop-product-photo relative flex h-[clamp(190px,58vw,280px)] sm:h-[clamp(290px,65vw,580px)] flex-col overflow-hidden p-4 sm:p-6 ${images.length > 1 ? 'lg:pl-28' : ''}`}>
+              <button onClick={() => navigate('/marketplace')} aria-label="Back to shop" className="absolute left-4 top-4 z-30 grid h-11 w-11 place-items-center rounded-full border border-[var(--shop-border)] bg-white text-[var(--shop-muted)] backdrop-blur-md transition hover:border-[var(--shop-border)] hover:text-[var(--shop-text)] lg:hidden">
                 <ArrowLeft size={16} />
               </button>
               {(soldOut || preOrder) && (
                 <div className="relative z-20 flex w-full shrink-0 justify-end pb-4 lg:justify-start">
-                  <span className={`rounded-full px-3 py-1.5 text-[9px] font-bold uppercase tracking-[0.14em] ${soldOut ? 'bg-[#FF453A]/12 text-[#FF6961]' : 'bg-[#E1BD65]/12 text-[#E1BD65]'}`}>
+                  <span className={`rounded-full px-3 py-1.5 text-[9px] font-bold uppercase tracking-[0.14em] ${soldOut ? 'bg-[#FF453A]/12 text-[#8f3020]' : 'bg-[#E1BD65]/12 text-[#8f3020]'}`}>
                     {soldOut ? 'Sold out' : 'Pre-booking'}
                   </span>
                 </div>
@@ -190,7 +223,7 @@ export default function ProductDetail() {
                 onTouchEnd={handleGalleryTouchEnd}
               >
                 {activeImage ? (
-                  <div className="flex max-h-full max-w-full overflow-hidden rounded-[22px] shadow-[0_35px_42px_rgba(0,0,0,.72)]">
+                  <div className="flex max-h-full max-w-full overflow-hidden rounded-xl">
                     <img src={activeImage} alt={`${product.brand || ''} ${product.name}`} draggable="false" className="block max-h-full max-w-full object-contain" />
                   </div>
                 ) : (
@@ -199,101 +232,133 @@ export default function ProductDetail() {
               </div>
             </div>
 
+            <div className="flex justify-end"><ShareModel key={product.id} name={product.name} /></div>
+
             {images.length > 1 && (
-              <div className="mt-4 flex max-w-full gap-3 overflow-x-auto pb-2 lg:absolute lg:bottom-5 lg:left-5 lg:top-5 lg:z-30 lg:mt-0 lg:w-20 lg:flex-col lg:overflow-x-hidden lg:overflow-y-auto lg:rounded-2xl lg:bg-black/45 lg:p-2 lg:backdrop-blur-md">
+              <div role="group" aria-label="Product photos" className="mt-1 flex min-w-0 gap-2 overflow-x-auto pb-1 lg:absolute lg:left-5 lg:top-5 lg:z-30 lg:mt-0 lg:max-h-[calc(100%_-_2.5rem)] lg:w-20 lg:flex-col lg:overflow-x-hidden lg:overflow-y-auto lg:rounded-2xl lg:bg-white lg:p-2">
                 {images.map((image, index) => (
-                  <button key={image} onClick={() => setActiveImage(image)} className={`h-20 w-20 shrink-0 overflow-hidden rounded-2xl border bg-[#101010] p-1.5 transition lg:h-16 lg:w-16 ${activeImage === image ? 'border-[#E1BD65]' : 'border-white/[0.08] opacity-60 hover:opacity-100'}`} aria-label={`View image ${index + 1}`}>
-                    <img src={image} alt="" className="h-full w-full object-contain" />
+                  <button key={image} onClick={() => setActiveImage(image)} className={`size-11 shrink-0 overflow-hidden rounded-2xl border bg-[#f1f1f1] p-1.5 transition lg:h-16 lg:w-16 ${activeImage === image ? 'border-[#E1BD65]' : 'border-[var(--shop-border)] opacity-60 hover:opacity-100'}`} aria-label={`View image ${index + 1}`} aria-pressed={activeImage === image}>
+                    <img src={image} alt="" loading="lazy" decoding="async" className="h-full w-full object-contain" />
                   </button>
                 ))}
               </div>
             )}
           </motion.div>
 
-          <motion.aside initial={reduceMotion ? false : { opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.65, delay: 0.08 }} className="self-start lg:col-span-5 lg:self-center">
+          <motion.aside initial={reduceMotion ? false : { opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: reduceMotion ? 0 : 0.22 }} className="min-w-0 self-start px-1 sm:px-3 lg:col-span-5">
             <div className="flex items-center justify-between gap-4">
-              <div className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#D8BC78]">{product.brand || 'GarageKings'}</div>
-              <button onClick={() => navigate('/marketplace')} className="hidden items-center gap-2 rounded-full border border-white/[0.1] px-3 py-2 text-[10px] font-semibold text-[#A1A1A6] transition hover:border-white/20 hover:text-white lg:flex"><ArrowLeft size={13} /> Back to collection</button>
+              <div className="text-[10px] font-bold uppercase tracking-[0.2em] text-[var(--shop-muted)]">{product.brand || 'GarageKings'}</div>
+              <button onClick={() => navigate('/marketplace')} className="hidden items-center gap-2 rounded-full border border-[var(--shop-border)] px-3 py-2 text-[10px] font-semibold text-[var(--shop-muted)] transition hover:border-[var(--shop-border)] hover:text-[var(--shop-text)] lg:flex"><ArrowLeft size={13} /> Back to shop</button>
             </div>
-            <h1 className="mt-3 text-4xl font-semibold leading-[0.96] tracking-[-0.045em] text-white sm:text-5xl lg:text-5xl">{product.name}</h1>
-
-            <div className="mt-5 grid grid-cols-2 gap-x-6 gap-y-0 border-y border-white/[0.08] py-2">
-              {facts.map(([label, value]) => (
-                <div key={label} className="flex min-w-0 items-center justify-between gap-3 border-b border-white/[0.055] py-2.5 [&:nth-last-child(-n+2)]:border-b-0">
-                  <div className="text-[8px] font-bold uppercase tracking-[0.13em] text-[#68655F]">{label}</div>
-                  <div className="truncate text-[10px] font-semibold text-[#C9C6C0]" title={String(value)}>{value}</div>
-                </div>
-              ))}
-            </div>
+            <h1 className="shop-heading mt-2">{product.name}</h1>
+            <p className="mt-2 text-sm text-[var(--shop-muted)]">{product.scale || 'Scale not specified'} · {variant.casingType || product.casing || 'Packaging not specified'}</p>
 
             {variants.length > 1 && (
               <div className="mt-5">
-                <div className="mb-3 text-[10px] font-bold uppercase tracking-[0.16em] text-[#86868B]">Choose packaging</div>
+                <div className="mb-3 text-[10px] font-bold uppercase tracking-[0.16em] text-[var(--shop-muted)]">Choose packaging</div>
                 <div className="grid grid-cols-2 gap-2">
                   {variants.map((option, index) => (
-                    <button key={index} onClick={() => setSelectedVariantIndex(index)} className={`rounded-2xl border p-3 text-left transition ${selectedVariantIndex === index ? 'border-white bg-white text-black' : 'border-white/[0.1] bg-[#0A0A0A] text-[#D2D2D7] hover:border-white/25'}`}>
+                    <button key={index} onClick={() => setSelectedVariantIndex(index)} className={`rounded-2xl border p-3 text-left transition ${selectedVariantIndex === index ? 'border-[var(--shop-accent)] bg-white text-[var(--shop-text)]' : 'border-[var(--shop-border)] bg-[#f1f1f1] text-[var(--shop-muted)] hover:border-[var(--shop-border)]'}`}>
                       <span className="flex items-center justify-between text-xs font-semibold">{option.casingType || option.casing || `Option ${index + 1}`}{selectedVariantIndex === index && <Check size={14} />}</span>
-                      <span className={`mt-1 block font-mono text-[10px] ${selectedVariantIndex === index ? 'text-black/60' : 'text-[#86868B]'}`}>{money(option.price)}</span>
+                      <span className={`mt-1 block font-mono text-[10px] ${selectedVariantIndex === index ? 'text-black/60' : 'text-[var(--shop-muted)]'}`}>{money(option.price)}</span>
                     </button>
                   ))}
                 </div>
               </div>
             )}
 
-            <div className="mt-5 border-y border-white/[0.09] py-4">
+            <div className="mt-3 border-y border-[var(--shop-border)] py-3">
+              {product.originalPrice > total && <p className="mb-1 text-sm text-[var(--shop-muted)]"><del>{money(product.originalPrice)}</del> <span className="ml-2 font-semibold text-[var(--shop-accent)]">{product.salePercent}% off</span></p>}
               {preOrder && deposit > 0 ? (
                 <div>
                   <div className="flex items-end justify-between gap-4">
-                    <div><div className="text-[9px] font-bold uppercase tracking-[0.16em] text-[#D8BC78]">Pre-booking</div><span className="mt-1 block text-sm text-[#A1A1A6]">Total model price</span></div>
-                    <strong className="text-3xl font-semibold text-white">{money(total)}</strong>
+                    <div><div className="text-[9px] font-bold uppercase tracking-[0.16em] text-[var(--shop-muted)]">Pre-booking</div><span className="mt-1 block text-sm text-[var(--shop-muted)]">Total model price</span></div>
+                    <strong className="text-3xl font-semibold text-[var(--shop-text)]">{money(total)}</strong>
                   </div>
-                  <div className="mt-4 grid grid-cols-2 overflow-hidden rounded-2xl border border-white/[0.09] bg-white/[0.025]">
-                    <div className="border-r border-white/[0.09] p-3.5">
-                      <div className="text-[9px] font-bold uppercase tracking-[0.12em] text-[#8B8984]">PO amount · pay now</div>
-                      <div className="mt-1.5 text-lg font-semibold text-[#F5F5F7]">{money(deposit)}</div>
+                  <div className="mt-4 grid grid-cols-2 overflow-hidden rounded-2xl border border-[var(--shop-border)] bg-white/[0.025]">
+                    <div className="border-r border-[var(--shop-border)] p-3.5">
+                      <div className="text-[9px] font-bold uppercase tracking-[0.12em] text-[var(--shop-muted)]">Deposit today</div>
+                      <div className="mt-1.5 text-lg font-semibold text-[var(--shop-muted)]">{money(deposit)}</div>
                     </div>
                     <div className="p-3.5">
-                      <div className="text-[9px] font-bold uppercase tracking-[0.12em] text-[#8B8984]">Balance · pay later</div>
-                      <div className="mt-1.5 text-lg font-semibold text-[#C9C6C0]">{money(balance, true)}</div>
+                      <div className="text-[9px] font-bold uppercase tracking-[0.12em] text-[var(--shop-muted)]">Balance after arrival</div>
+                      <div className="mt-1.5 text-lg font-semibold text-[var(--shop-muted)]">{money(balance, true)}</div>
                     </div>
                   </div>
-                  <p className="mt-2.5 text-[10px] leading-relaxed text-[#77746E]">The PO amount reserves the model and is included in the total price. The balance is payable when the model arrives.</p>
+                  <p className="mt-2.5 text-[10px] leading-relaxed text-[var(--shop-muted)]">The PO amount reserves the model and is included in the total price. The balance is payable when the model arrives.</p>
                 </div>
               ) : (
-                <div className="flex items-end justify-between gap-4"><span className="text-lg font-semibold text-[#D2D2D7]">Price</span><strong className="text-3xl font-semibold text-white">{money(total)}</strong></div>
+                <div className="flex items-end justify-between gap-4"><span className="text-sm font-semibold text-[var(--shop-muted)]">{soldOut ? 'Sold out' : preOrder ? 'Pre-order' : 'In stock'}</span><strong className="text-3xl font-semibold text-[var(--shop-text)]">{money(total)}</strong></div>
               )}
-              <p className="mt-3 text-[10px] leading-relaxed text-[#6E6E73]">Contact us to confirm current availability, price and delivery or collection details.</p>
+              {canPurchase && preOrder && !inCart && <div className="mt-4 flex items-center justify-between gap-3">
+                <span className="text-sm font-semibold">Quantity</span>
+                <div className="shop-card__action shop-card-stepper mt-0" role="group" aria-label="Pre-order quantity">
+                  <button type="button" aria-label="Decrease pre-order quantity" disabled={quantity === 1} onClick={() => setRequestedQuantity(quantity - 1)}><Minus size={16} aria-hidden="true" /></button>
+                  <output aria-live="polite" className="tabular-nums">{quantity}</output>
+                  <button type="button" aria-label="Increase pre-order quantity" disabled={quantity >= quantityLimit} onClick={() => setRequestedQuantity(quantity + 1)}><Plus size={16} aria-hidden="true" /></button>
+                </div>
+              </div>}
+              {canPurchase && <Link to="/cart" onClick={event => {
+                const result = addModelToCart({ ...product, image: images[0], price: total }, preOrder ? quantity : 1)
+                if (result === 'added') trackStorefront('cart_adds')
+                if (result === 'full') {
+                  event.preventDefault()
+                  setCartMessage('Your cart is full. Remove a model to add another.')
+                }
+              }} className="shop-purchase mt-4 grid min-h-12 place-items-center rounded-xl px-5 py-3 text-center text-sm font-semibold">{preOrder && inCart ? 'View cart' : 'Add to cart'}</Link>}
+              {cartMessage && <p className="mt-2 text-sm text-[#8f3020]" role="status">{cartMessage} <Link className="shop-secondary" to="/cart">View cart</Link></p>}
+              {preOrder && <dl className="mt-4 rounded-xl bg-[var(--shop-surface)] px-4 py-3">
+                <dt className="text-xs text-[var(--shop-muted)]">Estimated arrival</dt>
+                <dd className="mt-1 break-words text-sm font-medium">{eta || 'To be confirmed'}</dd>
+              </dl>}
+              {canPurchase && <p className="mt-2 text-sm leading-relaxed text-[var(--shop-muted)]">Submitting your order reserves stock. {preOrder ? 'Request shipping from My Garage once the model arrives and the balance is paid.' : 'Choose Ship now or keep the model in My Garage and request shipping when you’re ready.'}</p>}
             </div>
+
+            {product.collectorNote && <section className="collector-note mt-4">
+              <h2 className="font-semibold">Why we picked it</h2>
+              <p>{product.collectorNote}</p>
+            </section>}
+
+
+            <dl className="mt-3 grid grid-cols-2 gap-x-4 border-b border-[var(--shop-border)] pb-2">
+              {facts.map(([label, value]) => (
+                <div key={label} className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-1 py-2 text-xs">
+                  <dt className="text-[var(--shop-muted)]">{label}</dt>
+                  <dd className="min-w-0 truncate font-semibold" title={String(value)}>{value}</dd>
+                </div>
+              ))}
+            </dl>
 
             <div className="mt-4">
               <div className="mb-3">
-                <div className="text-sm font-semibold text-[#F5F5F7]">{soldOut ? 'Looking for this model?' : 'Interested in this model?'}</div>
-                <p className="mt-1 text-[11px] leading-relaxed text-[#6E6E73]">{soldOut ? 'Check whether it may return, or let us help you find a similar model.' : 'Choose how you would like to contact GarageKings.'}</p>
+                <div className="text-sm font-semibold text-[var(--shop-muted)]">{canPurchase ? 'Questions about this model?' : 'Online ordering unavailable'}</div>
+                {!canPurchase && <p className="mt-1 text-xs text-[var(--shop-muted)]">{soldOut ? 'This model is out of stock. Ask us about availability.' : 'Contact us to confirm price or availability.'}</p>}
               </div>
               <div className="grid gap-2 sm:grid-cols-2">
-                <button onClick={enquire} className="flex items-center justify-center gap-2 rounded-full border border-white/[0.11] bg-white/[0.045] px-5 py-3 text-xs font-semibold text-[#E8E8ED] transition hover:bg-white hover:text-black"><SiWhatsapp size={18} className="text-[#25D366]" /> {soldOut ? 'Enquire on WhatsApp' : 'WhatsApp'}</button>
-                <a href={CONTACT.instagramUrl} target="_blank" rel="noreferrer" className="flex items-center justify-center gap-2 rounded-full border border-white/[0.11] bg-white/[0.045] px-5 py-3 text-xs font-semibold text-[#E8E8ED] transition hover:bg-white hover:text-black"><SiInstagram size={17} className="text-[#E1306C]" /> Instagram</a>
+                <button onClick={enquire} className="flex items-center justify-center gap-2 rounded-full border border-[var(--shop-border)] bg-white/[0.045] px-5 py-3 text-xs font-semibold text-[var(--shop-muted)] transition hover:bg-white hover:text-black"><SiWhatsapp size={18} className="text-[#25D366]" /> {soldOut ? 'Enquire on WhatsApp' : 'WhatsApp'}</button>
+                <a href={CONTACT.instagramUrl} target="_blank" rel="noreferrer" className="flex items-center justify-center gap-2 rounded-full border border-[var(--shop-border)] bg-white/[0.045] px-5 py-3 text-xs font-semibold text-[var(--shop-muted)] transition hover:bg-white hover:text-black"><SiInstagram size={17} className="text-[#E1306C]" /> Instagram</a>
               </div>
             </div>
 
-            <p className="mt-2 px-2 text-center text-[9px] leading-relaxed text-[#5F5D58]">Availability and arrangements are confirmed directly.</p>
           </motion.aside>
         </section>
 
         {product.description && product.description.trim().toLowerCase() !== product.name?.trim().toLowerCase() && (
           <section className="mx-auto max-w-4xl px-6 py-14 text-left md:py-18">
-            <div className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#D8BC78]">About this model</div>
-            <p className="mt-5 max-w-3xl text-lg leading-relaxed tracking-[-0.015em] text-[#B8B5AF] md:text-xl">{product.description}</p>
+            <div className="text-[10px] font-bold uppercase tracking-[0.2em] text-[var(--shop-muted)]">About this model</div>
+            <p className="mt-5 max-w-3xl text-lg leading-relaxed tracking-[-0.015em] text-[var(--shop-muted)] md:text-xl">{product.description}</p>
           </section>
         )}
 
         {related.length > 0 && (
-          <section className="mx-auto max-w-[1440px] border-t border-white/[0.08] px-4 py-16 sm:px-6 lg:px-12 lg:py-24">
+          <section className="mx-auto max-w-[1440px] border-t border-[var(--shop-border)] px-4 py-16 sm:px-6 lg:px-12 lg:py-24">
             <div className="mb-9 flex items-end justify-between">
-              <div><span className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#D8BC78]">You may also like</span><h2 className="mt-2 text-3xl font-semibold tracking-tight">More from the collection</h2></div>
-              <Link to="/marketplace" className="hidden items-center gap-2 text-xs font-semibold text-[#A1A1A6] hover:text-white sm:flex">View all <ArrowRight size={15} /></Link>
+              <div><span className="text-[10px] font-bold uppercase tracking-[0.18em] text-[var(--shop-muted)]">You may also like</span><h2 className="mt-2 text-3xl font-semibold tracking-tight">More from the collection</h2></div>
+              <Link to="/marketplace" className="hidden items-center gap-2 text-xs font-semibold text-[var(--shop-muted)] hover:text-[var(--shop-text)] sm:flex">View all <ArrowRight size={15} /></Link>
             </div>
-            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">{related.map((car) => <VaultModuleCard key={car.id} car={car} onClick={() => navigate(`/product/${car.id}`)} />)}</div>
+            <div className="shop-grid shop-related-grid" data-count={related.length}>{related.map((car, index) => (
+              <ShopProductCard key={car.id} product={car} className={index === 2 ? 'shop-related-third' : ''} />
+            ))}</div>
           </section>
         )}
       </main>

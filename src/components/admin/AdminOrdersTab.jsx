@@ -1,6 +1,105 @@
-import React from 'react';
+import React, { useState } from 'react';
+import PaymentVerification from './PaymentVerification';
 import { Search } from 'lucide-react';
 import Pagination from './Pagination';
+import ModelThumbnail from '../account/ModelThumbnail';
+import ReceiptBody from '../common/ReceiptBody';
+import { getReceiptDetails } from '../../lib/db';
+import { formatReceiptDate } from '../../lib/receiptDates';
+import { courierTrackingPage } from '../../lib/tracking';
+
+const statusBadgeClasses = {
+  payment_review: 'border-amber-400/30 text-amber-800',
+  approved: 'border-emerald-400/30 text-emerald-800',
+  payment_rejected: 'border-red-400/30 text-red-800',
+};
+const websiteStatuses = {
+  payment_pending: 'Awaiting screenshot',
+  payment_review: 'Ready for review',
+  late_payment_review: 'Late payment report',
+  payment_refunded: 'Refund recorded',
+  overdue_review: 'Overdue reviews',
+  payment_rejected: 'Awaiting replacement',
+  approved: 'Payment approved',
+  cancelled: 'Cancelled',
+  payment_timeout: 'Payment expired',
+};
+const orderFilters = ['all', 'payment_review', 'late_payment_review', 'overdue_review', 'payment_refunded', 'payment_pending', 'payment_rejected', 'approved',
+  'packing', 'Shipped', 'Delivered', 'payment_timeout', 'cancelled', 'Verification Pending', 'Confirmed', 'Pre-Order', 'Awaiting Stock'];
+const shippingStatuses = { packing: 'Preparing to ship', shipped: 'Shipped', delivered: 'Delivered' };
+
+function ProofPreview({ url }) {
+  const [open, setOpen] = useState(false);
+  return <details onToggle={event => setOpen(event.currentTarget.open)}>
+    <summary className="min-h-11 cursor-pointer py-2 text-sm text-[#805d23]">Preview screenshot</summary>
+    {open && <img src={url} alt="Customer payment screenshot" className="max-h-96 max-w-full rounded-lg bg-black object-contain" />}
+  </details>;
+}
+
+function ReceiptPreview({ id }) {
+  const [receipt, setReceipt] = useState(null);
+  const [loading, setLoading] = useState(false);
+  const [failed, setFailed] = useState(false);
+  async function open(event) {
+    if (!event.currentTarget.open || receipt || loading) return;
+    setLoading(true);
+    setFailed(false);
+    try {
+      const data = await getReceiptDetails(id);
+      if (data) setReceipt({ ...data, dateString: formatReceiptDate(data.receiptDate) });
+      else setFailed(true);
+    } finally {
+      setLoading(false);
+    }
+  }
+  return <details onToggle={open} className="rounded-xl border border-[var(--shop-border)] px-3 text-sm">
+    <summary className="min-h-11 cursor-pointer py-3 font-semibold">Preview receipt</summary>
+    {loading && <p role="status" className="pb-3">Loading receipt…</p>}
+    {failed && <p role="alert" className="pb-3 text-red-800">Receipt could not be loaded. Close and reopen the preview to retry.</p>}
+    {receipt && <div className="mb-3 overflow-hidden rounded-lg"><ReceiptBody r={receipt} /></div>}
+  </details>;
+}
+
+const emptyParcel = { courierPartner: '', trackingNumber: '', trackingUrl: '', shippingCost: '' };
+const shippingMoney = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' });
+
+function DispatchForm({ disabled, onDispatch }) {
+  const [parcels, setParcels] = useState([emptyParcel]);
+  function update(index, field, value) {
+    setParcels(current => current.map((parcel, i) => i === index ? { ...parcel, [field]: value } : parcel));
+  }
+  return <details>
+    <summary className="cursor-pointer py-2 font-semibold text-[#805d23]">Add tracking and dispatch</summary>
+    <form className="grid gap-3" onSubmit={event => {
+      event.preventDefault();
+      onDispatch({ parcels: parcels.map(parcel => ({
+        ...parcel, shippingCost: Number(parcel.shippingCost),
+        trackingUrl: parcel.trackingUrl.trim() || courierTrackingPage(parcel.courierPartner),
+      })) });
+    }}>
+      {parcels.map((parcel, index) => <fieldset key={index} className="grid min-w-0 gap-3 rounded-xl border border-[var(--shop-border)] p-3 sm:grid-cols-2">
+        <legend className="px-2">Parcel {index + 1}</legend>
+        <label>Courier
+          <input required maxLength={80} value={parcel.courierPartner} placeholder="e.g. Delhivery or DTDC" onChange={event => update(index, 'courierPartner', event.target.value)} className="shop-field mt-1 w-full px-3" />
+        </label>
+        <label>Tracking number
+          <input required minLength={3} maxLength={80} value={parcel.trackingNumber} onChange={event => update(index, 'trackingNumber', event.target.value)} className="shop-field mt-1 w-full px-3" />
+        </label>
+        <label>Tracking page (optional)
+          <input type="url" value={parcel.trackingUrl} placeholder={courierTrackingPage(parcel.courierPartner) || 'https://…'} onChange={event => update(index, 'trackingUrl', event.target.value)} className="shop-field mt-1 w-full px-3" />
+        </label>
+        <label>Actual shipping cost (₹)
+          <input required type="number" inputMode="decimal" min="0" max="999999.99" step="0.01" value={parcel.shippingCost} onChange={event => update(index, 'shippingCost', event.target.value)} className="shop-field mt-1 w-full px-3" />
+        </label>
+        {parcels.length > 1 && <button type="button" className="justify-self-start py-2 text-red-800" onClick={() => setParcels(current => current.filter((_, i) => i !== index))}>Remove parcel {index + 1}</button>}
+      </fieldset>)}
+      <div className="flex flex-wrap gap-2">
+        <button type="button" disabled={disabled || parcels.length >= 10} onClick={() => setParcels(current => [...current, emptyParcel])} className="shop-field px-3 disabled:opacity-50">Add parcel</button>
+        <button type="submit" disabled={disabled} className="shop-field px-3 disabled:opacity-50">Mark dispatched</button>
+      </div>
+    </form>
+  </details>;
+}
 
 export default function AdminOrdersTab({
   groupedOrders,
@@ -8,6 +107,7 @@ export default function AdminOrdersTab({
   ordersPage,
   ordersTotalPages,
   ordersTotal,
+  ordersShippingExpenses,
   setOrdersPage,
   orderSearchQuery,
   setOrderSearchQuery,
@@ -20,13 +120,35 @@ export default function AdminOrdersTab({
   setShippingForm,
   setCollectRemainingOrder,
   setReceiptOrderId,
-  getStatusBadgeClass,
   API_BASE_URL,
   fetchOrders,
   loadAllData
 }) {
+  const [reviewing, setReviewing] = useState(false);
+  const [reviewError, setReviewError] = useState('');
+  async function reviewPayment(order, paymentDecision, details) {
+    setReviewError('');
+    setReviewing(true);
+    try {
+      const response = await fetch(`${API_BASE_URL}/admin/orders/${order.id}`, {
+        method: 'PATCH', credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ...(paymentDecision ? { paymentDecision } : {}), ...details }),
+      });
+      if (!response.ok) {
+        const error = await response.json().catch(() => ({}));
+        throw new Error(error.message || 'Payment review failed.');
+      }
+      await fetchOrders(ordersPage, orderSearchQuery, orderFilter);
+    } catch (error) {
+      setReviewError(error.message);
+    } finally {
+      setReviewing(false);
+    }
+  }
   return (
     <div className="space-y-6">
+      {reviewError && <p role="alert" className="text-sm text-red-800">{reviewError}</p>}
       {/* ── PENDING APPROVALS BANNER ────────── */}
       {groupedOrders.filter(o => o.status === 'Verification Pending').length > 0 && (
         <div className="bg-amber-500/5 border border-amber-500/30 rounded-2xl p-5 space-y-3">
@@ -42,12 +164,12 @@ export default function AdminOrdersTab({
                 <div className="text-xs">
                   <span className="font-mono font-black text-white text-[11px]">ORDER {order.id.slice(0, 8)}</span>
                   <span className="text-amber-300/70 mx-2">·</span>
-                  <span className="text-white/70">
+                  <span className="text-[var(--shop-muted)]">
                     {order.items.map(item => `${item.productBrand} ${item.productName}${item.qty > 1 ? ` (x${item.qty})` : ''}`).join(', ')}
                   </span>
                   <span className="text-amber-300/70 mx-2">·</span>
                   <span className="font-mono text-gk-orange font-bold">₹{Number(order.totalPrice).toLocaleString('en-IN')}</span>
-                  <span className="text-[10px] text-[#888888] block mt-0.5">{order.customerName} · {order.customerEmail}</span>
+                  <span className="text-[10px] text-[var(--shop-muted)] block mt-0.5">{order.customerName} · {order.customerEmail}</span>
                 </div>
                 {order.screenshotUrl ? (
                   <button
@@ -76,32 +198,26 @@ export default function AdminOrdersTab({
       )}
 
       {/* ── ORDERS FILTER & SEARCH HEADER ────────── */}
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-[#141414] border border-white/5 rounded-2xl p-4">
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-[var(--shop-surface)] border border-[var(--shop-border)] rounded-2xl p-4">
         {/* Status Filter Tabs */}
-        <div className="flex flex-wrap gap-1.5 border-b border-white/5 sm:border-none pb-2 sm:pb-0 w-full sm:w-auto">
-          {['ALL', 'Verification Pending', 'Confirmed', 'Pre-Order', 'Awaiting Stock', 'Shipped', 'Delivered', 'Cancelled'].map(st => (
-            <button
-              key={st}
-              onClick={() => { setOrderFilter(st); setOrdersPage(1); }}
-              className={`text-[9px] font-black uppercase tracking-wider px-3 py-1.5 rounded-lg border transition-all cursor-pointer ${
-                orderFilter === st
-                  ? 'bg-[#ff5500] text-black border-[#ff5500] shadow-[0_0_12px_rgba(255,85,0,0.3)]'
-                  : 'bg-white/5 text-white/50 border-white/5 hover:text-white hover:bg-white/10'
-              }`}
-            >
-              {st}
-            </button>
-          ))}
-        </div>
+        <label className="block w-full text-sm sm:w-auto">
+          Order status
+          <select aria-label="Order status" disabled={reviewing} value={orderFilter}
+            onChange={event => { setOrderFilter(event.target.value); setOrdersPage(1); }} className="shop-field mt-1 block w-full px-3 sm:min-w-52">
+            {orderFilters.map(status => <option key={status} value={status}>{status === 'all' ? 'All orders' : websiteStatuses[status] || shippingStatuses[status] || status}</option>)}
+          </select>
+        </label>
 
         {/* Search */}
-        <div className="flex items-center gap-2 bg-[#111111] border border-white/5 rounded-xl px-3 py-1.5 w-full sm:w-64">
-          <Search size={12} className="text-[#888888]" />
+        <div className="flex items-center gap-2 bg-[var(--shop-surface)] border border-[var(--shop-border)] rounded-xl px-3 py-1.5 w-full sm:w-64">
+          <Search size={12} className="text-[var(--shop-muted)]" />
           <input
             type="text"
-            placeholder="Search orders..."
+            aria-label="Search orders by customer, order or model"
+            placeholder="Customer, order or model"
+            disabled={reviewing}
             value={orderSearchQuery}
-            onChange={e => { setOrderSearchQuery(e.target.value); setOrdersPage(1); }}
+            onChange={e => setOrderSearchQuery(e.target.value)}
             className="bg-transparent border-none text-xs text-white placeholder:text-[#555] focus:outline-none w-full"
           />
         </div>
@@ -115,22 +231,31 @@ export default function AdminOrdersTab({
           <div className="py-12 text-center text-xs text-zinc-500 font-mono">No orders found.</div>
         ) : (
           groupedOrders.map(order => (
-            <div key={order.id} className="bg-[#141414] border border-white/5 rounded-2xl p-5 space-y-4 hover:border-white/10 transition-colors">
+            <div key={order.id} className="bg-[var(--shop-surface)] border border-[var(--shop-border)] rounded-2xl p-5 space-y-4 hover:border-[var(--shop-border)] transition-colors">
               {/* Order Card Header */}
-              <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 border-b border-white/5 pb-3">
+              <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 border-b border-[var(--shop-border)] pb-3">
                 <div>
                   <div className="flex items-center gap-2">
-                    <span className="font-mono font-black text-white text-xs">ORDER {order.id.slice(0, 8)}</span>
-                    <span className={`text-[8px] font-black uppercase px-2 py-0.5 rounded border ${getStatusBadgeClass(order.status)}`}>
-                      {order.status}
+                    <span className="font-mono font-black text-white text-xs">{order.orderNumber || `ORDER ${order.id.slice(0, 8)}`}</span>
+                    <span className={`text-[8px] font-black uppercase px-2 py-0.5 rounded border ${statusBadgeClasses[order.status] || 'border-[var(--shop-border)] text-[var(--shop-muted)]'}`}>
+                      {order.status === 'cancelled' && order.cancellationReason === 'payment_timeout' ? 'Payment expired' : order.paymentStatus === 'not_required' ? 'No payment required' : websiteStatuses[order.status] || order.status}
                     </span>
-                    {order.bookingType === 'pre_order' && (
+                    {order.reviewOverdue && <span className="text-xs font-semibold text-red-800">Review overdue</span>}
+                    {(order.bookingType === 'pre_order' || order.items.some(item => item.isPrebook)) && (
                       <span className="text-[8px] font-black uppercase px-2 py-0.5 rounded bg-gk-orange/10 text-gk-orange border border-gk-orange/30">
                         PO (Pre-Order)
                       </span>
                     )}
                   </div>
-                  <div className="text-[10px] text-[#888888] font-mono mt-0.5">
+                  {(order.customerName || order.customerEmail) && <p className="mt-1 text-xs text-[var(--shop-muted)] [overflow-wrap:anywhere]">
+                    {[order.customerName, order.customerEmail].filter(Boolean).join(' · ')}
+                  </p>}
+                  {(order.user_id || order.customerId) && <button type="button" disabled={reviewing}
+                    onClick={() => setOrderSearchQuery(order.user_id || order.customerId)}
+                    className="shop-secondary mt-1">Find this customer’s orders</button>}
+                  {order.orderKind === 'garage_shipment' && <p className="text-xs text-[var(--shop-muted)]">Combined Garage shipment</p>}
+                  {order.orderKind === 'preorder_balance' && <p className="text-xs text-[var(--shop-muted)]">Pre-order balance payment</p>}
+                  <div className="text-[10px] text-[var(--shop-muted)] font-mono mt-0.5">
                     Placed: {new Date(order.createdAt).toLocaleString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit', hour12: true })}
                   </div>
                 </div>
@@ -148,27 +273,90 @@ export default function AdminOrdersTab({
               {/* Items List */}
               <div className="space-y-1.5">
                 {order.items.map((item, idx) => (
-                  <div key={idx} className="flex justify-between items-center text-xs">
-                    <span className="text-white/80 font-medium">
-                      {item.productBrand} {item.productName} <span className="text-white/40">x{item.qty}</span>
+                  <div key={idx} className="flex min-w-0 items-center gap-2 text-xs">
+                    <ModelThumbnail item={item} />
+                    <span className="min-w-0 flex-1 truncate font-medium text-[var(--shop-muted)]"
+                      title={`${item.productBrand} ${item.productName}`}>
+                      {item.productBrand} {item.productName}
                     </span>
-                    <span className="font-mono text-zinc-400">₹{(Number(item.priceAtPurchase) * item.qty).toLocaleString('en-IN')}</span>
+                    <span className="shrink-0 text-[var(--shop-muted)]">×{item.qty}</span>
+                    <span className="shrink-0 font-mono text-zinc-400">₹{(Number(item.priceAtPurchase) * item.qty).toLocaleString('en-IN')}</span>
                   </div>
                 ))}
               </div>
 
               {/* Shipping & Tracking details if available */}
-              {(order.courierPartner || order.trackingNumber) && (
-                <div className="bg-black/30 border border-white/5 rounded-xl p-3 text-[10px] font-mono flex flex-wrap gap-x-6 gap-y-1">
-                  <div><span className="text-[#888888]">COURIER:</span> {order.courierPartner}</div>
-                  <div><span className="text-[#888888]">TRACKING:</span> {order.trackingNumber}</div>
-                  <div><span className="text-[#888888]">SHIPPING COST:</span> ₹{order.shippingCost}</div>
+              {!order.parcels?.length && (order.courierPartner || order.trackingNumber) && (
+                <div className="bg-black/30 border border-[var(--shop-border)] rounded-xl p-3 text-[10px] font-mono flex flex-wrap gap-x-6 gap-y-1">
+                  <div><span className="text-[var(--shop-muted)]">COURIER:</span> {order.courierPartner}</div>
+                  <div><span className="text-[var(--shop-muted)]">TRACKING:</span> {order.trackingNumber}</div>
+                  <div><span className="text-[var(--shop-muted)]">SHIPPING COST:</span> ₹{order.shippingCost}</div>
                 </div>
               )}
 
+              {order.status === 'payment_pending' && (
+                <p className="text-sm text-[var(--shop-muted)]">The customer hasn’t uploaded a payment screenshot yet. Approval will appear here when proof arrives.</p>
+              )}
+              {order.status === 'payment_rejected' && (
+                <p className="text-sm text-amber-800">Waiting for the customer to upload replacement proof.</p>
+              )}
+              {order.fulfillmentMode === 'ship_now' && (
+                <div className="space-y-2 rounded-xl border border-[var(--shop-border)] p-3 text-sm">
+                  <p>{order.orderKind === 'garage_shipment' ? 'Combined Garage shipment' : 'Ship now'} · ₹{order.shippingFee} shipping</p>
+                  {order.status === 'approved' && <p className="break-words text-[var(--shop-muted)]">{[order.shippingRecipient, order.shippingAddress, order.shippingPhone].filter(Boolean).join(' · ')}</p>}
+                  {shippingStatuses[order.fulfillmentStatus] && <p>{shippingStatuses[order.fulfillmentStatus]}</p>}
+                  {order.parcels?.map(parcel => <p key={`${parcel.courierPartner}:${parcel.trackingNumber}`} className="[overflow-wrap:anywhere]">{parcel.courierPartner} · {parcel.trackingNumber} · {shippingMoney.format(parcel.shippingCost)}</p>)}
+                  {order.actualShippingCost != null && <p>Actual shipping cost {shippingMoney.format(order.actualShippingCost)}</p>}
+                  {order.fulfillmentStatus === 'packing' && <DispatchForm disabled={reviewing}
+                    onDispatch={details => reviewPayment(order, null, { fulfillmentAction: 'dispatch', ...details })} />}
+                  {order.fulfillmentStatus === 'shipped' && <button type="button" className="shop-field px-3"
+                    disabled={reviewing} onClick={() => reviewPayment(order, null, { fulfillmentAction: 'deliver' })}>Mark delivered</button>}
+                </div>
+              )}
+              {['payment_review', 'late_payment_review'].includes(order.status) && (
+                <div className="space-y-3">
+                  <a className="shop-secondary" target="_blank" rel="noreferrer" href={`${API_BASE_URL}/admin/orders/${order.id}/payment-proof`}>View payment screenshot</a>
+                  <ProofPreview url={`${API_BASE_URL}/admin/orders/${order.id}/payment-proof`} />
+                  {order.status === 'late_payment_review' && <p className="text-sm text-[var(--shop-muted)]">Reported bank reference: {order.reportedPaymentReference}. Inventory was released at expiry.</p>}
+                  <PaymentVerification amount={order.amountDue} disabled={reviewing}
+                    late={order.status === 'late_payment_review'} refundOnly={Boolean(order.orderKind)}
+                    onRefund={details => reviewPayment(order, 'refund', details)}
+                    onApprove={details => reviewPayment(order, 'approve', details)}
+                    onReject={details => reviewPayment(order, 'reject', details)} />
+                </div>
+              )}
+              {((order.status === 'approved' && order.paymentStatus !== 'not_required') || order.paymentReviews?.length > 0) && (
+                <details className="rounded-xl border border-[var(--shop-border)] px-3 text-sm">
+                  <summary className="min-h-11 cursor-pointer py-3 font-semibold">Payment record</summary>
+                  <dl className="space-y-2 pb-3 [overflow-wrap:anywhere]">
+                    {order.paymentReference && <div><dt className="text-[var(--shop-muted)]">Bank transaction reference</dt><dd>{order.paymentReference}</dd></div>}
+                    {order.receivedAmount != null && <div><dt className="text-[var(--shop-muted)]">Amount received</dt><dd>₹{Number(order.receivedAmount).toLocaleString('en-IN')}</dd></div>}
+                    {order.approvedAt && <div><dt className="text-[var(--shop-muted)]">Approved</dt><dd>{new Date(order.approvedAt).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })}</dd></div>}
+                    {order.reviewedBy && <div><dt className="text-[var(--shop-muted)]">Verified by</dt><dd>{order.reviewedBy}</dd></div>}
+                    {order.status === 'approved' && order.paymentProof?.key && <div><dt className="text-[var(--shop-muted)]">Customer proof</dt><dd>
+                      <a className="shop-secondary" target="_blank" rel="noreferrer" href={`${API_BASE_URL}/admin/orders/${order.id}/payment-proof`}>View payment screenshot</a>
+                      <ProofPreview url={`${API_BASE_URL}/admin/orders/${order.id}/payment-proof`} />
+                    </dd></div>}
+                  </dl>
+                  {order.paymentReviews?.length > 0 && <ol className="space-y-3 border-t border-[var(--shop-border)] py-3 [overflow-wrap:anywhere]">
+                    {[...order.paymentReviews].reverse().map((review, index) => <li key={`${review.reviewedAt}-${index}`}>
+                      <p className="font-semibold">{review.decision === 'approve' ? 'Approved' : review.decision === 'refund' ? 'Refund recorded' : 'Rejected'}</p>
+                      <p className="text-xs text-[var(--shop-muted)]">{review.reviewedBy} · {new Date(review.reviewedAt).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })}</p>
+                      {review.note && <p className="mt-1 whitespace-pre-line">Internal note: {review.note}</p>}
+                      {(review.rejectionReason || review.customerMessage) && <p className="mt-1 whitespace-pre-line">Message to customer: {review.rejectionReason || review.customerMessage}</p>}
+                    </li>)}
+                  </ol>}
+                </details>
+              )}
+              {order.status === 'approved' && order.receiptId && <ReceiptPreview id={order.receiptId} />}
               {/* Order Action Buttons */}
-              {order.status !== 'Cancelled' && order.status !== 'Delivered' && (
-                <div className="flex flex-wrap gap-2 pt-2 border-t border-white/5">
+              {['payment_pending', 'payment_rejected', 'payment_review'].includes(order.status) && (
+                <button type="button" disabled={reviewing} className="rounded-lg border border-red-400/25 px-3 py-2 text-xs text-red-800" onClick={() => {
+                  if (window.confirm('Cancel this order and release its stock? Check whether the customer has already paid first.')) reviewPayment(order, 'cancel');
+                }}>Cancel order</button>
+              )}
+              {!Object.hasOwn(websiteStatuses, order.status) && order.status !== 'Cancelled' && order.status !== 'Delivered' && (
+                <div className="flex flex-wrap gap-2 pt-2 border-t border-[var(--shop-border)]">
                   {order.status === 'Verification Pending' && (
                     <button
                       onClick={() => handleConfirmOrder(order.id)}
@@ -243,7 +431,7 @@ export default function AdminOrdersTab({
                   {/* Generate Receipt button is always visible */}
                   <button
                     onClick={() => setReceiptOrderId(order.id)}
-                    className="ml-auto bg-white/5 hover:bg-white/10 border border-white/10 text-white/70 hover:text-white font-extrabold text-[10px] px-4 py-2 rounded-lg uppercase tracking-wider transition-colors cursor-pointer flex items-center gap-1.5"
+                    className="ml-auto bg-[#f2f2f2] hover:bg-[#f2f2f2] border border-[var(--shop-border)] text-[var(--shop-muted)] hover:text-white font-extrabold text-[10px] px-4 py-2 rounded-lg uppercase tracking-wider transition-colors cursor-pointer flex items-center gap-1.5"
                   >
                     🧾 Generate Receipt
                   </button>
@@ -253,10 +441,12 @@ export default function AdminOrdersTab({
           ))
         )}
       </div>
+      <p className="text-sm text-[var(--shop-muted)]">Shipping expenses in these results {shippingMoney.format(ordersShippingExpenses || 0)}</p>
       <Pagination
         currentPage={ordersPage}
         totalPages={ordersTotalPages}
         totalItems={ordersTotal}
+        pageSize={10}
         onPageChange={setOrdersPage}
       />
     </div>

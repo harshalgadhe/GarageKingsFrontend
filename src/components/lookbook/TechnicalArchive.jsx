@@ -3,7 +3,7 @@ import { motion, useReducedMotion } from 'framer-motion'
 import { ArrowRight, ImageOff } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import { buildBrandTheme } from '../../data/brandThemes'
-import { getBrands, getCars } from '../../lib/db'
+import { getBrands, getHomepageProducts } from '../../lib/db'
 
 const brandKey = (value) => String(value || '').toLowerCase().replace(/[^a-z0-9]/g, '')
 const canRepresentBrand = (model) => Boolean(
@@ -28,8 +28,8 @@ const TechnicalArchive = forwardRef(function TechnicalArchive(props, ref) {
 
   useEffect(() => {
     let active = true
-    getBrands()
-      .then(async (records) => {
+    Promise.all([getBrands(), getHomepageProducts()])
+      .then(([records, { featured, recent }]) => {
         if (!active) return
         const candidates = (Array.isArray(records) ? records : []).map(buildBrandTheme).filter((brand) => brand?.logo)
         for (let index = candidates.length - 1; index > 0; index -= 1) {
@@ -40,11 +40,7 @@ const TechnicalArchive = forwardRef(function TechnicalArchive(props, ref) {
         const selectedBrands = candidates.slice(0, cardLimit)
         setBrands(selectedBrands)
 
-        const latestProducts = await Promise.all(selectedBrands.map(async (brand) => {
-          const products = await getCars({ page: 1, limit: 1, brand: brand.name })
-          return Array.isArray(products) ? products[0] || null : null
-        }))
-        if (active) setModels(latestProducts.filter(canRepresentBrand))
+        setModels([featured, ...recent].filter(canRepresentBrand))
       })
       .catch(() => {})
       .finally(() => { if (active) setLoading(false) })
@@ -52,20 +48,20 @@ const TechnicalArchive = forwardRef(function TechnicalArchive(props, ref) {
   }, [])
 
   return (
-    <div ref={ref} id="brands" className="w-full scroll-mt-16 bg-[#070706]">
-      <section className="relative w-full overflow-hidden border-t border-white/[0.07] px-4 py-20 sm:px-6 md:px-12 md:py-28 lg:px-16">
+    <div ref={ref} id="brands" className="w-full scroll-mt-16 bg-[var(--shop-bg)]">
+      <section className="relative w-full overflow-hidden border-t border-white/[0.07] px-4 py-20 sm:px-6 md:px-12 md:py-16 lg:px-16">
         <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_18%_12%,rgba(225,189,101,.08),transparent_30%),radial-gradient(circle_at_88%_70%,rgba(255,255,255,.045),transparent_28%)]" />
         <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(to_right,rgba(255,255,255,.018)_1px,transparent_1px),linear-gradient(to_bottom,rgba(255,255,255,.018)_1px,transparent_1px)] bg-[size:5rem_5rem] opacity-40" />
 
         <div className="relative z-10 mx-auto w-full max-w-7xl">
           <header className="mb-10 flex flex-col gap-6 border-b border-white/[0.08] pb-8 md:mb-14 md:flex-row md:items-end md:justify-between">
             <div>
-              <span className="mb-3 block text-[10px] font-bold uppercase tracking-[0.22em] text-[#D8BC78]">Explore by brand</span>
-              <h2 className="max-w-3xl text-4xl font-semibold leading-[0.96] tracking-[-0.04em] text-[#F4F1EC] sm:text-5xl md:text-6xl">
-                Recognisable names.<br /><span className="text-[#E1BD65]">Distinct collections.</span>
+              <span className="mb-3 block text-[10px] font-bold uppercase tracking-[0.22em] text-[#805d23]">Explore by brand</span>
+              <h2 className="max-w-3xl text-4xl font-semibold leading-[0.96] tracking-[-0.04em] text-[var(--shop-text)] sm:text-5xl md:text-6xl">
+                Recognisable names.<br /><span className="text-[var(--shop-text)]">Distinct collections.</span>
               </h2>
             </div>
-            <p className="max-w-sm text-sm leading-relaxed text-[#8E8981] md:text-right">Start with a maker you know, then explore the models currently available at GarageKings.</p>
+            <p className="max-w-sm text-sm leading-relaxed text-[var(--shop-muted)] md:text-right">Start with a maker you know, then explore the models currently available at GarageKings.</p>
           </header>
 
           {loading ? (
@@ -117,7 +113,7 @@ const TechnicalArchive = forwardRef(function TechnicalArchive(props, ref) {
           )}
 
           {!loading && featuredBrands.length === 0 && <div className="rounded-[28px] border border-dashed border-white/10 py-20 text-center text-sm text-[#77736D]"><ImageOff size={22} className="mx-auto mb-3" />Brand collections are being prepared.</div>}
-          {brands.length > 0 && <div className="mt-10 flex justify-center"><button type="button" onClick={() => navigate('/brands')} className="group flex items-center gap-3 rounded-full border border-white/[0.12] bg-white/[0.035] px-6 py-3 text-[10px] font-bold uppercase tracking-[0.14em] text-white/70 transition hover:border-[#D8BC78]/45 hover:bg-[#D8BC78]/[0.07] hover:text-[#E8D098]">View every brand <ArrowRight size={14} className="transition-transform group-hover:translate-x-1" /></button></div>}
+          {brands.length > 0 && <div className="mt-10 flex justify-center"><button type="button" onClick={() => navigate('/brands')} className="group flex items-center gap-3 rounded-full border border-white/[0.12] bg-white/[0.035] px-6 py-3 text-[10px] font-bold uppercase tracking-[0.14em] text-[var(--shop-text)] transition hover:border-[#bd2630] hover:text-[var(--shop-accent)]">View every brand <ArrowRight size={14} className="transition-transform group-hover:translate-x-1" /></button></div>}
         </div>
       </section>
     </div>

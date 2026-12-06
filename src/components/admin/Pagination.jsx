@@ -11,15 +11,15 @@ const Pagination = ({ currentPage, totalPages, totalItems, totalCount, pageSize,
     currentPage + 1
   ].filter(page => page >= 1 && page <= totalPages))).sort((a, b) => a - b);
   return (
-    <nav aria-label="Pagination" className="flex flex-col sm:flex-row items-center justify-between gap-4 mt-6 pt-6 border-t border-white/5">
-      <span className="text-[10px] font-mono text-[#888888] uppercase tracking-wider">
+    <nav aria-label="Pagination" className="flex flex-col sm:flex-row items-center justify-between gap-4 mt-6 pt-6 border-t border-[var(--shop-border)]">
+      <span className="text-[10px] font-mono text-[var(--shop-muted)] uppercase tracking-wider">
         Page {currentPage} of {totalPages} {itemCount != null ? `(${itemCount} total${pageSize ? `, ${pageSize} per page` : ''})` : ''}
       </span>
       <div className="flex items-center gap-2">
         <button
           onClick={() => onPageChange(currentPage - 1)}
           disabled={currentPage === 1}
-          className="px-3 py-1.5 rounded-lg border border-white/5 bg-white/5 text-[10px] font-black uppercase tracking-wider text-white hover:bg-white/10 disabled:opacity-30 disabled:hover:bg-white/5 transition-colors cursor-pointer disabled:cursor-not-allowed"
+          className="px-3 py-1.5 rounded-lg border border-[var(--shop-border)] bg-[#f2f2f2] text-[10px] font-black uppercase tracking-wider text-white hover:bg-[#f2f2f2] disabled:opacity-30 disabled:hover:bg-[#f2f2f2] transition-colors cursor-pointer disabled:cursor-not-allowed"
         >
           Prev
         </button>
@@ -27,7 +27,7 @@ const Pagination = ({ currentPage, totalPages, totalItems, totalCount, pageSize,
           {visiblePages.map((pageNum, index) => (
               <React.Fragment key={pageNum}>
                 {index > 0 && pageNum - visiblePages[index - 1] > 1 && (
-                  <span className="text-[#555555] text-xs px-0.5 font-mono" aria-hidden="true">...</span>
+                  <span className="text-[var(--shop-muted)] text-xs px-0.5 font-mono" aria-hidden="true">...</span>
                 )}
                 <button
                   onClick={() => onPageChange(pageNum)}
@@ -36,7 +36,7 @@ const Pagination = ({ currentPage, totalPages, totalItems, totalCount, pageSize,
                   className={`w-7 h-7 rounded-lg border text-[10px] font-mono font-bold flex items-center justify-center transition-colors cursor-pointer ${
                     currentPage === pageNum
                       ? 'bg-[#ff5500]/10 border-[#ff5500]/30 text-[#ff5500]'
-                      : 'border-white/5 bg-transparent text-[#888888] hover:text-white hover:bg-white/5'
+                      : 'border-[var(--shop-border)] bg-transparent text-[var(--shop-muted)] hover:text-white hover:bg-[#f2f2f2]'
                   }`}
                 >
                   {pageNum}
@@ -47,7 +47,7 @@ const Pagination = ({ currentPage, totalPages, totalItems, totalCount, pageSize,
         <button
           onClick={() => onPageChange(currentPage + 1)}
           disabled={currentPage === totalPages}
-          className="px-3 py-1.5 rounded-lg border border-white/5 bg-white/5 text-[10px] font-black uppercase tracking-wider text-white hover:bg-white/10 disabled:opacity-30 disabled:hover:bg-white/5 transition-colors cursor-pointer disabled:cursor-not-allowed"
+          className="px-3 py-1.5 rounded-lg border border-[var(--shop-border)] bg-[#f2f2f2] text-[10px] font-black uppercase tracking-wider text-white hover:bg-[#f2f2f2] disabled:opacity-30 disabled:hover:bg-[#f2f2f2] transition-colors cursor-pointer disabled:cursor-not-allowed"
         >
           Next
         </button>

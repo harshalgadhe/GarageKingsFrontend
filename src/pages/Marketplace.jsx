@@ -1,20 +1,17 @@
 import { useState, useEffect, useRef } from 'react'
-import { motion, useReducedMotion } from 'framer-motion'
-import { getCars, getBrands } from '../lib/db'
+import { getCars, getBrands, getCollectorPicks } from '../lib/db'
 import { logError } from '../lib/telemetry'
 import Navigation from '../components/Navigation'
-import { useLocation, useNavigate } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import Footer from '../components/Footer'
 import { MarketplaceGridSkeleton } from '../components/Skeletons'
-import VaultModuleCard from '../components/common/VaultModuleCard'
+import ShopProductCard from '../components/common/ShopProductCard'
 import CommandBar from '../components/common/CommandBar'
 
 export default function Marketplace() {
-  const reduceMotion = useReducedMotion()
   const [cars, setCars] = useState([])
   const [backendBrands, setBackendBrands] = useState([])
   const [isLoading, setIsLoading] = useState(true)
-  const [isFirstLoad, setIsFirstLoad] = useState(true)
   const [error, setError] = useState('')
   const initialSearch = new URLSearchParams(window.location.search).get('search') || ''
   const [searchQuery, setSearchQuery] = useState(initialSearch)
@@ -22,25 +19,64 @@ export default function Marketplace() {
   
   // Pagination & Filtering States
   const [page, setPage] = useState(1)
+  const [isMobile, setIsMobile] = useState(() => window.matchMedia('(max-width: 767px)').matches)
+  const [retry, setRetry] = useState(0)
   const [totalPages, setTotalPages] = useState(1)
   const [totalItems, setTotalItems] = useState(0)
   const [brandFilter, setBrandFilter] = useState(() => {
     const params = new URLSearchParams(window.location.search);
     return params.get('brand') || 'All';
   })
-  const [scaleFilter, setScaleFilter] = useState('All')
-  const [inStockOnly, setInStockOnly] = useState(false)
-  const [preBookingOnly, setPreBookingOnly] = useState(false)
+  const [scaleFilter, setScaleFilter] = useState(() => new URLSearchParams(window.location.search).get('scale') || 'All')
+  const [inStockOnly, setInStockOnly] = useState(() => new URLSearchParams(window.location.search).get('availability') === 'in-stock')
+  const [preBookingOnly, setPreBookingOnly] = useState(() => new URLSearchParams(window.location.search).get('availability') === 'pre-order')
 
-  const [isMobile, setIsMobile] = useState(false)
+  const brandsRequest = useRef(null)
+  const catalog = useRef(null)
+  const sentinel = useRef(null)
 
-  // AbortController ref for request deduplication
-  const abortControllerRef = useRef(null)
-  // Lock flag to prevent concurrent infinite scroll fetches
-  const isFetchingRef = useRef(false)
-
-  const navigate = useNavigate()
   const location = useLocation()
+  const desktopGrid = '(min-width: 1024px)'
+  const [firstRowSize, setFirstRowSize] = useState(() => window.matchMedia(desktopGrid).matches ? 3 : 2)
+  useEffect(() => {
+    const media = window.matchMedia(desktopGrid)
+    const update = () => setFirstRowSize(media.matches ? 3 : 2)
+    media.addEventListener('change', update)
+    return () => media.removeEventListener('change', update)
+  }, [desktopGrid])
+  const [collectorPicks, setCollectorPicks] = useState([])
+  const browsingAll = !searchQuery.trim() && brandFilter === 'All' && scaleFilter === 'All' && !inStockOnly && !preBookingOnly
+
+  const updatingResults = (page === 1 && isLoading) || searchQuery.trim() !== debouncedSearch
+  const showPicks = browsingAll && !updatingResults && collectorPicks.length > 0
+
+  useEffect(() => {
+    let active = true
+    getCollectorPicks().then(({ products }) => {
+      if (active) setCollectorPicks(products.slice(0, 6))
+    }).catch(() => {
+      // The catalog remains available if the featured collection fails to load.
+    })
+    return () => { active = false }
+  }, [])
+
+  useEffect(() => {
+    if (location.hash === '#marketplace-search-input') {
+      const field = document.getElementById('marketplace-search-input')
+      field?.focus({ preventScroll: true })
+      field?.scrollIntoView({ block: 'start' })
+    }
+  }, [location.key, location.hash])
+
+  useEffect(() => {
+    const media = window.matchMedia('(max-width: 767px)')
+    function resize(event) {
+      setIsMobile(event.matches)
+      setPage(1)
+    }
+    media.addEventListener('change', resize)
+    return () => media.removeEventListener('change', resize)
+  }, [])
 
   useEffect(() => {
     const params = new URLSearchParams(location.search)
@@ -48,59 +84,42 @@ export default function Marketplace() {
     setSearchQuery(nextSearch)
     setDebouncedSearch(nextSearch)
     setBrandFilter(params.get('brand') || 'All')
+    setScaleFilter(params.get('scale') || 'All')
+    setInStockOnly(params.get('availability') === 'in-stock')
+    setPreBookingOnly(params.get('availability') === 'pre-order')
     setPage(1)
   }, [location.search])
 
-  // Track mobile view
-  useEffect(() => {
-    const checkMobile = () => setIsMobile(window.innerWidth < 768)
-    checkMobile()
-    window.addEventListener('resize', checkMobile)
-    return () => window.removeEventListener('resize', checkMobile)
-  }, [])
-
-  // Load brands from backend on mount
-  useEffect(() => {
-    getBrands()
+  function loadBrands() {
+    if (brandsRequest.current) return;
+    brandsRequest.current = getBrands()
       .then(data => setBackendBrands(data || []))
-      .catch(() => setBackendBrands([]));
-  }, []);
+      .catch(() => { brandsRequest.current = null });
+  }
 
   // Debounce search
   useEffect(() => {
     const trimmed = searchQuery.trim()
-    if (trimmed.length > 0 && trimmed.length < 3) return
+    if (trimmed === debouncedSearch) return
     const timer = setTimeout(() => {
       setDebouncedSearch(trimmed)
       setPage(1)
     }, 400)
     return () => clearTimeout(timer)
-  }, [searchQuery])
+  }, [searchQuery, debouncedSearch])
 
   useEffect(() => {
+    const controller = new AbortController()
     async function load() {
-      if (abortControllerRef.current) {
-        abortControllerRef.current.abort()
-      }
-      const controller = new AbortController()
-      abortControllerRef.current = controller
-      isFetchingRef.current = true
       setIsLoading(true)
+      setError('')
 
       try {
-        const isFirstPage = page === 1;
-        const currentLimit = isMobile 
-          ? (isFirstPage ? 12 : 5) 
-          : 12;
-        const currentOffset = isMobile 
-          ? (isFirstPage ? 0 : 12 + (page - 2) * 5) 
-          : undefined;
-
         const params = {
-          page: isMobile ? undefined : page,
-          limit: currentLimit,
-          offset: currentOffset,
+          page,
+          limit: 12,
           paginated: true,
+          throwOnError: true,
           brand: brandFilter !== 'All' ? brandFilter : undefined,
           scale: scaleFilter !== 'All' ? scaleFilter : undefined,
           search: debouncedSearch || undefined,
@@ -141,18 +160,12 @@ export default function Marketplace() {
           });
         };
 
-        const newProducts = sortSoldOutLast(rawProducts);
-        
-        if (isMobile) {
-          setCars(prev => {
-            const existingIds = new Set(prev.map(p => p.id));
-            const filteredNew = newProducts.filter(p => !existingIds.has(p.id));
-            const combined = isFirstPage ? newProducts : [...prev, ...filteredNew];
-            return sortSoldOutLast(combined);
-          });
-        } else {
-          setCars(newProducts)
-        }
+        const nextProducts = sortSoldOutLast(rawProducts)
+        setCars(previous => {
+          if (!isMobile || page === 1) return nextProducts
+          const loaded = new Set(previous.map(product => product.id))
+          return [...previous, ...nextProducts.filter(product => !loaded.has(product.id))]
+        })
 
         setTotalPages(carData.totalPages || 1)
         setTotalItems(carData.total || 0)
@@ -163,37 +176,27 @@ export default function Marketplace() {
       } finally {
         if (!controller.signal.aborted) {
           setIsLoading(false)
-          setIsFirstLoad(false)
-          isFetchingRef.current = false
         }
       }
     }
     load()
-    return () => {
-      if (abortControllerRef.current) {
-        abortControllerRef.current.abort()
-      }
-    }
-  }, [page, brandFilter, scaleFilter, debouncedSearch, inStockOnly, preBookingOnly, isMobile])
+    return () => controller.abort()
+  }, [page, brandFilter, scaleFilter, debouncedSearch, inStockOnly, preBookingOnly, isMobile, retry])
 
-  // Handle infinite scroll on mobile
   useEffect(() => {
-    if (!isMobile) return;
-    const handleScroll = () => {
-      const threshold = 300;
-      const scrollHeight = document.documentElement.scrollHeight;
-      const scrollTop = document.documentElement.scrollTop || document.body.scrollTop;
-      const clientHeight = document.documentElement.clientHeight;
-      
-      if (scrollHeight - scrollTop - clientHeight < threshold) {
-        if (!isFetchingRef.current && cars.length < totalItems) {
-          setPage(prev => prev + 1);
-        }
-      }
-    };
-    window.addEventListener('scroll', handleScroll, { passive: true });
-    return () => window.removeEventListener('scroll', handleScroll);
-  }, [isMobile, cars.length, totalItems]);
+    if (!isMobile || isLoading || error || page >= totalPages || !sentinel.current || !('IntersectionObserver' in window)) return
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) setPage(current => current === page ? current + 1 : current)
+    }, { rootMargin: '0px 0px 160px' })
+    observer.observe(sentinel.current)
+    return () => observer.disconnect()
+  }, [isMobile, isLoading, error, page, totalPages])
+
+  function changePage(nextPage) {
+    setPage(nextPage)
+    catalog.current?.focus()
+    catalog.current?.scrollIntoView({ block: 'start' })
+  }
 
   const handleResetFilters = () => {
     setBrandFilter('All');
@@ -206,120 +209,116 @@ export default function Marketplace() {
   };
 
   return (
-    <div className="min-h-[100svh] bg-[#050505] text-[#F4F1EC] pt-16">
-      <Navigation activeSection="vault" />
-
-      {/* ── Compact Editorial Vault Header ── */}
-      <header className="gk-vault-entrance relative overflow-hidden border-b border-white/[0.07] bg-black py-10 md:py-14">
-        <div className="pointer-events-none absolute -right-6 -top-20 select-none font-mono text-[15rem] font-black leading-none text-white/[0.014] md:text-[21rem]">V</div>
-        <div className="relative mx-auto grid max-w-7xl grid-cols-1 gap-7 px-6 md:grid-cols-12 md:items-end">
-          <motion.div className="md:col-span-8" initial={reduceMotion ? false : { opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1] }}>
-            <div className="text-[10px] font-mono uppercase tracking-widest text-[#D8BC78] mb-1 flex items-center gap-2">
-              <span className="w-1.5 h-1.5 rounded-full bg-[#E1BD65]" />
-              THE GARAGEKINGS COLLECTION
-            </div>
-            <h1 className="mt-3 max-w-3xl text-5xl font-semibold leading-[0.94] tracking-[-0.045em] text-[#F4F1EC] md:text-6xl lg:text-7xl">
-              Every model has<br /><span className="text-[#E1BD65]">a reason to be here.</span>
-            </h1>
-            <p className="mt-5 max-w-xl text-sm leading-relaxed text-[#A9A49C]">
-              Scale models with clear photos, current details and direct enquiry options.
-            </p>
-          </motion.div>
-
-          <div className="md:col-span-4 md:border-l md:border-white/[0.08] md:pl-8">
-            <div className="text-[10px] uppercase tracking-[0.16em] text-[#74716B]">Current collection</div>
-            <div className="mt-2 flex items-baseline gap-3"><strong className="font-mono text-3xl text-[#F4F1EC]">{totalItems}</strong><span className="text-xs text-[#74716B]">models</span></div>
-            <p className="mt-3 max-w-xs text-xs leading-relaxed text-[#74716B]">Select a model to view its photos and current details.</p>
-          </div>
+    <div className="shop-page garage-storefront shop-floor shop-warm min-h-[100svh] pt-16">
+      <Navigation shopFloor />
+      <main ref={catalog} id="catalog" tabIndex={-1} className="scroll-mt-20">
+        <div className="mx-auto max-w-7xl px-4 pt-5 sm:px-6">
+          <h1 className="shop-heading">Diecast models</h1>
         </div>
-      </header>
-
-      {/* ── Sticky CommandBar ── */}
       <CommandBar
         searchQuery={searchQuery}
         setSearchQuery={setSearchQuery}
         brandFilter={brandFilter}
-        setBrandFilter={setBrandFilter}
+        setBrandFilter={value => { setPage(1); setBrandFilter(value) }}
         scaleFilter={scaleFilter}
-        setScaleFilter={setScaleFilter}
+        setScaleFilter={value => { setPage(1); setScaleFilter(value) }}
         inStockOnly={inStockOnly}
-        setInStockOnly={setInStockOnly}
         preBookingOnly={preBookingOnly}
-        setPreBookingOnly={setPreBookingOnly}
+        setAvailability={value => { setPage(1); setInStockOnly(value === 'stock'); setPreBookingOnly(value === 'preorder') }}
         backendBrands={backendBrands}
+        onOpenBrands={loadBrands}
         totalItems={totalItems}
+        updatingResults={updatingResults}
         onResetFilters={handleResetFilters}
       />
 
       {/* ── Grid Container ── */}
-      <main className="max-w-7xl mx-auto px-4 py-7 sm:px-6 md:py-12">
-        {error ? (
+      <div className="mx-auto max-w-7xl px-4 pb-10 pt-4 sm:px-6 sm:pt-6" aria-busy={isLoading}>
+        {error && (!isMobile || page === 1 || !cars.length) ? (
           <div className="text-center py-20">
-            <div className="inline-block bg-[#B85C5C]/10 border border-[#B85C5C]/30 text-[#F4F1EC] p-6 rounded-xl max-w-lg font-mono">
-              <h3 className="font-bold mb-1 text-[#B85C5C]">The models could not be loaded</h3>
-              <p className="text-xs text-[#A9A49C]">{error}</p>
-              <button onClick={() => window.location.reload()} className="mt-4 px-4 py-2 rounded bg-[#B85C5C] text-black font-bold text-xs">
+            <div className="garage-empty inline-block max-w-lg rounded-xl p-6">
+              <h3 className="mb-1 font-semibold">The models could not be loaded</h3>
+              <p className="text-sm text-[var(--shop-muted)]">{error}</p>
+              <button onClick={() => setRetry(value => value + 1)} className="shop-primary mt-4">
                 Try again
               </button>
             </div>
           </div>
-        ) : (isFirstLoad && isLoading) ? (
-          <MarketplaceGridSkeleton count={isMobile ? 6 : 12} />
+        ) : updatingResults ? (
+          <MarketplaceGridSkeleton />
         ) : cars.length === 0 ? (
-          <div className="text-center py-20 border border-dashed border-white/[0.08] rounded-xl bg-[#0D0D0D] p-8 max-w-xl mx-auto space-y-4">
-            <div className="text-xs font-mono uppercase tracking-widest text-[#E86A2F]">No models found</div>
-            <p className="text-sm text-[#A9A49C]">
-              No models match the filters you selected.
+          <div className="garage-empty mx-auto max-w-xl space-y-4 rounded-xl p-8 text-center">
+            <h3 className="font-semibold">No models found</h3>
+            <p className="text-sm text-[var(--shop-muted)]">
+              Try a different search or clear the filters.
             </p>
             <button
               onClick={handleResetFilters}
-              className="px-4 py-2 rounded-lg bg-[#E86A2F] text-black font-bold text-xs uppercase tracking-wider cursor-pointer"
+              className="shop-primary"
             >
-              Clear All Filters
+              Clear filters
             </button>
           </div>
         ) : (
           <>
-            <div className="mb-8 flex items-end justify-between border-b border-white/[0.06] pb-5">
-              <div><span className="text-[9px] uppercase tracking-[0.2em] text-[#D8BC78]">Browse models</span><h2 className="mt-1 text-2xl font-semibold tracking-tight">Available and pre-booking</h2></div>
-            </div>
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-6 lg:grid-cols-3 xl:grid-cols-4">
-              {cars.map((car, index) => (
-                <motion.div
-                  key={car.id}
-                  initial={reduceMotion ? false : { opacity: 0, y: 20 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: reduceMotion ? 0 : Math.min(index % 12, 5) * 0.045, duration: 0.38, ease: [0.16, 1, 0.3, 1] }}
-                >
-                  <VaultModuleCard car={car} onClick={() => navigate(`/product/${car.id}`)} />
-                </motion.div>
-              ))}
+            <div className="shop-grid">
+              {cars.slice(0, firstRowSize).map(car => <ShopProductCard key={car.id} product={car} />)}
+              {showPicks && (
+                <section className="col-span-full my-2 border-y border-[var(--shop-border)] py-3" aria-labelledby="storefront-picks">
+                  <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                    <h2 id="storefront-picks" className="text-xl font-semibold">Collector picks</h2>
+                    <Link to="/collections" className="shop-secondary font-semibold text-[var(--shop-text)]" aria-label="View all Collector Picks">View all</Link>
+                  </div>
+                  <div className="storefront-picks" role="group" aria-label="Featured models" tabIndex={0}>
+                    {collectorPicks.map(product => (
+                      <Link key={product.id} to={`/product/${encodeURIComponent(product.id)}`} className="storefront-pick">
+                        <span className="storefront-pick__photo">
+                          {product.image && <img src={product.image} alt="" loading="lazy" decoding="async" />}
+                        </span>
+                        <span className="storefront-pick__name">{product.name}</span>
+                        {product.collectorNote && <span className="storefront-pick__note">{product.collectorNote}</span>}
+                      </Link>
+                    ))}
+                  </div>
+                </section>
+              )}
+              {cars.slice(firstRowSize).map(car => <ShopProductCard key={car.id} product={car} />)}
             </div>
 
             {/* Pagination Controls */}
-            {!isMobile && totalPages > 1 && (
-              <div className="flex justify-center items-center gap-2 mt-12 pt-8 border-t border-white/[0.06] font-mono">
-                <button
-                  disabled={page === 1}
-                  onClick={() => setPage(prev => Math.max(1, prev - 1))}
-                  className="px-4 py-2 rounded-lg border border-white/[0.08] hover:border-[#E86A2F] text-xs font-bold uppercase disabled:opacity-30 cursor-pointer"
-                >
-                  ← Prev Page
-                </button>
-                <span className="text-xs text-[#74716B] px-4">
-                  Page <strong className="text-[#F4F1EC]">{page}</strong> of <strong className="text-[#F4F1EC]">{totalPages}</strong>
-                </span>
-                <button
-                  disabled={page === totalPages}
-                  onClick={() => setPage(prev => Math.min(totalPages, prev + 1))}
-                  className="px-4 py-2 rounded-lg border border-white/[0.08] hover:border-[#E86A2F] text-xs font-bold uppercase disabled:opacity-30 cursor-pointer"
-                >
-                  Next Page →
+            {isMobile && (page < totalPages || isLoading || error) && (
+              <div ref={sentinel} className="mt-6 flex flex-col items-center gap-2 text-sm">
+                {error && <p role="status">More models could not be loaded.</p>}
+                <button type="button" className="shop-field px-4 disabled:opacity-60" disabled={isLoading}
+                  onClick={() => error ? setRetry(value => value + 1) : setPage(current => current === page ? current + 1 : current)}>
+                  {isLoading ? 'Loading more models…' : error ? 'Retry loading models' : 'Load more models'}
                 </button>
               </div>
             )}
+            {!isMobile && totalPages > 1 && (
+              <nav aria-label="Catalog pages" className="mt-8 flex flex-wrap items-center justify-center gap-2 border-t border-[var(--shop-border)] pt-5">
+                <button
+                  disabled={isLoading || page === 1}
+                  onClick={() => changePage(page - 1)}
+                  className="shop-field px-3 disabled:opacity-40"
+                >
+                  Previous
+                </button>
+                <span className="px-4 text-sm text-[var(--shop-muted)]">
+                  Page <strong>{page}</strong> of <strong>{totalPages}</strong>
+                </span>
+                <button
+                  disabled={isLoading || page === totalPages}
+                  onClick={() => changePage(page + 1)}
+                  className="shop-field px-3 disabled:opacity-40"
+                >
+                  Next
+                </button>
+              </nav>
+            )}
           </>
         )}
+      </div>
       </main>
       <Footer />
     </div>

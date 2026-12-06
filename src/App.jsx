@@ -1,12 +1,12 @@
 import { Suspense, lazy, useEffect } from 'react'
-import { BrowserRouter as Router, Routes, Route, Navigate, useLocation, useNavigate } from 'react-router-dom'
+import { BrowserRouter as Router, Routes, Route, useLocation, useNavigate } from 'react-router-dom'
 import { SpeedInsights } from '@vercel/speed-insights/react'
 import { Analytics } from '@vercel/analytics/react'
 import { SmoothScrollProvider } from './providers/SmoothScroll'
 import { LoadingProvider } from './providers/LoadingProvider'
-import Home from './pages/Home'
 import Marketplace from './pages/Marketplace'
 import BrandsIndex from './pages/BrandsIndex'
+import PreviewSignIn from './pages/PreviewSignIn'
 
 const STALE_CHUNK_RELOAD_KEY = 'gk-stale-chunk-reload'
 
@@ -36,39 +36,24 @@ function lazyWithDeploymentRecovery(importPage) {
 // and defers parsing of heavy admin/account/product pages until needed.
 // Primary navigation destinations ship with the app shell so moving between
 // Home, Brands and Garage never blanks the page while a route chunk downloads.
+const About = lazyWithDeploymentRecovery(() => import('./pages/About'))
+const Collections = lazyWithDeploymentRecovery(() => import('./pages/Collections'))
 const ProductDetail = lazyWithDeploymentRecovery(() => import('./pages/ProductDetail'))
 const Cart       = lazyWithDeploymentRecovery(() => import('./pages/Cart'))
+const Checkout   = lazyWithDeploymentRecovery(() => import('./pages/Checkout'))
 const Account    = lazyWithDeploymentRecovery(() => import('./pages/Account'))
+const OrderReceipt = lazyWithDeploymentRecovery(() => import('./pages/OrderReceipt'))
 const Admin      = lazyWithDeploymentRecovery(() => import('./pages/Admin'))
 const Help       = lazyWithDeploymentRecovery(() => import('./pages/Help'))
 const Policies   = lazyWithDeploymentRecovery(() => import('./pages/Policies'))
 const BrandPage  = lazyWithDeploymentRecovery(() => import('./pages/BrandPage'))
 const NotFound   = lazyWithDeploymentRecovery(() => import('./pages/NotFound'))
 
-/**
- * Dark-themed fallback shown while a lazy chunk loads.
- * Matches the app background exactly so no white flash occurs
- * even on the very first chunk fetch on a cold connection.
- */
 function PageFallback() {
-  return (
-    <div
-      aria-hidden="true"
-      style={{
-        minHeight: '100dvh',
-        background: '#050505',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-      }}
-    >
-      <div style={{ width: 180, textAlign: 'center' }}>
-        <div style={{ color: '#C8AE7D', fontSize: 10, fontWeight: 700, letterSpacing: '.24em', textTransform: 'uppercase' }}>GarageKings</div>
-        <div style={{ height: 1, marginTop: 14, overflow: 'hidden', background: 'rgba(255,255,255,.08)' }}><div style={{ width: '45%', height: '100%', background: '#C8AE7D', animation: 'gk-load 1.15s ease-in-out infinite' }} /></div>
-      </div>
-      <style>{`@keyframes gk-load{0%{transform:translateX(-110%)}100%{transform:translateX(330%)}}`}</style>
-    </div>
-  )
+  return <div className="shop-loading min-h-[100dvh]" role="status">
+    <span className="shop-loading__spinner" aria-hidden="true" />
+    <span>Loading Garage Kingsâ€¦</span>
+  </div>
 }
 
 function LegacyHashRedirect() {
@@ -77,7 +62,7 @@ function LegacyHashRedirect() {
 
   useEffect(() => {
     if (location.pathname !== '/' || !location.hash) return
-    const cleanRoute = { '#brands': '/brands', '#collections': '/marketplace', '#archive': '/marketplace', '#hero': '/' }[location.hash]
+    const cleanRoute = { '#brands': '/brands', '#collections': '/collections', '#archive': '/marketplace', '#hero': '/' }[location.hash]
     if (cleanRoute) navigate(cleanRoute, { replace: true })
   }, [location.hash, location.pathname, navigate])
 
@@ -93,25 +78,27 @@ export default function App() {
           {/* Suspense must be inside LoadingProvider so lazy pages can call useLoading() */}
           <Suspense fallback={<PageFallback />}>
             <Routes>
-              <Route path="/"            element={<Home />} />
+              <Route path="/"            element={<Marketplace />} />
+              <Route path="/about"       element={<About />} />
               <Route path="/admin"       element={<Admin />} />
               <Route path="/account"     element={<Account />} />
+              <Route path="/account/orders/:id/receipt" element={<OrderReceipt />} />
               <Route path="/marketplace" element={<Marketplace />} />
               <Route path="/brands" element={<BrandsIndex />} />
               <Route path="/brands/:slug" element={<BrandPage />} />
-              <Route path="/collections" element={<Navigate to="/marketplace" replace />} />
+              <Route path="/collections" element={<Collections />} />
               <Route path="/help"        element={<Help />} />
               <Route path="/policies"    element={<Policies />} />
               <Route path="/product/:id" element={<ProductDetail />} />
-              <Route path="/cart"        element={<Navigate to="/marketplace" replace />} />
-              <Route path="/checkout"    element={<Navigate to="/marketplace" replace />} />
+              <Route path="/cart"        element={<Cart />} />
+              <Route path="/checkout"    element={<Checkout />} />
+              {import.meta.env.VITE_WIFI_PREVIEW === 'true' && <Route path="/preview-sign-in" element={<PreviewSignIn />} />}
               <Route path="*"            element={<NotFound />} />
             </Routes>
           </Suspense>
         </LoadingProvider>
       </SmoothScrollProvider>
-      <SpeedInsights />
-      <Analytics />
+      {__VERCEL_TELEMETRY__ && <><SpeedInsights /><Analytics /></>}
     </Router>
   )
 }

@@ -43,14 +43,14 @@ export default function AdminInventoryTab({
         <InventoryDetails variantId={selectedVariantId} onBack={() => setSelectedVariantId(null)} />
       ) : (
         <div className="space-y-6">
-          <div className="flex justify-between items-center border-b border-white/5 pb-2">
+          <div className="flex justify-between items-center border-b border-[var(--shop-border)] pb-2">
             <h3 className="text-xs font-black uppercase tracking-wider text-white">
               Physical Inventory Operations
             </h3>
           </div>
 
           {/* Sub Navigation */}
-          <div className="flex border-b border-white/5 gap-6 pb-2 mb-6 overflow-x-auto">
+          <div className="flex border-b border-[var(--shop-border)] gap-6 pb-2 mb-6 overflow-x-auto">
             {['overview', 'batches', 'ledger', 'adjustments'].map(sub => (
               <button
                 key={sub}
@@ -66,7 +66,7 @@ export default function AdminInventoryTab({
 
           {inventorySubTab === 'overview' && (
             <div className="space-y-6">
-              <div className="flex items-center gap-2 bg-[#141414] border border-white/5 rounded-xl px-3.5 py-2.5 w-full max-w-md">
+              <div className="flex items-center gap-2 bg-[var(--shop-surface)] border border-[var(--shop-border)] rounded-xl px-3.5 py-2.5 w-full max-w-md">
                 <Search size={14} className="text-zinc-500" />
                 <input
                   type="text"
@@ -77,10 +77,10 @@ export default function AdminInventoryTab({
                 />
               </div>
 
-              <div className="overflow-x-auto border border-white/5 rounded-2xl">
+              <div className="overflow-x-auto border border-[var(--shop-border)] rounded-2xl">
                 <table className="w-full text-left border-collapse text-xs">
                   <thead>
-                    <tr className="bg-[#141414] border-b border-white/5 text-[#888888] uppercase tracking-widest text-[9px]">
+                    <tr className="bg-[var(--shop-surface)] border-b border-[var(--shop-border)] text-[var(--shop-muted)] uppercase tracking-widest text-[9px]">
                       <th className="p-4 font-bold">Variant (SKU)</th>
                       <th className="p-4 font-bold text-center">Available</th>
                       <th className="p-4 font-bold text-center">Reserved</th>
@@ -113,7 +113,7 @@ export default function AdminInventoryTab({
                           <tr 
                             key={v.id} 
                             onClick={() => setSelectedVariantId(v.id)}
-                            className="border-b border-white/5 hover:bg-white/[0.02] transition-colors cursor-pointer"
+                            className="border-b border-[var(--shop-border)] hover:bg-[#f2f2f2] transition-colors cursor-pointer"
                           >
                             <td className="p-4">
                               <span className="font-bold text-white block">{v.name || v.productName}</span>
@@ -158,10 +158,10 @@ export default function AdminInventoryTab({
 
           {inventorySubTab === 'batches' && (
             <div className="space-y-6">
-              <div className="overflow-x-auto border border-white/5 rounded-2xl">
+              <div className="overflow-x-auto border border-[var(--shop-border)] rounded-2xl">
                 <table className="w-full text-left border-collapse text-xs">
                   <thead>
-                    <tr className="bg-[#141414] border-b border-white/5 text-[#888888] uppercase tracking-widest text-[9px]">
+                    <tr className="bg-[var(--shop-surface)] border-b border-[var(--shop-border)] text-[var(--shop-muted)] uppercase tracking-widest text-[9px]">
                       <th className="p-4 font-bold">Variant (SKU)</th>
                       <th className="p-4 font-bold">Batch ID</th>
                       <th className="p-4 font-bold text-center">Qty Received</th>
@@ -182,7 +182,7 @@ export default function AdminInventoryTab({
                       </tr>
                     ) : (
                       allBatches.map(b => (
-                        <tr key={b.id} className="border-b border-white/5 hover:bg-white/[0.01]">
+                        <tr key={b.id} className="border-b border-[var(--shop-border)] hover:bg-[#f2f2f2]">
                           <td className="p-4">
                             <span className="font-bold text-white block">{b.variantName || b.productName}</span>
                             <span className="text-[10px] text-zinc-500 font-mono">{b.sku}</span>
@@ -210,10 +210,10 @@ export default function AdminInventoryTab({
 
           {inventorySubTab === 'ledger' && (
             <div className="space-y-6">
-              <div className="overflow-x-auto border border-white/5 rounded-2xl">
+              <div className="overflow-x-auto border border-[var(--shop-border)] rounded-2xl">
                 <table className="w-full text-left border-collapse text-xs">
                   <thead>
-                    <tr className="bg-[#141414] border-b border-white/5 text-[#888888] uppercase tracking-widest text-[9px]">
+                    <tr className="bg-[var(--shop-surface)] border-b border-[var(--shop-border)] text-[var(--shop-muted)] uppercase tracking-widest text-[9px]">
                       <th className="p-4 font-bold">Variant (SKU)</th>
                       <th className="p-4 font-bold text-center">Qty Change</th>
                       <th className="p-4 font-bold text-center">Action Type</th>
@@ -233,7 +233,7 @@ export default function AdminInventoryTab({
                       </tr>
                     ) : (
                       allLedger.map(l => (
-                        <tr key={l.id} className="border-b border-white/5 hover:bg-white/[0.01]">
+                        <tr key={l.id} className="border-b border-[var(--shop-border)] hover:bg-[#f2f2f2]">
                           <td className="p-4">
                             <span className="font-bold text-white block">{l.variantName || l.productName}</span>
                             <span className="text-[10px] text-zinc-500 font-mono">{l.sku}</span>
@@ -269,7 +269,7 @@ export default function AdminInventoryTab({
           )}
 
           {inventorySubTab === 'adjustments' && (
-            <div className="max-w-xl bg-[#141414] border border-white/5 rounded-2xl p-6 space-y-6">
+            <div className="max-w-xl bg-[var(--shop-surface)] border border-[var(--shop-border)] rounded-2xl p-6 space-y-6">
               <div className="space-y-1">
                 <h4 className="text-xs font-black uppercase tracking-wider text-white">Record Manual Inventory Adjustment</h4>
                 <p className="text-[10px] text-zinc-500">Record stock shrinkage, damage write-offs, or manual returns directly into the transactional ledger.</p>
@@ -321,35 +321,35 @@ export default function AdminInventoryTab({
                 className="space-y-4"
               >
                 <div className="space-y-1">
-                  <label className="text-[10px] font-bold text-[#888888] uppercase tracking-widest block">Target Batch ID</label>
+                  <label className="text-[10px] font-bold text-[var(--shop-muted)] uppercase tracking-widest block">Target Batch ID</label>
                   <input
                     type="text"
                     placeholder="Enter the UUID of the target inventory batch"
                     value={manualAdjustmentForm.batchId}
                     onChange={e => setManualAdjustmentForm(prev => ({ ...prev, batchId: e.target.value }))}
-                    className="w-full bg-[#111111] border border-white/5 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-[#ff5500]/40 font-mono text-xs"
+                    className="w-full bg-[var(--shop-surface)] border border-[var(--shop-border)] rounded-xl px-4 py-3 text-white focus:outline-none focus:border-[#ff5500]/40 font-mono text-xs"
                     required
                   />
                 </div>
 
                 <div className="grid grid-cols-2 gap-4">
                   <div className="space-y-1">
-                    <label className="text-[10px] font-bold text-[#888888] uppercase tracking-widest block">Quantity Change</label>
+                    <label className="text-[10px] font-bold text-[var(--shop-muted)] uppercase tracking-widest block">Quantity Change</label>
                     <input
                       type="number"
                       placeholder="e.g. -2 for breakage, +1 for return"
                       value={manualAdjustmentForm.quantityChange || ''}
                       onChange={e => setManualAdjustmentForm(prev => ({ ...prev, quantityChange: parseInt(e.target.value) || 0 }))}
-                      className="w-full bg-[#111111] border border-white/5 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-[#ff5500]/40 font-mono text-xs"
+                      className="w-full bg-[var(--shop-surface)] border border-[var(--shop-border)] rounded-xl px-4 py-3 text-white focus:outline-none focus:border-[#ff5500]/40 font-mono text-xs"
                       required
                     />
                   </div>
                   <div className="space-y-1">
-                    <label className="text-[10px] font-bold text-[#888888] uppercase tracking-widest block">Adjustment Type</label>
+                    <label className="text-[10px] font-bold text-[var(--shop-muted)] uppercase tracking-widest block">Adjustment Type</label>
                     <select
                       value={manualAdjustmentForm.type}
                       onChange={e => setManualAdjustmentForm(prev => ({ ...prev, type: e.target.value }))}
-                      className="w-full bg-[#111111] border border-white/5 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-[#ff5500]/40 text-xs"
+                      className="w-full bg-[var(--shop-surface)] border border-[var(--shop-border)] rounded-xl px-4 py-3 text-white focus:outline-none focus:border-[#ff5500]/40 text-xs"
                     >
                       <option value="Adjusted">Shrinkage / Audit Adjustment</option>
                       <option value="Damaged">Damaged Write-off</option>
@@ -359,13 +359,13 @@ export default function AdminInventoryTab({
                 </div>
 
                 <div className="space-y-1">
-                  <label className="text-[10px] font-bold text-[#888888] uppercase tracking-widest block">Adjustment Reason / Notes</label>
+                  <label className="text-[10px] font-bold text-[var(--shop-muted)] uppercase tracking-widest block">Adjustment Reason / Notes</label>
                   <input
                     type="text"
                     placeholder="e.g. Broken packaging, physical stock reconciliation"
                     value={manualAdjustmentForm.reason}
                     onChange={e => setManualAdjustmentForm(prev => ({ ...prev, reason: e.target.value }))}
-                    className="w-[#111111] border border-white/5 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-[#ff5500]/40 text-xs w-full"
+                    className="w-[#111111] border border-[var(--shop-border)] rounded-xl px-4 py-3 text-white focus:outline-none focus:border-[#ff5500]/40 text-xs w-full"
                     required
                   />
                 </div>

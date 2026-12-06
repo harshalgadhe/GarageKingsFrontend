@@ -1,624 +1,212 @@
-import React, { useState, useEffect } from 'react'
-import { useNavigate, useSearchParams, Link } from 'react-router-dom'
-import PaymentInstructions from '../components/checkout/PaymentInstructions'
-import ScreenshotUploader from '../components/checkout/ScreenshotUploader'
-import { getCurrentUser } from '../lib/auth'
-import { getProduct, getPublicSettings } from '../lib/db'
-import { readCart, clearCart as clearUserCart } from '../lib/cart'
-import { logError } from '../lib/telemetry'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { ArrowLeft, CheckCircle2, LockKeyhole } from 'lucide-react'
+import { Link, useNavigate } from 'react-router-dom'
 import Navigation from '../components/Navigation'
 import Footer from '../components/Footer'
-import { ArrowLeft, Check, ShieldAlert } from 'lucide-react'
-import { useLoading } from '../providers/LoadingProvider'
+import PaymentInstructions from '../components/checkout/PaymentInstructions'
+import ScreenshotUploader from '../components/checkout/ScreenshotUploader'
+import ShippingAddress, { useDeliveryAddress } from '../components/checkout/ShippingAddress'
+import CouponEntry from '../components/checkout/CouponEntry'
+import ReportLatePayment from '../components/checkout/ReportLatePayment'
+import CancelUnpaidOrder from '../components/checkout/CancelUnpaidOrder'
+import { getCurrentUser } from '../lib/auth'
+import { createOrderFromCart, getCustomerProfile, prepareCheckout, quoteCoupon, trackStorefront } from '../lib/db'
+import { clearCart } from '../lib/cart'
 
-const generateUUID = () => {
-  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function(c) {
-    const r = Math.random() * 16 | 0
-    const v = c === 'x' ? r : (r & 0x3 | 0x8)
-    return v.toString(16)
-  })
-}
+const money = value => `₹${Number(value || 0).toLocaleString('en-IN')}`
 
 export default function Checkout() {
   const navigate = useNavigate()
-  const [searchParams] = useSearchParams()
-  const singleProductId = searchParams.get('product')
-  const purchaseCasingType = searchParams.get('casing')
-  const urlQty = Math.max(1, parseInt(searchParams.get('qty') || '1', 10))
-  const { showLoader, hideLoader } = useLoading()
-
-  const [user, setUser] = useState(null)
-  const [product, setProduct] = useState(null)
-  const [cartItems, setCartItems] = useState([])
-  const [fullName, setFullName] = useState('')
-  const [phone, setPhone] = useState('')
-  const [address, setAddress] = useState('')
-  const [email, setEmail] = useState('')
-  const [idempotencyKey, setIdempotencyKey] = useState('')
-  const [isPreOrder, setIsPreOrder] = useState(false)
-  const [advancePercent, setAdvancePercent] = useState(50)
-  
-  const [orderId, setOrderId] = useState('')
-  const [orderMeta, setOrderMeta] = useState({ bookingType: 'standard', advanceAmount: 0, remainingAmount: 0 })
-  const [isSubmitting, setIsSubmitting] = useState(false)
+  const [cart, setCart] = useState([])
+  const [order, setOrder] = useState(null)
+  const checkoutHeading = useRef(null)
   const [loading, setLoading] = useState(true)
+  const [submitting, setSubmitting] = useState(false)
+  const [complete, setComplete] = useState(false)
   const [error, setError] = useState('')
-  const [isCart, setIsCart] = useState(false)
-  const [step, setStep] = useState(1) // 1 = Details, 2 = Pay, 3 = Upload, 4 = Complete
-
-  const [settings, setSettings] = useState({
-    companyUpiId: 'garagekings@upi',
-    upiQrImage: '/upi-qr.png',
-    showPrices: true
-  })
-
-  const API_BASE_URL = import.meta.env.PROD 
-    ? '/api/v1' 
-    : (import.meta.env.VITE_API_URL || 'http://localhost:5001/api/v1')
+  const [shippingFee, setShippingFee] = useState(null)
+  const [fulfillmentMode, setFulfillmentMode] = useState('hold')
+  const [savedProfile, setSavedProfile] = useState(undefined)
+  const profileRequested = useRef(false)
+  const delivery = useDeliveryAddress(savedProfile)
+  useEffect(() => {
+    if (fulfillmentMode !== 'ship_now' || profileRequested.current) return
+    profileRequested.current = true
+    getCustomerProfile().then(setSavedProfile)
+  }, [fulfillmentMode])
+  const [couponCode, setCouponCode] = useState('')
+  const [coupon, setCoupon] = useState(null)
+  const [couponBusy, setCouponBusy] = useState(false)
+  const [couponError, setCouponError] = useState('')
+  const canShipNow = shippingFee != null && !cart.some(item => item.isPrebook)
+  const shippingTotal = fulfillmentMode === 'ship_now' ? (shippingFee || 0) : 0
+  const missingDeposit = cart.some(item => item.isPrebook && !(Number(item.deposit) > 0 && Number(item.deposit) <= Number(item.price)))
+  const [now, setNow] = useState(Date.now)
+  const paymentDeadline = Date.parse(order?.paymentDueAt)
+  const remainingSeconds = Number.isFinite(paymentDeadline) ? Math.max(0, Math.ceil((paymentDeadline - now) / 1000)) : 0
+  const paymentExpired = Boolean(order && remainingSeconds === 0)
 
   useEffect(() => {
-    setIdempotencyKey(generateUUID())
-
-    async function loadData() {
-      setLoading(true)
-      showLoader('Loading checkout details...')
-      try {
-        const [settingsData, prodData] = await Promise.all([
-          getPublicSettings(),
-          singleProductId ? getProduct(singleProductId) : Promise.resolve(null)
-        ])
-
-        if (settingsData) {
-          setSettings(prev => ({
-            ...prev,
-            ...settingsData,
-            showPrices: true
-          }))
-        }
-
-        if (singleProductId) {
-          if (prodData) {
-            setProduct(prodData)
-            setIsCart(false)
-          } else {
-            setError('Could not locate the specified casting vault entry.')
-          }
-        } else {
-          // Use scoped cart utility. It returns [] if unauthenticated
-          const items = readCart()
-          if (items.length === 0) {
-            setError('Your queue is empty. Add castings to your cart before checking out.')
-          } else {
-            setCartItems(items)
-            setIsCart(true)
-          }
-        }
-
-        // Prefill profile information
-        const user = getCurrentUser()
-        if (!user) {
-          hideLoader()
-          // Force login
-          window.location.href = `/account?returnTo=${encodeURIComponent(window.location.pathname + window.location.search)}`
-          return
-        }
-        
-        setEmail(user.email || '')
-        setFullName(user.displayName || '')
-
-        const res = await fetch(`${API_BASE_URL}/profile/my`)
-        if (res.ok) {
-          const prof = await res.json()
-          if (prof) {
-            if (prof.fullName) setFullName(prof.fullName)
-            if (prof.phone && !prof.phone.startsWith('unknown_')) setPhone(prof.phone)
-            if (prof.address) setAddress(prof.address)
-          }
-        }
-      } catch (e) {
-        logError("Failed to initialize checkout page data", e.stack)
-      } finally {
-        setLoading(false)
-        hideLoader()
-      }
-    }
-    loadData()
-  }, [singleProductId])
-
-  const [calculation, setCalculation] = useState({
-    subtotal: 0,
-    shippingFee: 0,
-    totalPrice: 0,
-    advanceAmount: 0,
-    remainingAmount: 0,
-    items: [],
-    groups: []
-  })
-  const [calculating, setCalculating] = useState(false)
-
-  const canPreOrder = isCart 
-    ? cartItems.some(item => item.isPrebook === true || item.is_prebook === true)
-    : !!(product && (product.isPrebook === true || product.is_prebook === true))
+    if (!order || loading) return
+    checkoutHeading.current?.focus()
+    checkoutHeading.current?.scrollIntoView({ block: 'start' })
+  }, [order, loading, complete])
 
   useEffect(() => {
-    if (!canPreOrder) {
-      setIsPreOrder(false)
+    if (!order || complete) return
+    const tick = () => setNow(Date.now())
+    tick()
+    const interval = window.setInterval(tick, 1000)
+    window.addEventListener('focus', tick)
+    return () => {
+      window.clearInterval(interval)
+      window.removeEventListener('focus', tick)
     }
-  }, [canPreOrder])
+  }, [order, complete])
 
   useEffect(() => {
-    async function performCalculation() {
-      if (isCart && cartItems.length === 0) return
-      if (!isCart && !product) return
+    if (!getCurrentUser()) { navigate('/account?returnTo=%2Fcheckout', { replace: true }); return }
+    prepareCheckout().then(cartData => {
+      if (cartData.order) setOrder(cartData.order)
+      else if (cartData.items?.length) trackStorefront('checkout_visits')
+      setCart(cartData.items || [])
+      setShippingFee(cartData.shippingFee ?? null)
+    }).catch(err => setError(err.message)).finally(() => setLoading(false))
+  }, [navigate])
 
-      setCalculating(true)
-      try {
-        const payload = {
-          bookingType: isPreOrder ? 'pre_order' : 'standard',
-          items: isCart ? cartItems.map(item => ({
-            productId: item.id,
-            qty: item.quantity || 1
-          })) : [{
-            productId: product.id,
-            qty: urlQty
-          }]
-        }
+  const totals = useMemo(() => cart.reduce((value, item) => {
+    const quantity = Number(item.quantity || 1)
+    const total = Number(item.price || 0) * quantity
+    const now = Number((item.isPrebook ? item.deposit : item.price) || 0) * quantity
+    const saleSavings = Math.max(0, Math.round(Number(item.originalPrice || 0) * 100) - Math.round(Number(item.price || 0) * 100)) * quantity
+    return { total: value.total + total, now: value.now + now, saleSavings: value.saleSavings + saleSavings }
+  }, { total: 0, now: 0, saleSavings: 0 }), [cart])
+  const saleSavings = totals.saleSavings / 100
+  const couponSavings = Number(coupon?.discount || 0)
+  const savings = saleSavings + couponSavings
 
-        if (isPreOrder) {
-          const estSubtotal = isCart 
-            ? cartItems.reduce((sum, item) => sum + Number(item.price || 0) * (item.quantity || 1), 0)
-            : Number(product?.price || 0) * urlQty
-          payload.advanceAmount = Math.round(estSubtotal * advancePercent / 100)
-        }
-
-        const token = localStorage.getItem('gk_token')
-        const res = await fetch(`${API_BASE_URL}/products/calculate-checkout`, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            ...(token ? { 'Authorization': `Bearer ${token}` } : {})
-          },
-          body: JSON.stringify(payload)
-        })
-        if (res.ok) {
-          const data = await res.json()
-          setCalculation(data)
-        }
-      } catch (e) {
-        console.error("Calculation failed", e)
-      } finally {
-        setCalculating(false)
-      }
-    }
-    performCalculation()
-  }, [isCart, cartItems, product, urlQty, isPreOrder, advancePercent])
-
-  const totalPrice = calculation.totalPrice
-  const advanceAmount = calculation.advanceAmount
-
-  const handleReserve = async (e) => {
-    e.preventDefault()
-    if (!fullName || !email || !phone || !address) {
-      setError('Please fill in all checkout fields.')
-      return
-    }
-
-    setLoading(true)
-    showLoader('Securing your castings...')
-    setError('')
-
+  const submit = async () => {
+    if (submitting) return
+    setSubmitting(true); setError('')
     try {
-      const endpoint = isCart ? `${API_BASE_URL}/products/reserve-cart` : `${API_BASE_URL}/products/reserve`
-      const body = isCart ? {
-        items: cartItems.flatMap(item => 
-          Array.from({ length: item.quantity || 1 }, () => ({ productId: item.id, price: item.price }))
-        ),
-        name: fullName,
-        email,
-        phone,
-        address,
-        instagram: '',
-        idempotencyKey,
-        bookingType: isPreOrder ? 'pre_order' : 'standard',
-        advanceAmount: advanceAmount
-      } : {
-        productId: product.id,
-        name: fullName,
-        email,
-        phone,
-        address,
-        price: product.price,
-        qty: urlQty,
-        idempotencyKey,
-        bookingType: isPreOrder ? 'pre_order' : 'standard',
-        advanceAmount: advanceAmount
-      }
-
-      const response = await fetch(endpoint, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(body)
-      })
-
-      const data = await response.json()
-      if (!response.ok) {
-        throw new Error(data.message || 'Reservation booking failed.')
-      }
-
-      setOrderId(data.orderId)
-      setOrderMeta({
-        bookingType: data.bookingType || 'standard',
-        advanceAmount: data.advanceAmount || advanceAmount,
-        remainingAmount: data.remainingAmount || 0
-      })
-      setStep(2)
-
-      // If cart reservation succeeded, clear the user's scoped cart
-      if (isCart) {
-        clearUserCart()
-      }
-    } catch (err) {
-      const isNetworkOrJsError = err instanceof TypeError || err.message?.includes('Failed to fetch') || !err.message
-      const friendlyMsg = isNetworkOrJsError 
-        ? 'A database synchronization error occurred. Please verify your connection and try again.' 
-        : err.message
-      setError(friendlyMsg)
-      logError(err.message || 'Checkout Submission Failed', err.stack)
-    } finally {
-      setLoading(false)
-      hideLoader()
+      const fulfillment = fulfillmentMode === 'ship_now'
+        ? { fulfillmentMode, shippingAddress: delivery.address, shippingPhone: delivery.phone, shippingRecipient: delivery.recipient, shippingQuote: shippingFee }
+        : { fulfillmentMode }
+      const created = await createOrderFromCart({ ...fulfillment, amountQuote: totals.now + shippingTotal - (coupon?.discount || 0), ...(coupon ? { couponCode: coupon.code, couponQuote: coupon.discount } : {}) })
+      setOrder(created)
+      clearCart()
     }
+    catch (err) { setError(err.message || 'Checkout could not be submitted.') }
+    finally { setSubmitting(false) }
   }
 
-  return (
-    <div className="min-h-[100svh] bg-gk-black text-white selection:bg-gk-yellow selection:text-black pt-16 flex flex-col">
-      <Navigation activeSection="vault" />
+  const applyCoupon = async () => {
+    setCouponBusy(true)
+    setCouponError('')
+    try { setCoupon(await quoteCoupon(couponCode, { fulfillmentMode })) }
+    catch (err) { setCoupon(null); setCouponError(err.message) }
+    finally { setCouponBusy(false) }
+  }
 
-      <div className="flex-1 max-w-3xl mx-auto px-6 py-8 md:py-16 w-full">
-        {/* Back Link */}
-        {step < 4 && (
-          <Link 
-            to={isCart ? "/cart" : `/product/${singleProductId}`} 
-            className="inline-flex items-center gap-2 text-white/50 hover:text-white text-xs font-bold uppercase tracking-widest mb-8 md:mb-12 group transition-colors"
-          >
-            <ArrowLeft size={14} className="group-hover:-translate-x-1 transition-transform" />
-            Back to Queue
-          </Link>
+  return <div className="shop-page shop-floor shop-warm flex min-h-[100svh] flex-col pt-16">
+    <Navigation shopFloor />
+    <main className="shop-wrap min-w-0 flex-1 pb-10">
+      <Link to={order ? '/account' : '/cart'} className="shop-back mb-3"><ArrowLeft size={16} aria-hidden="true" /> {order ? 'Back to account' : 'Back to cart'}</Link>
+      <div className={!order && !loading ? 'shop-order-grid' : 'min-w-0'}>
+        <section className="min-w-0">
+          <h1 ref={checkoutHeading} tabIndex={-1} className="shop-heading scroll-mt-20">
+            {complete ? 'Order submitted' : order ? 'Pay by UPI' : 'Checkout'}
+          </h1>
+          <p className="mt-3 max-w-xl text-sm leading-6 text-[var(--shop-muted)]">{order?.orderKind === 'garage_shipment'
+            ? 'Pay the delivery charge to ship your selected Garage models together.'
+            : order?.orderKind === 'preorder_balance' ? 'Pay the remaining balance for the pre-order models that have arrived. Your deposit has already been deducted.'
+            : order ? 'Pay the amount below, then upload your screenshot for verification.'
+              : 'Review your models, choose delivery, and pay by UPI.'}</p>
+          {order?.paymentUpiId === 'garagekings-test@local' && <p role="status" className="mt-4 rounded-xl border border-amber-400/30 p-3 text-sm text-amber-900">Local test checkout. This recipient is for testing the QR and screenshot workflow. Do not send money.</p>}
+          {import.meta.env.VITE_WIFI_PREVIEW === 'true' && order?.paymentUpiId && order.paymentUpiId !== 'garagekings-test@local' && (
+            <p role="status" className="mt-4 rounded-xl border border-amber-400/30 p-3 text-sm text-amber-900">
+              Wi-Fi preview using a real UPI ID. Check the recipient and amount in the app without sending money.
+            </p>
+          )}
+          {order && !complete && !paymentExpired && <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-[var(--shop-muted)]">
+            {order.orderNumber && <span className="[overflow-wrap:anywhere]">Order {order.orderNumber}</span>}
+            <p className="rounded-lg border border-amber-400/25 px-3 py-2">Time to upload proof <span className="ml-1 font-semibold tabular-nums text-[var(--shop-text)]">{Math.floor(remainingSeconds / 60)}:{String(remainingSeconds % 60).padStart(2, '0')}</span></p>
+          </div>}
+          {order?.status === 'payment_pending' && !complete && !paymentExpired && (
+            <CancelUnpaidOrder order={order} className="mt-3" />
+          )}
+          {error && <div role="alert" className="mt-4 rounded-xl border border-red-400/20 bg-red-400/[.06] p-4 text-sm text-red-800">{error}</div>}
+          {loading ? <div className="mt-10 text-sm text-[#77736C]">Loading checkout...</div> : complete ? <div className="mt-8 rounded-3xl border border-emerald-400/20 bg-emerald-400/[.05] p-8"><CheckCircle2 className="text-emerald-800" /><h2 className="mt-4 text-2xl font-semibold">Payment sent for review</h2><p className="mt-2 text-sm text-[var(--shop-muted)]">Order {order?.orderNumber} is now in your order history. We’ll update the status after verifying payment.</p><button onClick={() => navigate('/account')} className="mt-6 rounded-full bg-white px-6 py-3 text-xs font-bold text-black">View account</button></div> : paymentExpired ? <div role="status" className="mt-8 space-y-3 rounded-2xl border border-amber-400/25 p-5"><h2 className="text-lg font-semibold">Payment window expired</h2><p className="text-sm text-[var(--shop-muted)]">If you already paid, report the transfer for order {order.orderNumber} below.</p><ReportLatePayment orderId={order.id} /><Link to="/marketplace" className="shop-secondary">Back to shop</Link></div> : order ? (
+            <div className="shop-stage-enter mt-5 grid max-w-4xl items-start gap-4 sm:grid-cols-2">
+              <PaymentInstructions upiId={order.paymentUpiId} price={order.amountDue} orderNumber={order.orderNumber} />
+              <section className="shop-panel p-4 sm:p-5" aria-labelledby="proof-heading">
+                <h2 id="proof-heading" className="text-lg font-semibold">2. Upload payment proof</h2>
+                <p className="mb-4 mt-1 text-sm text-[var(--shop-muted)]">Choose the screenshot from your UPI app after paying.</p>
+                <ScreenshotUploader orderId={order.id} endpoint="payment-proof" onUploadSuccess={() => setComplete(true)} />
+              </section>
+            </div>
+          ) : (
+            <div className="shop-panel shop-line-list mt-5">
+              {cart.map(item => (
+                <article key={item.productId} className="shop-panel grid grid-cols-[3rem_minmax(0,1fr)_auto] items-center gap-3 p-3 sm:grid-cols-[4rem_minmax(0,1fr)_auto] sm:p-4">
+                  <div className="aspect-square overflow-hidden rounded-lg bg-[#f1f0ee]">
+                    <img src={item.image || '/brand-mark.webp'} alt="" loading="lazy" className="h-full w-full object-contain" />
+                  </div>
+                  <div className="min-w-0">
+                    <Link to={`/product/${encodeURIComponent(item.productId)}`} title={item.name} className="shop-line-name hover:underline">{item.name}</Link>
+                    <p className="mt-1 text-xs text-[var(--shop-muted)]">Qty {item.quantity}{item.isPrebook ? ' · Pre-order' : ''}</p>
+                  </div>
+                  <strong className="whitespace-nowrap text-sm tabular-nums">{money(((item.isPrebook ? item.deposit : item.price) || 0) * item.quantity)}</strong>
+                </article>
+              ))}
+            </div>
+          )}
+        </section>
+        {!order && !complete && !loading && (
+          <aside className="shop-panel shop-order-summary space-y-5 p-4 sm:p-5">
+            <h2 className="text-lg font-semibold">Order summary</h2>
+            {cart.length > 0 && <fieldset disabled={couponBusy || submitting} className="space-y-2">
+              <legend className="mb-2 text-sm font-semibold">Delivery choice</legend>
+              <label className="shop-choice flex min-h-12 cursor-pointer items-center gap-3 rounded-xl border border-[var(--shop-border)] p-3 text-sm">
+                <input type="radio" name="fulfillment" checked={fulfillmentMode === 'hold'} onChange={() => {
+                  setFulfillmentMode('hold')
+                  if (coupon?.scope === 'shipping') setCoupon(null)
+                }} />
+                <span>Hold in My Garage <span className="block text-xs text-[var(--shop-muted)]">Pay shipping when you request delivery.</span></span>
+              </label>
+              <label className="shop-choice flex min-h-12 cursor-pointer items-center gap-3 rounded-xl border border-[var(--shop-border)] p-3 text-sm">
+                <input type="radio" name="fulfillment" disabled={!canShipNow} checked={fulfillmentMode === 'ship_now'} onChange={() => setFulfillmentMode('ship_now')} />
+                <span>Ship now {shippingFee != null && `· ${money(shippingFee)}`}
+                  {!canShipNow && <span className="block text-xs text-[var(--shop-muted)]">{cart.some(item => item.isPrebook) ? 'Pre-orders ship after arrival.' : 'Delivery is currently unavailable.'}</span>}
+                </span>
+              </label>
+            </fieldset>}
+            {cart.length > 0 && <CouponEntry code={couponCode} coupon={coupon} busy={couponBusy} error={couponError} disabled={submitting}
+              onCode={value => { setCouponCode(value); setCoupon(null); setCouponError(''); }} onApply={applyCoupon} />}
+            {cart.length > 0 && fulfillmentMode === 'ship_now' && <ShippingAddress delivery={delivery} loading={savedProfile === undefined} disabled={submitting}
+              onSaved={deliveryAddresses => setSavedProfile(previous => ({ ...previous, deliveryAddresses }))} />}
+            <dl className="space-y-3 border-y border-[var(--shop-border)] py-4 text-sm">
+              {saleSavings > 0 && <>
+                <div className="flex justify-between gap-2"><dt>Original model total</dt><dd>{money(totals.total + saleSavings)}</dd></div>
+                <div className="flex justify-between gap-2 text-emerald-800"><dt>Sale discount</dt><dd>−{money(saleSavings)}</dd></div>
+              </>}
+              <div className="flex justify-between gap-2"><dt>Model total</dt><dd>{money(totals.total)}</dd></div>
+              <div className="flex justify-between gap-2"><dt>Shipping today</dt><dd>{fulfillmentMode === 'hold' ? 'Pay later' : money(shippingTotal)}</dd></div>
+              {totals.total > totals.now && <div className="flex justify-between gap-2"><dt>Balance after arrival</dt><dd>{money(totals.total - totals.now)}</dd></div>}
+              {coupon && <div className="flex justify-between gap-2 text-emerald-800"><dt>{coupon.scope === 'shipping' ? 'Shipping discount' : 'Product discount'} · {coupon.code}</dt><dd>−{money(coupon.discount)}</dd></div>}
+              {savings > 0 && <div className="flex justify-between gap-2 rounded-lg bg-emerald-50 px-3 py-2 font-semibold text-emerald-800"><dt>Total savings</dt><dd>{money(savings)}</dd></div>}
+              <div className="flex justify-between gap-2 text-base font-semibold"><dt>Pay now</dt><dd>{money(totals.now + shippingTotal - (coupon?.discount || 0))}</dd></div>
+            </dl>
+            <p className="flex gap-2 text-xs leading-5 text-[var(--shop-muted)]"><LockKeyhole size={14} className="mt-0.5 shrink-0" /> After submitting, you have 3 minutes to upload payment proof.</p>
+            {missingDeposit && <p role="alert" className="text-sm text-red-800">A pre-order deposit needs to be set. Contact us before paying.</p>}
+            <button onClick={submit} disabled={submitting || couponBusy || !cart.length || missingDeposit || (fulfillmentMode === 'ship_now' && !delivery.ready)}
+              className="shop-purchase min-h-12 w-full rounded-xl px-5 text-sm font-semibold">
+              {submitting ? 'Submitting…' : 'Submit order'}
+            </button>
+          </aside>
         )}
-
-        {/* Stepper Progress Bar */}
-        <div className="bg-white/[0.01] border border-white/5 rounded-2xl p-4 flex items-center justify-between text-[9px] font-black uppercase tracking-widest select-none mb-10 shadow-xl">
-          <div className="flex items-center gap-1.5">
-            <div className={`w-5 h-5 rounded-full flex items-center justify-center text-[9px] transition-all duration-300 ${step === 1 ? 'bg-gk-orange text-black font-black' : step > 1 ? 'bg-gk-orange/20 text-gk-orange border border-gk-orange/30' : 'bg-white/5 text-white/40 border border-white/10'}`}>
-              {step > 1 ? '✓' : '1'}
-            </div>
-            <span className={step === 1 ? 'text-white font-bold' : step > 1 ? 'text-gk-orange' : 'text-white/30'}>Shipping</span>
-          </div>
-          
-          <div className={`h-[1px] grow mx-3 transition-colors duration-300 ${step > 1 ? 'bg-gk-orange/30' : 'bg-white/5'}`} />
-          
-          <div className="flex items-center gap-1.5">
-            <div className={`w-5 h-5 rounded-full flex items-center justify-center text-[9px] transition-all duration-300 ${step === 2 ? 'bg-gk-orange text-black font-black' : step > 2 ? 'bg-gk-orange/20 text-gk-orange border border-gk-orange/30' : 'bg-white/5 text-white/40 border border-white/10'}`}>
-              {step > 2 ? '✓' : '2'}
-            </div>
-            <span className={step === 2 ? 'text-white font-bold' : step > 2 ? 'text-gk-orange' : 'text-white/30'}>UPI Pay</span>
-          </div>
-          
-          <div className={`h-[1px] grow mx-3 transition-colors duration-300 ${step > 2 ? 'bg-gk-orange/30' : 'bg-white/5'}`} />
-          
-          <div className="flex items-center gap-1.5">
-            <div className={`w-5 h-5 rounded-full flex items-center justify-center text-[9px] transition-all duration-300 ${step === 3 ? 'bg-gk-orange text-black font-black' : step > 3 ? 'bg-gk-orange/20 text-gk-orange border border-gk-orange/30' : 'bg-white/5 text-white/40 border border-white/10'}`}>
-              {step > 3 ? '✓' : '3'}
-            </div>
-            <span className={step === 3 ? 'text-white font-bold' : step > 3 ? 'text-gk-orange' : 'text-white/30'}>Upload</span>
-          </div>
-          
-          <div className={`h-[1px] grow mx-3 transition-colors duration-300 ${step > 3 ? 'bg-gk-orange/30' : 'bg-white/5'}`} />
-          
-          <div className="flex items-center gap-1.5">
-            <div className={`w-5 h-5 rounded-full flex items-center justify-center text-[9px] transition-all duration-300 ${step === 4 ? 'bg-gk-orange text-black font-black' : 'bg-white/5 text-white/40 border border-white/10'}`}>
-              4
-            </div>
-            <span className={step === 4 ? 'text-white font-bold' : 'text-white/30'}>Complete</span>
-          </div>
-        </div>
-
-        {/* Step Content */}
-        <div className="bg-white/[0.01] border border-white/5 rounded-3xl p-6 sm:p-10 shadow-2xl backdrop-blur-md">
-          {step === 1 && (
-            <form onSubmit={handleReserve} className="space-y-6">
-              {error && (
-                <div className="p-4 bg-red-500/10 border border-red-500/20 rounded-xl text-xs text-red-400 font-bold uppercase tracking-wider flex items-center gap-2">
-                  <ShieldAlert size={16} />
-                  <span>{error}</span>
-                </div>
-              )}
-
-              {/* Items List Summary card */}
-              <div className="space-y-4">
-                <div className="text-[10px] font-black text-white/40 uppercase tracking-widest">Casting Order Summary</div>
-                
-                {settings.showPrices && calculation.groups && calculation.groups.length > 0 ? (
-                  calculation.groups.map((group, gIdx) => (
-                    <div key={gIdx} className="bg-black/40 border border-white/5 rounded-2xl p-5 space-y-3">
-                      <div className="flex justify-between items-center pb-2 border-b border-white/5">
-                        <div className="text-[10px] font-black uppercase tracking-wider text-gk-orange">
-                          {group.bookingType === 'pre_order' ? 'Pre-Order Group' : 'In-Stock Order'}
-                        </div>
-                        <div className="text-[9px] font-bold text-white/40 uppercase">
-                          {group.bookingType === 'pre_order' ? 'Ships when stock arrives' : 'Ships instantly'}
-                        </div>
-                      </div>
-                      
-                      <div className="space-y-2">
-                        {group.items.map((item, iIdx) => (
-                          <div key={iIdx} className="flex justify-between items-center text-xs">
-                            <span className="text-white/80 truncate max-w-[280px]">
-                              {item.brand} {item.name} {item.qty > 1 ? `x${item.qty}` : ''}
-                            </span>
-                            <span className="font-mono text-white/60">₹{(item.price * item.qty).toLocaleString('en-IN')}</span>
-                          </div>
-                        ))}
-                      </div>
-
-                      <div className="border-t border-white/5 pt-3 space-y-1.5 text-xs">
-                        <div className="flex justify-between items-center text-white/40">
-                          <span>Subtotal</span>
-                          <span className="font-mono text-white/80">₹{group.subtotal.toLocaleString('en-IN')}</span>
-                        </div>
-                        <div className="flex justify-between items-center text-white/40">
-                          <span>Shipping Charge</span>
-                          {group.bookingType === 'pre_order' ? (
-                            <span className="text-amber-400 font-bold">To be charged at arrival</span>
-                          ) : (
-                            <span className="font-mono text-white/80">₹{group.shippingFee}</span>
-                          )}
-                        </div>
-                        <div className="flex justify-between items-center font-black pt-1.5 border-t border-white/5">
-                          <span className="text-white/40 uppercase tracking-wider">Total</span>
-                          <span className="font-mono text-gk-orange text-sm">₹{group.totalPrice.toLocaleString('en-IN')}</span>
-                        </div>
-                      </div>
-                    </div>
-                  ))
-                ) : (
-                  <div className="bg-black/40 border border-white/5 rounded-2xl p-5 space-y-3">
-                    <div className="space-y-2">
-                      {isCart ? (
-                        cartItems.map(item => (
-                          <div key={item.id} className="flex justify-between items-center text-xs">
-                            <span className="text-white/80 truncate max-w-[350px]">{item.brand} {item.name} {item.quantity > 1 ? `x${item.quantity}` : ''}</span>
-                            {settings.showPrices && (
-                              <span className="font-mono text-white/60">₹{Number(item.price) * (item.quantity || 1)}</span>
-                            )}
-                          </div>
-                        ))
-                      ) : (
-                        product && (
-                          <div className="flex justify-between items-center text-xs">
-                            <span className="text-white/80 truncate">
-                              {product.brand} {product.name}
-                              {urlQty > 1 && (
-                                <span className="ml-2 px-1.5 py-0.5 rounded-md bg-gk-orange/20 text-gk-orange font-black text-[9px]">×{urlQty}</span>
-                              )}
-                            </span>
-                            {settings.showPrices && (
-                              <span className="font-mono text-white/60">₹{(Number(product.price) * urlQty).toLocaleString('en-IN')}</span>
-                            )}
-                          </div>
-                        )
-                      )}
-                    </div>
-                  </div>
-                )}
-
-                {/* Grand Total Box */}
-                {settings.showPrices && calculation.groups && calculation.groups.length > 0 && (
-                  <div className="bg-white/[0.02] border border-white/5 rounded-2xl p-4 flex justify-between items-center">
-                    <span className="text-xs font-black uppercase tracking-widest text-white/60">Grand Total to Pay</span>
-                    <span className="font-mono text-gk-orange text-sm font-black">₹{calculation.totalPrice.toLocaleString('en-IN')}</span>
-                  </div>
-                )}
-              </div>
-
-              {/* Form Input fields */}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <div className="space-y-1.5">
-                  <label className="text-[10px] font-black text-white/40 uppercase tracking-widest block">
-                    Full Name
-                  </label>
-                  <input
-                    type="text"
-                    value={fullName}
-                    onChange={(e) => setFullName(e.target.value)}
-                    placeholder="Enter full name"
-                    className="w-full bg-[#080808] border border-white/10 rounded-xl px-4 py-3.5 text-xs text-white placeholder-white/20 focus:outline-none focus:border-gk-orange transition-colors"
-                    required
-                  />
-                </div>
-
-                <div className="space-y-1.5">
-                  <label className="text-[10px] font-black text-white/40 uppercase tracking-widest block">
-                    Email Address
-                  </label>
-                  <input
-                    type="email"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    placeholder="you@example.com"
-                    className="w-full bg-[#080808] border border-white/10 rounded-xl px-4 py-3.5 text-xs text-white placeholder-white/20 focus:outline-none focus:border-gk-orange transition-colors"
-                    required
-                  />
-                </div>
-              </div>
-
-              <div className="space-y-1.5">
-                <label className="text-[10px] font-black text-white/40 uppercase tracking-widest block">
-                  Phone / WhatsApp
-                </label>
-                <input
-                  type="tel"
-                  value={phone}
-                  onChange={(e) => setPhone(e.target.value)}
-                  placeholder="Enter phone number"
-                  className="w-full bg-[#080808] border border-white/10 rounded-xl px-4 py-3.5 text-xs text-white placeholder-white/20 focus:outline-none focus:border-gk-orange transition-colors"
-                  required
-                />
-              </div>
-
-              <div className="space-y-1.5">
-                <label className="text-[10px] font-black text-white/40 uppercase tracking-widest block">
-                  Complete Shipping Address
-                </label>
-                <textarea
-                  value={address}
-                  onChange={(e) => setAddress(e.target.value)}
-                  placeholder="Street details, Locality, City, State, ZIP code"
-                  rows="3"
-                  className="w-full bg-[#080808] border border-white/10 rounded-xl px-4 py-3.5 text-xs text-white placeholder-white/20 focus:outline-none focus:border-gk-orange transition-colors resize-none"
-                  required
-                />
-              </div>
-
-
-
-              <button
-                type="submit"
-                disabled={loading}
-                className="w-full py-4.5 rounded-xl bg-gk-orange hover:bg-orange-500 disabled:bg-gk-orange/50 text-black hover:text-white font-black text-xs uppercase tracking-widest transition-all duration-200 hover:shadow-[0_0_30px_rgba(255,85,0,0.35)] cursor-pointer active:scale-[0.98]"
-              >
-                {loading ? 'Processing...' : isPreOrder ? 'Secure Pre-Order & Proceed to Pay' : 'Secure Order & Proceed to Pay'}
-              </button>
-            </form>
-          )}
-
-          {step === 2 && (
-            <div className="space-y-6">
-              {isPreOrder && (
-                <div className="p-4 bg-amber-500/10 border border-amber-500/20 rounded-xl">
-                  <div className="text-[10px] font-black text-amber-400 uppercase tracking-wider">Pre-Order Activated</div>
-                  <div className="text-[10px] text-amber-300/70 mt-1">
-                    Pay only the advance amount now. The remaining balance of ₹{calculation.remainingAmount} will be due before dispatch.
-                  </div>
-                </div>
-              )}
-              
-              <PaymentInstructions 
-                upiId={settings.companyUpiId}
-                upiQrImage={settings.upiQrImage}
-                price={settings.showPrices ? (isPreOrder ? advanceAmount : totalPrice) : 0}
-              />
-              
-              <button
-                onClick={() => setStep(3)}
-                className="w-full py-4 rounded-xl bg-gk-orange hover:bg-orange-500 text-black hover:text-white font-black text-xs uppercase tracking-widest transition-all hover:shadow-[0_0_30px_rgba(255,85,0,0.35)] cursor-pointer active:scale-[0.98]"
-              >
-                {settings.showPrices 
-                  ? `I've Transferred ₹${isPreOrder ? advanceAmount : totalPrice}. Upload Proof`
-                  : 'I Have Paid, Proceed to Upload Screenshot'
-                }
-              </button>
-            </div>
-          )}
-
-          {step === 3 && (
-            <div className="space-y-6">
-              <div className="bg-black/40 border border-white/5 rounded-2xl p-5 space-y-2">
-                <div className="text-[10px] font-black text-white/40 uppercase tracking-widest">Order Verification Summary</div>
-                {settings.showPrices && (
-                  <div className="flex justify-between items-center text-xs">
-                    <span className="text-white/60">{isPreOrder ? 'Advance to Transfer:' : 'Total to Transfer:'}</span>
-                    <span className="font-mono text-gk-orange font-bold">₹{isPreOrder ? advanceAmount : totalPrice}</span>
-                  </div>
-                )}
-                {isPreOrder && settings.showPrices && (
-                  <div className="flex justify-between items-center text-xs">
-                    <span className="text-white/60">Remaining balance due later:</span>
-                    <span className="font-mono text-amber-400">₹{calculation.remainingAmount}</span>
-                  </div>
-                )}
-                <div className="flex justify-between items-center text-xs">
-                  <span className="text-white/60">Assigned Order ID:</span>
-                  <span className="font-mono text-white/80">{orderId}</span>
-                </div>
-              </div>
-
-              <ScreenshotUploader 
-                orderId={orderId} 
-                onUploadSuccess={() => setStep(4)}
-              />
-
-              <button
-                onClick={() => setStep(2)}
-                className="w-full bg-transparent hover:bg-white/5 text-white/60 hover:text-white border border-white/10 font-bold text-xs py-3.5 rounded-xl transition-colors uppercase tracking-wider text-center cursor-pointer"
-              >
-                ← Back to UPI Payment
-              </button>
-            </div>
-          )}
-
-          {step === 4 && (
-            <div className="text-center py-6 space-y-8">
-              <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-gk-orange/10 border border-gk-orange/20 text-gk-orange text-3xl animate-bounce">
-                ✓
-              </div>
-              
-              <div className="space-y-3">
-                <h3 className="text-2xl font-black text-white uppercase tracking-wider">
-                  {isPreOrder ? 'Pre-Order Secured!' : 'Order Secured!'}
-                </h3>
-                <p className="text-xs text-white/40 leading-relaxed max-w-md mx-auto font-medium">
-                  {isPreOrder
-                    ? `Your advance payment proof is uploaded. We will verify and lock in your prebooking. We'll contact you to transfer the remaining ₹${calculation.remainingAmount} once stock is ready.`
-                    : 'Your payment screenshot is uploaded and pending verification by the Garage Kings team. We process entries on a first-come, first-served basis and will confirm shortly.'}
-                </p>
-              </div>
-
-              <div className="bg-[#080808] border border-white/10 rounded-2xl p-5 max-w-md mx-auto text-left space-y-2.5 font-mono text-[10px] text-white/50">
-                <div><span className="text-white">ORDER ID:</span> {orderId}</div>
-                {isPreOrder && (
-                  <>
-                    <div><span className="text-amber-400">TYPE:</span> PRE-ORDER</div>
-                    {settings.showPrices && (
-                      <>
-                        <div><span className="text-white">ADVANCE TRANSFER:</span> ₹{advanceAmount}</div>
-                        <div><span className="text-amber-400">REMAINING DUE:</span> ₹{calculation.remainingAmount}</div>
-                      </>
-                    )}
-                  </>
-                )}
-                
-                {isCart ? (
-                  <div>
-                    <span className="text-white">ITEMS RESERVED:</span>
-                    <ul className="list-disc list-inside mt-1.5 space-y-1">
-                      {cartItems.map(item => (
-                        <li key={item.id} className="truncate">{item.brand} {item.name} {item.quantity > 1 ? `x${item.quantity}` : ''}</li>
-                      ))}
-                    </ul>
-                  </div>
-                ) : (
-                  product && (
-                    <div><span className="text-white">CASTING RESERVED:</span> {product.brand} {product.name}</div>
-                  )
-                )}
-                {settings.showPrices && (
-                  <div><span className="text-white">TOTAL VALUATION:</span> ₹{totalPrice}</div>
-                )}
-                <div><span className="text-white">STATUS:</span> {isPreOrder ? 'PRE-ORDER - ADVANCE PENDING VERIFICATION' : 'VERIFICATION PENDING'}</div>
-              </div>
-
-              <button
-                onClick={() => navigate('/marketplace')}
-                className="px-8 py-4 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 hover:border-gk-orange/30 text-white hover:text-gk-orange font-black text-xs uppercase tracking-wider transition-colors cursor-pointer active:scale-[0.98]"
-              >
-                Return to Marketplace
-              </button>
-            </div>
-          )}
-        </div>
       </div>
-      <Footer />
-    </div>
-  )
+    </main>
+    <Footer />
+  </div>
 }

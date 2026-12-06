@@ -86,7 +86,7 @@ export default function SearchableSelect({
   return (
     <div className="space-y-1 relative" ref={containerRef}>
       {label && (
-        <label className="text-[10px] font-bold text-[#888888] uppercase tracking-widest block">
+        <label className="text-[10px] font-bold text-[var(--shop-muted)] uppercase tracking-widest block">
           {label} {required && <span className="text-red-500">*</span>}
         </label>
       )}
@@ -95,7 +95,7 @@ export default function SearchableSelect({
         disabled={disabled}
         onClick={() => setIsOpen(!isOpen)}
         onKeyDown={handleKeyDown}
-        className="w-full bg-[#141414] border border-white/5 rounded-xl px-4 py-3 text-white flex items-center justify-between text-left focus:outline-none focus:border-[#ff5500]/40 disabled:opacity-50 disabled:cursor-not-allowed transition-colors text-xs"
+        className="w-full bg-[var(--shop-surface)] border border-[var(--shop-border)] rounded-xl px-4 py-3 text-white flex items-center justify-between text-left focus:outline-none focus:border-[#ff5500]/40 disabled:opacity-50 disabled:cursor-not-allowed transition-colors text-xs"
       >
         <span className={selectedOption ? 'text-white' : 'text-zinc-500'}>
           {selectedOption ? selectedOption.label : placeholder}
@@ -104,8 +104,8 @@ export default function SearchableSelect({
       </button>
 
       {isOpen && (
-        <div className="absolute left-0 right-0 mt-1.5 bg-[#0f0f0f] border border-white/10 rounded-xl shadow-2xl z-[150] overflow-hidden">
-          <div className="flex items-center gap-2 px-3 py-2.5 border-b border-white/5 bg-white/[0.02]">
+        <div className="absolute left-0 right-0 mt-1.5 bg-[var(--shop-surface)] border border-[var(--shop-border)] rounded-xl shadow-2xl z-[150] overflow-hidden">
+          <div className="flex items-center gap-2 px-3 py-2.5 border-b border-[var(--shop-border)] bg-[#f2f2f2]">
             <Search size={14} className="text-zinc-500 flex-shrink-0" />
             <input
               ref={inputRef}
@@ -149,7 +149,7 @@ export default function SearchableSelect({
                 onCreateNew(search.trim());
                 setIsOpen(false);
               }}
-              className="w-full px-4 py-3 border-t border-white/5 bg-[#ff5500]/5 text-[#ff5500] hover:bg-[#ff5500]/10 transition-colors text-left font-bold text-xs flex items-center gap-2"
+              className="w-full px-4 py-3 border-t border-[var(--shop-border)] bg-[#ff5500]/5 text-[#ff5500] hover:bg-[#ff5500]/10 transition-colors text-left font-bold text-xs flex items-center gap-2"
             >
               <Plus size={14} />
               <span>Create "{search.trim()}"</span>

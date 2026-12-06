@@ -93,27 +93,27 @@ export default function AdminProcurementTab({
         <>
           {/* Supplier KPIs Metrics Bar */}
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-            <div className="bg-[#111111] border border-white/5 p-4 rounded-2xl">
-              <span className="text-[10px] uppercase font-mono tracking-widest text-[#888888]">Total Spend</span>
+            <div className="bg-[var(--shop-surface)] border border-[var(--shop-border)] p-4 rounded-2xl">
+              <span className="text-[10px] uppercase font-mono tracking-widest text-[var(--shop-muted)]">Total Spend</span>
               <div className="text-lg font-black font-mono text-[#ff5500] mt-1">₹{Number(supplierMetrics.totalSpend || 0).toLocaleString('en-IN')}</div>
             </div>
-            <div className="bg-[#111111] border border-white/5 p-4 rounded-2xl">
-              <span className="text-[10px] uppercase font-mono tracking-widest text-[#888888]">Outstanding Payable</span>
+            <div className="bg-[var(--shop-surface)] border border-[var(--shop-border)] p-4 rounded-2xl">
+              <span className="text-[10px] uppercase font-mono tracking-widest text-[var(--shop-muted)]">Outstanding Payable</span>
               <div className="text-lg font-black font-mono text-amber-500 mt-1">₹{Number(supplierMetrics.outstandingPayables || 0).toLocaleString('en-IN')}</div>
             </div>
-            <div className="bg-[#111111] border border-white/5 p-4 rounded-2xl">
-              <span className="text-[10px] uppercase font-mono tracking-widest text-[#888888]">Upcoming Arrivals</span>
+            <div className="bg-[var(--shop-surface)] border border-[var(--shop-border)] p-4 rounded-2xl">
+              <span className="text-[10px] uppercase font-mono tracking-widest text-[var(--shop-muted)]">Upcoming Arrivals</span>
               <div className="text-lg font-black font-mono text-blue-400 mt-1">{supplierMetrics.upcomingArrivals || 0} Shipments</div>
             </div>
-            <div className="bg-[#111111] border border-white/5 p-4 rounded-2xl">
-              <span className="text-[10px] uppercase font-mono tracking-widest text-[#888888]">Delayed / Late</span>
+            <div className="bg-[var(--shop-surface)] border border-[var(--shop-border)] p-4 rounded-2xl">
+              <span className="text-[10px] uppercase font-mono tracking-widest text-[var(--shop-muted)]">Delayed / Late</span>
               <div className="text-lg font-black font-mono text-red-500 mt-1">{supplierMetrics.delayedShipments || 0} Orders</div>
             </div>
           </div>
 
           {/* Action Bar: Search & Add Supplier Purchase */}
           <div className="flex flex-col md:flex-row justify-between items-stretch md:items-center gap-4">
-            <div className="flex items-center gap-2 bg-[#141414] border border-white/5 rounded-xl px-3.5 py-2.5 w-full max-w-md">
+            <div className="flex items-center gap-2 bg-[var(--shop-surface)] border border-[var(--shop-border)] rounded-xl px-3.5 py-2.5 w-full max-w-md">
               <Search size={14} className="text-zinc-500" />
               <input
                 type="text"
@@ -151,10 +151,10 @@ export default function AdminProcurementTab({
           <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
             
             {/* Left: Supplier Purchase Orders List */}
-            <div className="xl:col-span-2 overflow-x-auto border border-white/5 rounded-2xl bg-[#0b0b0b] p-4 space-y-4">
+            <div className="xl:col-span-2 overflow-x-auto border border-[var(--shop-border)] rounded-2xl bg-[var(--shop-surface)] p-4 space-y-4">
               <table className="w-full text-left border-collapse text-xs">
                 <thead>
-                  <tr className="bg-[#111111] border-b border-white/5 text-[#888888] uppercase tracking-widest text-[9px]">
+                  <tr className="bg-[var(--shop-surface)] border-b border-[var(--shop-border)] text-[var(--shop-muted)] uppercase tracking-widest text-[9px]">
                     <th className="p-4 font-bold">Supplier & Date</th>
                     <th className="p-4 font-bold">Status</th>
                     <th className="p-4 font-bold text-right">Total Value</th>
@@ -165,11 +165,11 @@ export default function AdminProcurementTab({
                 <tbody>
                   {supplierPurchasesLoading ? (
                     <tr>
-                      <td colSpan="5" className="p-8 text-center text-[#888888] font-mono">Loading commitments...</td>
+                      <td colSpan="5" className="p-8 text-center text-[var(--shop-muted)] font-mono">Loading commitments...</td>
                     </tr>
                   ) : supplierPurchases.length === 0 ? (
                     <tr>
-                      <td colSpan="5" className="p-8 text-center text-[#888888] font-mono">No supplier purchases logged.</td>
+                      <td colSpan="5" className="p-8 text-center text-[var(--shop-muted)] font-mono">No supplier purchases logged.</td>
                     </tr>
                   ) : (
                     supplierPurchases.map(p => {
@@ -182,10 +182,10 @@ export default function AdminProcurementTab({
                         'bg-amber-500/10 text-amber-400 border-amber-500/20';
 
                       return (
-                        <tr key={p.id} className={`border-b border-white/5 hover:bg-white/[0.01] transition-colors cursor-pointer ${selectedPurchaseId === p.id ? 'bg-white/[0.02]' : ''}`} onClick={() => setSelectedPurchaseId(p.id)}>
+                        <tr key={p.id} className={`border-b border-[var(--shop-border)] hover:bg-[#f2f2f2] transition-colors cursor-pointer ${selectedPurchaseId === p.id ? 'bg-[#f2f2f2]' : ''}`} onClick={() => setSelectedPurchaseId(p.id)}>
                           <td className="p-4">
                             <span className="font-bold text-white block">{p.supplierName}</span>
-                            <span className="text-[10px] text-[#888888] font-mono">{new Date(p.purchaseDate).toLocaleDateString('en-IN')}</span>
+                            <span className="text-[10px] text-[var(--shop-muted)] font-mono">{new Date(p.purchaseDate).toLocaleDateString('en-IN')}</span>
                           </td>
                           <td className="p-4">
                             <div className="flex flex-col gap-1 items-start">
@@ -198,14 +198,14 @@ export default function AdminProcurementTab({
                             </div>
                           </td>
                           <td className="p-4 text-right font-mono font-bold text-white">₹{Number(p.totalValue).toLocaleString('en-IN')}</td>
-                          <td className="p-4 text-right font-mono text-[#888888]">₹{Number(p.remainingBalance).toLocaleString('en-IN')}</td>
+                          <td className="p-4 text-right font-mono text-[var(--shop-muted)]">₹{Number(p.remainingBalance).toLocaleString('en-IN')}</td>
                           <td className="p-4 text-right">
                             <button
                               onClick={(e) => {
                                 e.stopPropagation();
                                 setSelectedPurchaseId(p.id);
                               }}
-                              className="text-[#ff5500] hover:underline font-bold text-[10px] uppercase tracking-wider"
+                              className="shop-secondary"
                             >
                               Details
                             </button>
@@ -226,13 +226,13 @@ export default function AdminProcurementTab({
             </div>
 
             {/* Right: Detailed View panel */}
-            <div className="xl:col-span-1 bg-[#111111] border border-white/5 rounded-2xl p-5 space-y-6">
+            <div className="xl:col-span-1 bg-[var(--shop-surface)] border border-[var(--shop-border)] rounded-2xl p-5 space-y-6">
               {selectedPurchase ? (
                 <div className="space-y-6">
                   <div className="flex justify-between items-start">
                     <div>
                       <h4 className="font-black text-sm text-white uppercase tracking-wider">{selectedPurchase.supplierName}</h4>
-                      <p className="text-[10px] text-[#888888] font-mono mt-0.5">Order ID: {selectedPurchase.id.slice(0,8)}...</p>
+                      <p className="text-[10px] text-[var(--shop-muted)] font-mono mt-0.5">Order ID: {selectedPurchase.id.slice(0,8)}...</p>
                     </div>
                     <span className={`text-[8px] font-black uppercase tracking-wider px-2 py-0.5 rounded border ${
                       selectedPurchase.status === 'Completed' ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20' :
@@ -244,29 +244,29 @@ export default function AdminProcurementTab({
                   </div>
 
                   {/* Financial Balance Summary */}
-                  <div className="grid grid-cols-2 gap-4 border-y border-white/5 py-4 font-mono">
+                  <div className="grid grid-cols-2 gap-4 border-y border-[var(--shop-border)] py-4 font-mono">
                     <div>
-                      <span className="text-[9px] text-[#888888] uppercase block">Total Value</span>
+                      <span className="text-[9px] text-[var(--shop-muted)] uppercase block">Total Value</span>
                       <span className="text-sm font-black text-white">₹{Number(selectedPurchase.totalValue).toLocaleString('en-IN')}</span>
                     </div>
                     <div>
-                      <span className="text-[9px] text-[#888888] uppercase block">Remaining Balance</span>
+                      <span className="text-[9px] text-[var(--shop-muted)] uppercase block">Remaining Balance</span>
                       <span className="text-sm font-black text-amber-500">₹{Number(selectedPurchase.remainingBalance).toLocaleString('en-IN')}</span>
                     </div>
                   </div>
 
                   {/* Items Ordered Checklist */}
                   <div className="space-y-2.5">
-                    <h5 className="text-[9px] uppercase font-black tracking-widest text-[#888888]">Items List</h5>
+                    <h5 className="text-[9px] uppercase font-black tracking-widest text-[var(--shop-muted)]">Items List</h5>
                     <div className="space-y-2">
                       {selectedPurchase.items?.map(item => (
-                        <div key={item.id} className="flex justify-between items-center text-xs bg-white/[0.02] border border-white/5 p-2.5 rounded-xl">
+                        <div key={item.id} className="flex justify-between items-center text-xs bg-[#f2f2f2] border border-[var(--shop-border)] p-2.5 rounded-xl">
                           <div>
                             <span className="font-bold text-white block">{item.brand} {item.name}</span>
-                            <span className="text-[9px] text-white/40 block font-mono">{item.sku} | ₹{Number(item.purchasePrice).toLocaleString('en-IN')} / unit</span>
+                            <span className="text-[9px] text-[var(--shop-muted)] block font-mono">{item.sku} | ₹{Number(item.purchasePrice).toLocaleString('en-IN')} / unit</span>
                           </div>
                           <div className="text-right">
-                            <span className="font-mono text-white/80 font-bold block">{item.receivedQuantity} / {item.quantity} units</span>
+                            <span className="font-mono text-[var(--shop-muted)] font-bold block">{item.receivedQuantity} / {item.quantity} units</span>
                             <span className="text-[8px] uppercase tracking-wider text-emerald-400">Received</span>
                           </div>
                         </div>
@@ -276,18 +276,18 @@ export default function AdminProcurementTab({
 
                   {/* Payments Log */}
                   <div className="space-y-2.5">
-                    <h5 className="text-[9px] uppercase font-black tracking-widest text-[#888888]">Payments Log</h5>
+                    <h5 className="text-[9px] uppercase font-black tracking-widest text-[var(--shop-muted)]">Payments Log</h5>
                     {selectedPurchase.payments?.length === 0 ? (
                       <p className="text-[10px] text-zinc-600 font-mono italic">No payments logged yet.</p>
                     ) : (
                       <div className="space-y-2 font-mono">
                         {selectedPurchase.payments?.map(pay => (
-                          <div key={pay.id} className="flex justify-between items-center text-[11px] bg-[#0b0b0b] p-2.5 rounded-xl border border-white/5">
+                          <div key={pay.id} className="flex justify-between items-center text-[11px] bg-[var(--shop-surface)] p-2.5 rounded-xl border border-[var(--shop-border)]">
                             <div>
                               <span className="text-white font-bold block">₹{Number(pay.amount).toLocaleString('en-IN')}</span>
-                              <span className="text-[9px] text-[#888888]">{pay.paymentMethod} {pay.referenceNumber ? `(${pay.referenceNumber})` : ''}</span>
+                              <span className="text-[9px] text-[var(--shop-muted)]">{pay.paymentMethod} {pay.referenceNumber ? `(${pay.referenceNumber})` : ''}</span>
                             </div>
-                            <span className="text-[9px] text-white/30">{new Date(pay.paymentDate).toLocaleDateString('en-IN')}</span>
+                            <span className="text-[9px] text-[var(--shop-muted)]">{new Date(pay.paymentDate).toLocaleDateString('en-IN')}</span>
                           </div>
                         ))}
                       </div>
@@ -296,25 +296,25 @@ export default function AdminProcurementTab({
 
                   {/* Attachments and Bills */}
                   <div className="space-y-2.5">
-                    <h5 className="text-[9px] uppercase font-black tracking-widest text-[#888888]">Invoices & Attachments</h5>
+                    <h5 className="text-[9px] uppercase font-black tracking-widest text-[var(--shop-muted)]">Invoices & Attachments</h5>
                     <div className="space-y-2">
                       {selectedPurchase.attachments?.map(file => (
-                        <div key={file.id} className="flex justify-between items-center bg-white/5 border border-white/5 p-2 rounded-xl text-xs">
-                          <span className="text-white/80 font-mono truncate max-w-[150px]">{file.file_name}</span>
+                        <div key={file.id} className="flex justify-between items-center bg-[#f2f2f2] border border-[var(--shop-border)] p-2 rounded-xl text-xs">
+                          <span className="text-[var(--shop-muted)] font-mono truncate max-w-[150px]">{file.file_name}</span>
                           <a
                             href={`${API_BASE_URL}/admin/supplier-attachments/${file.id}`}
                             target="_blank"
                             rel="noreferrer"
-                            className="text-[#ff5500] hover:underline font-bold text-[10px] uppercase tracking-wider"
+                            className="shop-secondary"
                           >
                             View
                           </a>
                         </div>
                       ))}
                       
-                      <label className="flex flex-col items-center justify-center border border-dashed border-white/10 rounded-xl p-3 bg-white/[0.01] hover:bg-white/[0.03] transition-all cursor-pointer">
+                      <label className="flex flex-col items-center justify-center border border-dashed border-[var(--shop-border)] rounded-xl p-3 bg-[#f2f2f2] hover:bg-[#f2f2f2] transition-all cursor-pointer">
                         <span className="text-[10px] font-black text-[#ff5500] uppercase tracking-widest">Upload Bill/Invoice</span>
-                        <span className="text-[8px] text-white/30 uppercase mt-0.5">PDF or Image</span>
+                        <span className="text-[8px] text-[var(--shop-muted)] uppercase mt-0.5">PDF or Image</span>
                         <input
                           type="file"
                           accept="image/*,application/pdf"
@@ -346,7 +346,7 @@ export default function AdminProcurementTab({
                   </div>
 
                   {/* Action buttons */}
-                  <div className="flex gap-2.5 pt-4 border-t border-white/5">
+                  <div className="flex gap-2.5 pt-4 border-t border-[var(--shop-border)]">
                     {selectedPurchase.status !== 'Completed' && selectedPurchase.status !== 'Cancelled' && (
                       <>
                         <button
@@ -415,7 +415,7 @@ export default function AdminProcurementTab({
                   </div>
                 </div>
               ) : (
-                <div className="text-center py-12 text-[#888888] font-mono italic">
+                <div className="text-center py-12 text-[var(--shop-muted)] font-mono italic">
                   Select a purchase order to view details.
                 </div>
               )}

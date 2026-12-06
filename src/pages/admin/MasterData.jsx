@@ -361,8 +361,8 @@ export default function MasterData() {
   return (
     <div className="space-y-6">
       {/* Tabs Header */}
-      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-white/5 pb-4">
-        <div className="flex gap-1.5 bg-[#111] p-1.5 rounded-xl border border-white/5">
+      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[var(--shop-border)] pb-4">
+        <div className="flex gap-1.5 bg-[var(--shop-surface)] p-1.5 rounded-xl border border-[var(--shop-border)]">
           {[
             { id: 'brands', label: 'Brands' },
             { id: 'scales', label: 'Scales' },
@@ -373,8 +373,8 @@ export default function MasterData() {
               onClick={() => setActiveTab(tab.id)}
               className={`px-4 py-2.5 rounded-lg text-xs font-black uppercase tracking-wider transition-colors cursor-pointer ${
                 activeTab === tab.id 
-                  ? 'border border-[#C8AE7D]/25 bg-[#C8AE7D]/[0.12] text-[#F1D99F]'
-                  : 'text-[#888888] hover:text-white hover:bg-white/5'
+                  ? 'border border-[#C8AE7D]/25 bg-[#C8AE7D]/[0.12] text-[#805d23]'
+                  : 'text-[var(--shop-muted)] hover:text-white hover:bg-[#f2f2f2]'
               }`}
             >
               {tab.label}
@@ -385,29 +385,29 @@ export default function MasterData() {
           <input ref={importInputRef} type="file" accept=".xlsx" className="hidden" onChange={handleImportFile} />
           <button
             onClick={() => { resetForm(); setIsFormOpen(true); }}
-            className="flex min-h-10 items-center gap-1.5 rounded-full border border-[#C8AE7D]/30 bg-[#C8AE7D]/[0.12] px-4 text-[10px] font-bold uppercase tracking-wider text-[#F1D99F] transition hover:bg-[#C8AE7D]/[0.2]"
+            className="flex min-h-10 items-center gap-1.5 rounded-full border border-[#C8AE7D]/30 bg-[#C8AE7D]/[0.12] px-4 text-[10px] font-bold uppercase tracking-wider text-[#805d23] transition hover:bg-[#C8AE7D]/[0.2]"
           >
             <Plus size={14} /> Add {activeTab.slice(0, -1)}
           </button>
           <details className="relative">
-            <summary className="flex min-h-10 cursor-pointer list-none items-center gap-2 rounded-full border border-white/[0.09] bg-white/[0.04] px-4 text-[10px] font-bold uppercase tracking-wider text-[#D8D3CB] transition hover:bg-white/[0.08] [&::-webkit-details-marker]:hidden">
+            <summary className="flex min-h-10 cursor-pointer list-none items-center gap-2 rounded-full border border-[var(--shop-border)] bg-[#f2f2f2] px-4 text-[10px] font-bold uppercase tracking-wider text-[var(--shop-text)] transition hover:bg-[#f2f2f2] [&::-webkit-details-marker]:hidden">
               <FileSpreadsheet size={14} /> Backup
             </summary>
-            <div className="absolute right-0 top-[calc(100%+0.5rem)] z-30 w-60 overflow-hidden rounded-xl border border-white/[0.11] bg-[#151412] p-1.5 shadow-[0_18px_45px_rgba(0,0,0,.65)]">
-              <button type="button" disabled={transferBusy} onClick={(event) => { event.currentTarget.closest('details')?.removeAttribute('open'); handleExportBackup(); }} className="flex w-full items-start gap-3 rounded-lg px-3 py-2.5 text-left text-xs text-[#EEEAE2] hover:bg-white/[0.06] disabled:opacity-40">
-                <Download size={14} className="mt-0.5 shrink-0 text-[#C8AE7D]" />
-                <span><strong className="block font-semibold">Export all</strong><small className="mt-0.5 block text-[9px] leading-relaxed text-[#77736D]">Brands, scales, series and brand image references.</small></span>
+            <div className="absolute right-0 top-[calc(100%+0.5rem)] z-30 w-60 overflow-hidden rounded-xl border border-[var(--shop-border)] bg-[var(--shop-surface)] p-1.5 shadow-[0_18px_45px_rgba(0,0,0,.65)]">
+              <button type="button" disabled={transferBusy} onClick={(event) => { event.currentTarget.closest('details')?.removeAttribute('open'); handleExportBackup(); }} className="flex w-full items-start gap-3 rounded-lg px-3 py-2.5 text-left text-xs text-[var(--shop-text)] hover:bg-[#f2f2f2] disabled:opacity-40">
+                <Download size={14} className="mt-0.5 shrink-0 text-[#805d23]" />
+                <span><strong className="block font-semibold">Export all</strong><small className="mt-0.5 block text-[9px] leading-relaxed text-[var(--shop-muted)]">Brands, scales, series and brand image references.</small></span>
               </button>
-              <button type="button" disabled={transferBusy} onClick={(event) => { event.currentTarget.closest('details')?.removeAttribute('open'); importInputRef.current?.click(); }} className="flex w-full items-start gap-3 rounded-lg px-3 py-2.5 text-left text-xs text-[#EEEAE2] hover:bg-white/[0.06] disabled:opacity-40">
-                <Upload size={14} className="mt-0.5 shrink-0 text-[#C8AE7D]" />
-                <span><strong className="block font-semibold">Import backup</strong><small className="mt-0.5 block text-[9px] leading-relaxed text-[#77736D]">Review additions and updates before saving.</small></span>
+              <button type="button" disabled={transferBusy} onClick={(event) => { event.currentTarget.closest('details')?.removeAttribute('open'); importInputRef.current?.click(); }} className="flex w-full items-start gap-3 rounded-lg px-3 py-2.5 text-left text-xs text-[var(--shop-text)] hover:bg-[#f2f2f2] disabled:opacity-40">
+                <Upload size={14} className="mt-0.5 shrink-0 text-[#805d23]" />
+                <span><strong className="block font-semibold">Import backup</strong><small className="mt-0.5 block text-[9px] leading-relaxed text-[var(--shop-muted)]">Review additions and updates before saving.</small></span>
               </button>
             </div>
           </details>
           <button
             onClick={fetchData}
             aria-label="Reload settings"
-            className="grid h-10 w-10 place-items-center rounded-full border border-white/[0.09] bg-white/[0.04] text-zinc-400 transition hover:bg-white/[0.08] hover:text-white"
+            className="grid h-10 w-10 place-items-center rounded-full border border-[var(--shop-border)] bg-[#f2f2f2] text-zinc-400 transition hover:bg-[#f2f2f2] hover:text-white"
           >
             <RefreshCw size={14} className={isLoading || transferBusy ? 'animate-spin' : ''} />
           </button>
@@ -424,7 +424,7 @@ export default function MasterData() {
       <div className="space-y-6">
         
         {/* Left Side: Form */}
-        {isFormOpen && <div ref={formRef} className="mx-auto w-full max-w-3xl bg-[#111111] border border-white/[0.08] rounded-2xl p-5 sm:p-6 h-fit space-y-4 shadow-[0_20px_50px_rgba(0,0,0,0.6)]">
+        {isFormOpen && <div ref={formRef} className="mx-auto w-full max-w-3xl bg-[var(--shop-surface)] border border-[var(--shop-border)] rounded-2xl p-5 sm:p-6 h-fit space-y-4 shadow-[0_20px_50px_rgba(0,0,0,0.6)]">
           <div className="flex items-center justify-between">
             <h4 className="text-xs font-black text-white uppercase tracking-wider flex items-center gap-2">
               <Sparkles size={14} className="text-[#ff5500]" />
@@ -433,7 +433,7 @@ export default function MasterData() {
             {isFormOpen && (
               <button 
                 onClick={resetForm} 
-                className="text-[10px] font-bold text-[#C8AE7D] hover:text-[#EAD39D] uppercase tracking-wider"
+                className="text-[10px] font-bold text-[#805d23] hover:text-[#EAD39D] uppercase tracking-wider"
               >
                 Close
               </button>
@@ -442,13 +442,13 @@ export default function MasterData() {
 
           <form onSubmit={handleSubmit} className="space-y-4 text-xs">
             <div className="space-y-1">
-              <label className="text-[10px] font-bold text-[#888888] uppercase tracking-widest block">Name</label>
+              <label className="text-[10px] font-bold text-[var(--shop-muted)] uppercase tracking-widest block">Name</label>
               <input 
                 type="text" 
                 value={formData.name} 
                 onChange={e => setFormData(p => ({ ...p, name: e.target.value }))} 
                 placeholder={`e.g. ${activeTab === 'brands' ? 'Mini GT' : activeTab === 'scales' ? '1:64' : 'Series Name'}`}
-                className="w-full bg-[#141414] border border-white/5 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-[#ff5500]/40 text-xs" 
+                className="w-full bg-[var(--shop-surface)] border border-[var(--shop-border)] rounded-xl px-4 py-3 text-white focus:outline-none focus:border-[#ff5500]/40 text-xs"
                 required 
               />
             </div>
@@ -461,79 +461,79 @@ export default function MasterData() {
                     { field: 'logoUrl', label: 'Brand logo', hint: 'Transparent PNG, WebP or SVG works best', fit: 'object-contain p-4' },
                     { field: 'coverImageUrl', label: 'Brand cover image', hint: 'Wide product or campaign photograph', fit: 'object-cover' },
                   ].map(({ field, label, hint, fit }) => (
-                    <div key={field} className="overflow-hidden rounded-xl border border-white/[0.08] bg-black/20">
-                      <div className="relative aspect-[16/9] bg-[#0B0B0B]">
+                    <div key={field} className="overflow-hidden rounded-xl border border-[var(--shop-border)] bg-black/20">
+                      <div className="relative aspect-[16/9] bg-[var(--shop-surface)]">
                         {formData[field] ? <img src={formData[field]} alt="" className={`h-full w-full ${fit}`} /> : <div className="grid h-full place-items-center text-zinc-700"><ImagePlus size={24} /></div>}
-                        {formData[field] && <button type="button" onClick={() => setFormData(previous => ({ ...previous, [field]: '' }))} aria-label={`Remove ${label.toLowerCase()}`} className="absolute right-2 top-2 grid h-8 w-8 place-items-center rounded-full border border-white/10 bg-black/70 text-white/70 backdrop-blur hover:text-red-300"><Trash2 size={13} /></button>}
+                        {formData[field] && <button type="button" onClick={() => setFormData(previous => ({ ...previous, [field]: '' }))} aria-label={`Remove ${label.toLowerCase()}`} className="absolute right-2 top-2 grid h-8 w-8 place-items-center rounded-full border border-[var(--shop-border)] bg-black/70 text-[var(--shop-muted)] backdrop-blur hover:text-red-800"><Trash2 size={13} /></button>}
                       </div>
                       <div className="space-y-2 p-3">
-                        <div><div className="text-[10px] font-bold uppercase tracking-widest text-[#C8AE7D]">{label}</div><p className="mt-1 text-[9px] text-[#706C65]">{hint}</p></div>
-                        <label className="flex min-h-9 cursor-pointer items-center justify-center gap-2 rounded-lg border border-white/[0.09] bg-white/[0.04] px-3 text-[9px] font-bold uppercase tracking-wider text-[#E7E2DA] transition hover:bg-white/[0.08]">
+                        <div><div className="text-[10px] font-bold uppercase tracking-widest text-[#805d23]">{label}</div><p className="mt-1 text-[9px] text-[var(--shop-muted)]">{hint}</p></div>
+                        <label className="flex min-h-9 cursor-pointer items-center justify-center gap-2 rounded-lg border border-[var(--shop-border)] bg-[#f2f2f2] px-3 text-[9px] font-bold uppercase tracking-wider text-[var(--shop-text)] transition hover:bg-[#f2f2f2]">
                           <ImagePlus size={13} /> {formData[field] ? 'Replace image' : 'Upload image'}
                           <input type="file" accept="image/*" className="hidden" disabled={isLoading} onChange={event => handleBrandImageUpload(event, field)} />
                         </label>
-                        <input type="text" value={formData[field]} onChange={event => setFormData(previous => ({ ...previous, [field]: event.target.value }))} placeholder="Or paste an image URL" className="w-full rounded-lg border border-white/5 bg-[#141414] px-3 py-2 text-[10px] text-white outline-none focus:border-[#C8AE7D]/40" />
+                        <input type="text" value={formData[field]} onChange={event => setFormData(previous => ({ ...previous, [field]: event.target.value }))} placeholder="Or paste an image URL" className="w-full rounded-lg border border-[var(--shop-border)] bg-[var(--shop-surface)] px-3 py-2 text-[10px] text-white outline-none focus:border-[#C8AE7D]/40" />
                       </div>
                     </div>
                   ))}
                 </div>
                 <div className="space-y-1">
-                  <label className="text-[10px] font-bold text-[#888888] uppercase tracking-widest block">Website (Optional)</label>
+                  <label className="text-[10px] font-bold text-[var(--shop-muted)] uppercase tracking-widest block">Website (Optional)</label>
                   <input 
                     type="url" 
                     value={formData.website} 
                     onChange={e => setFormData(p => ({ ...p, website: e.target.value }))} 
                     placeholder="https://minigt.com" 
-                    className="w-full bg-[#141414] border border-white/5 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-[#ff5500]/40 text-xs" 
+                    className="w-full bg-[var(--shop-surface)] border border-[var(--shop-border)] rounded-xl px-4 py-3 text-white focus:outline-none focus:border-[#ff5500]/40 text-xs"
                   />
                 </div>
 
                 {activeTab === 'brands' && (
-                  <div className="space-y-4 rounded-xl border border-white/5 bg-black/20 p-4">
-                    <div className="text-[10px] font-black uppercase tracking-widest text-[#C8AE7D]">Public page presentation</div>
+                  <div className="space-y-4 rounded-xl border border-[var(--shop-border)] bg-black/20 p-4">
+                    <div className="text-[10px] font-black uppercase tracking-widest text-[#805d23]">Public page presentation</div>
                     <div className="grid grid-cols-3 gap-3">
                       {[['accentColor', 'Accent'], ['secondaryColor', 'Secondary'], ['backgroundColor', 'Background']].map(([field, label]) => (
-                        <label key={field} className="space-y-1 text-[9px] font-bold uppercase tracking-wider text-[#888]">
+                        <label key={field} className="space-y-1 text-[9px] font-bold uppercase tracking-wider text-[var(--shop-muted)]">
                           {label}
-                          <span className="flex items-center gap-2 rounded-lg border border-white/5 bg-[#141414] p-2">
+                          <span className="flex items-center gap-2 rounded-lg border border-[var(--shop-border)] bg-[var(--shop-surface)] p-2">
                             <input type="color" value={formData[field]} onChange={e => setFormData(p => ({ ...p, [field]: e.target.value }))} className="h-6 w-7 cursor-pointer border-0 bg-transparent p-0" />
-                            <span className="truncate font-mono text-[8px] text-white/55">{formData[field]}</span>
+                            <span className="truncate font-mono text-[8px] text-[var(--shop-muted)]">{formData[field]}</span>
                           </span>
                         </label>
                       ))}
                     </div>
                     <div className="grid grid-cols-2 gap-3">
-                      <label className="space-y-1 text-[9px] font-bold uppercase tracking-wider text-[#888]">Theme motif
-                        <select value={formData.themeVariant} onChange={e => setFormData(p => ({ ...p, themeVariant: e.target.value }))} className="mt-1 w-full rounded-lg border border-white/5 bg-[#141414] px-3 py-2.5 text-xs normal-case text-white">
+                      <label className="space-y-1 text-[9px] font-bold uppercase tracking-wider text-[var(--shop-muted)]">Theme motif
+                        <select value={formData.themeVariant} onChange={e => setFormData(p => ({ ...p, themeVariant: e.target.value }))} className="mt-1 w-full rounded-lg border border-[var(--shop-border)] bg-[var(--shop-surface)] px-3 py-2.5 text-xs normal-case text-white">
                           {['archive', 'velocity', 'precision', 'race', 'grid', 'neon'].map(value => <option key={value} value={value}>{value}</option>)}
                         </select>
                       </label>
-                      <label className="space-y-1 text-[9px] font-bold uppercase tracking-wider text-[#888]">Logo treatment
-                        <select value={formData.logoTreatment} onChange={e => setFormData(p => ({ ...p, logoTreatment: e.target.value }))} className="mt-1 w-full rounded-lg border border-white/5 bg-[#141414] px-3 py-2.5 text-xs normal-case text-white">
+                      <label className="space-y-1 text-[9px] font-bold uppercase tracking-wider text-[var(--shop-muted)]">Logo treatment
+                        <select value={formData.logoTreatment} onChange={e => setFormData(p => ({ ...p, logoTreatment: e.target.value }))} className="mt-1 w-full rounded-lg border border-[var(--shop-border)] bg-[var(--shop-surface)] px-3 py-2.5 text-xs normal-case text-white">
                           <option value="natural">Natural</option><option value="invert">Invert</option>
                         </select>
                       </label>
                     </div>
                     {[['originLabel', 'Origin / parent'], ['styleLabel', 'Collector focus'], ['kicker', 'Eyebrow'], ['headline', 'Headline']].map(([field, label]) => (
-                      <label key={field} className="block space-y-1 text-[9px] font-bold uppercase tracking-wider text-[#888]">{label}
-                        <input value={formData[field]} onChange={e => setFormData(p => ({ ...p, [field]: e.target.value }))} className="w-full rounded-lg border border-white/5 bg-[#141414] px-3 py-2.5 text-xs normal-case text-white outline-none focus:border-[#C8AE7D]/40" />
+                      <label key={field} className="block space-y-1 text-[9px] font-bold uppercase tracking-wider text-[var(--shop-muted)]">{label}
+                        <input value={formData[field]} onChange={e => setFormData(p => ({ ...p, [field]: e.target.value }))} className="w-full rounded-lg border border-[var(--shop-border)] bg-[var(--shop-surface)] px-3 py-2.5 text-xs normal-case text-white outline-none focus:border-[#C8AE7D]/40" />
                       </label>
                     ))}
-                    <label className="block space-y-1 text-[9px] font-bold uppercase tracking-wider text-[#888]">Description
-                      <textarea rows={3} value={formData.description} onChange={e => setFormData(p => ({ ...p, description: e.target.value }))} className="w-full resize-none rounded-lg border border-white/5 bg-[#141414] px-3 py-2.5 text-xs normal-case leading-relaxed text-white outline-none focus:border-[#C8AE7D]/40" />
+                    <label className="block space-y-1 text-[9px] font-bold uppercase tracking-wider text-[var(--shop-muted)]">Description
+                      <textarea rows={3} value={formData.description} onChange={e => setFormData(p => ({ ...p, description: e.target.value }))} className="w-full resize-none rounded-lg border border-[var(--shop-border)] bg-[var(--shop-surface)] px-3 py-2.5 text-xs normal-case leading-relaxed text-white outline-none focus:border-[#C8AE7D]/40" />
                     </label>
                   </div>
                 )}
                 
-                <div className="flex items-center justify-between py-2 border-t border-b border-white/5">
-                  <span className="text-[10px] font-bold text-[#888888] uppercase tracking-widest">Visibility Status</span>
+                <div className="flex items-center justify-between py-2 border-t border-b border-[var(--shop-border)]">
+                  <span className="text-[10px] font-bold text-[var(--shop-muted)] uppercase tracking-widest">Visibility Status</span>
                   <button
                     type="button"
                     onClick={() => setFormData(p => ({ ...p, isVisible: !p.isVisible }))}
                     className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-[10px] font-bold uppercase tracking-wider cursor-pointer ${
                       formData.isVisible 
                         ? 'border-emerald-500/20 bg-emerald-500/5 text-emerald-400'
-                        : 'border-white/5 bg-white/5 text-zinc-500'
+                        : 'border-[var(--shop-border)] bg-[#f2f2f2] text-zinc-500'
                     }`}
                   >
                     {formData.isVisible ? <Eye size={12} /> : <EyeOff size={12} />}
@@ -545,20 +545,20 @@ export default function MasterData() {
 
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-1">
-                <label className="text-[10px] font-bold text-[#888888] uppercase tracking-widest block">Display Order</label>
+                <label className="text-[10px] font-bold text-[var(--shop-muted)] uppercase tracking-widest block">Display Order</label>
                 <input 
                   type="number" 
                   value={formData.displayOrder} 
                   onChange={e => setFormData(p => ({ ...p, displayOrder: parseInt(e.target.value) || 0 }))} 
-                  className="w-full bg-[#141414] border border-white/5 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-[#ff5500]/40 font-mono text-xs" 
+                  className="w-full bg-[var(--shop-surface)] border border-[var(--shop-border)] rounded-xl px-4 py-3 text-white focus:outline-none focus:border-[#ff5500]/40 font-mono text-xs"
                 />
               </div>
               <div className="space-y-1">
-                <label className="text-[10px] font-bold text-[#888888] uppercase tracking-widest block">Status</label>
+                <label className="text-[10px] font-bold text-[var(--shop-muted)] uppercase tracking-widest block">Status</label>
                 <select 
                   value={formData.status} 
                   onChange={e => setFormData(p => ({ ...p, status: e.target.value }))}
-                  className="w-full bg-[#141414] border border-white/5 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-[#ff5500]/40 text-xs"
+                  className="w-full bg-[var(--shop-surface)] border border-[var(--shop-border)] rounded-xl px-4 py-3 text-white focus:outline-none focus:border-[#ff5500]/40 text-xs"
                 >
                   <option value="Active">Active</option>
                   <option value="Archived">Archived</option>
@@ -577,7 +577,7 @@ export default function MasterData() {
         </div>}
 
         <div className="space-y-4">
-          <div className="flex items-center gap-2 bg-[#141414] border border-white/[0.08] rounded-xl px-3.5 py-2.5 w-full max-w-md">
+          <div className="flex items-center gap-2 bg-[var(--shop-surface)] border border-[var(--shop-border)] rounded-xl px-3.5 py-2.5 w-full max-w-md">
             <Search size={14} className="text-zinc-500" />
             <input
               type="text"
@@ -590,9 +590,9 @@ export default function MasterData() {
 
           <div className="grid gap-3 md:grid-cols-2 2xl:grid-cols-3">
             {paginatedItems.length === 0 ? (
-              <div className="col-span-full rounded-2xl border border-dashed border-white/[0.1] bg-[#0A0A09] px-6 py-12 text-center">
-                <p className="text-sm font-semibold text-[#D8D3CB]">{isLoading ? 'Loading settings...' : `No ${activeTab} found`}</p>
-                {!isLoading && <p className="mt-1 text-xs text-[#706C65]">Add the first entry or try another search.</p>}
+              <div className="col-span-full rounded-2xl border border-dashed border-[var(--shop-border)] bg-[var(--shop-surface)] px-6 py-12 text-center">
+                <p className="text-sm font-semibold text-[var(--shop-text)]">{isLoading ? 'Loading settings...' : `No ${activeTab} found`}</p>
+                {!isLoading && <p className="mt-1 text-xs text-[var(--shop-muted)]">Add the first entry or try another search.</p>}
               </div>
             ) : paginatedItems.map(item => {
               const itemLogo = masterDataRecordValue(item, 'logoUrl');
@@ -602,41 +602,41 @@ export default function MasterData() {
               <article
                 key={item.id}
                 onClick={() => handleEditClick(item)}
-                className="group relative rounded-2xl border border-white/[0.09] bg-[#0A0A09] shadow-[0_14px_40px_rgba(0,0,0,.16)] transition duration-300 hover:-translate-y-0.5 hover:border-[#C8AE7D]/25 hover:shadow-[0_20px_55px_rgba(0,0,0,.3)]"
+                className="group relative rounded-2xl border border-[var(--shop-border)] bg-[var(--shop-surface)] shadow-[0_14px_40px_rgba(0,0,0,.16)] transition duration-300 hover:-translate-y-0.5 hover:border-[#C8AE7D]/25 hover:shadow-[0_20px_55px_rgba(0,0,0,.3)]"
               >
                 <div className="flex min-h-28 items-start gap-4 p-4">
-                  <div className="grid h-16 w-16 shrink-0 place-items-center overflow-hidden rounded-xl border border-white/[0.08] bg-white/[0.035]">
+                  <div className="grid h-16 w-16 shrink-0 place-items-center overflow-hidden rounded-xl border border-[var(--shop-border)] bg-[#f2f2f2]">
                     {itemLogo ? <img src={itemLogo} alt="" className="h-full w-full object-contain p-2" /> : <span className="font-mono text-sm font-semibold uppercase text-[#A7A198]">{item.name?.slice(0, 2) || 'NA'}</span>}
                   </div>
                   <div className="min-w-0 flex-1">
-                    <p className="text-[9px] font-semibold uppercase tracking-[0.14em] text-[#B8A77E]">{activeTab.slice(0, -1)}</p>
-                    <h4 className="mt-1 truncate text-base font-semibold text-[#F4F1EC]">{item.name}</h4>
+                    <p className="text-[9px] font-semibold uppercase tracking-[0.14em] text-[#805d23]">{activeTab.slice(0, -1)}</p>
+                    <h4 className="mt-1 truncate text-base font-semibold text-[var(--shop-text)]">{item.name}</h4>
                     <p className="mt-1 truncate font-mono text-[10px] text-[#6F6B65]">{item.slug || 'No public identifier'}</p>
                     <div className="mt-3 flex flex-wrap gap-1.5">
-                      <span className={`rounded-full border px-2 py-1 text-[8px] font-bold uppercase tracking-[0.12em] ${item.status === 'Active' ? 'border-emerald-500/20 bg-emerald-500/[0.08] text-emerald-300' : 'border-white/[0.08] bg-white/[0.035] text-[#77736D]'}`}>{item.status}</span>
-                      {(activeTab === 'brands' || activeTab === 'manufacturers') && <span className={`rounded-full border px-2 py-1 text-[8px] font-bold uppercase tracking-[0.12em] ${itemVisible ? 'border-[#C8AE7D]/20 bg-[#C8AE7D]/[0.08] text-[#D8BC78]' : 'border-white/[0.08] bg-white/[0.035] text-[#77736D]'}`}>{itemVisible ? 'Visible' : 'Hidden'}</span>}
+                      <span className={`rounded-full border px-2 py-1 text-[8px] font-bold uppercase tracking-[0.12em] ${item.status === 'Active' ? 'border-emerald-500/20 bg-emerald-500/[0.08] text-emerald-800' : 'border-[var(--shop-border)] bg-[#f2f2f2] text-[var(--shop-muted)]'}`}>{item.status}</span>
+                      {(activeTab === 'brands' || activeTab === 'manufacturers') && <span className={`rounded-full border px-2 py-1 text-[8px] font-bold uppercase tracking-[0.12em] ${itemVisible ? 'border-[#C8AE7D]/20 bg-[#C8AE7D]/[0.08] text-[#805d23]' : 'border-[var(--shop-border)] bg-[#f2f2f2] text-[var(--shop-muted)]'}`}>{itemVisible ? 'Visible' : 'Hidden'}</span>}
                     </div>
                   </div>
                 </div>
-                <div className="flex items-center justify-between border-t border-white/[0.07] bg-white/[0.015] px-4 py-3">
+                <div className="flex items-center justify-between border-t border-[var(--shop-border)] bg-[#f2f2f2] px-4 py-3">
                   <div>
-                    <span className="block text-[8px] uppercase tracking-[0.14em] text-[#625F59]">Display order</span>
-                    <strong className="mt-0.5 block font-mono text-xs font-medium text-[#C8C3BB]">{itemDisplayOrder}</strong>
+                    <span className="block text-[8px] uppercase tracking-[0.14em] text-[var(--shop-muted)]">Display order</span>
+                    <strong className="mt-0.5 block font-mono text-xs font-medium text-[var(--shop-text)]">{itemDisplayOrder}</strong>
                   </div>
                   <div className="flex items-center gap-2">
                     <button
                       type="button"
                       onClick={(e) => handleEditClick(item, e)}
-                      className="flex min-h-10 cursor-pointer items-center gap-1.5 rounded-xl border border-[#C8AE7D]/30 bg-[#C8AE7D]/[0.12] px-3.5 text-[10px] font-bold uppercase tracking-[0.12em] text-[#F1D99F] transition hover:bg-[#C8AE7D]/[0.2]"
+                      className="flex min-h-10 cursor-pointer items-center gap-1.5 rounded-xl border border-[#C8AE7D]/30 bg-[#C8AE7D]/[0.12] px-3.5 text-[10px] font-bold uppercase tracking-[0.12em] text-[#805d23] transition hover:bg-[#C8AE7D]/[0.2]"
                     >
                       <Edit2 size={13} /> Edit
                     </button>
-                    {item.website && <a href={item.website} target="_blank" rel="noreferrer" onClick={event => event.stopPropagation()} aria-label={`${item.name} website`} className="grid h-10 w-10 place-items-center rounded-xl border border-white/[0.09] bg-white/[0.04] text-[#969189] hover:text-white"><Globe size={14} /></a>}
+                    {item.website && <a href={item.website} target="_blank" rel="noreferrer" onClick={event => event.stopPropagation()} aria-label={`${item.name} website`} className="grid h-10 w-10 place-items-center rounded-xl border border-[var(--shop-border)] bg-[#f2f2f2] text-[#969189] hover:text-white"><Globe size={14} /></a>}
                     <details className="relative" onClick={event => event.stopPropagation()}>
-                      <summary className="flex min-h-10 cursor-pointer list-none items-center gap-2 rounded-xl border border-white/[0.1] bg-white/[0.045] px-3 text-[10px] font-bold uppercase tracking-[0.12em] text-[#E7E2DA] [&::-webkit-details-marker]:hidden"><MoreHorizontal size={15} /></summary>
-                      <div className="absolute bottom-[calc(100%+0.5rem)] right-0 z-20 w-44 overflow-hidden rounded-xl border border-white/[0.11] bg-[#151412] p-1.5 shadow-[0_18px_45px_rgba(0,0,0,.65)]">
-                        <button onClick={(e) => handleEditClick(item, e)} className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2.5 text-left text-xs text-[#EEEAE2] hover:bg-white/[0.06]"><Edit2 size={14} className="text-[#C8AE7D]" /> Edit</button>
-                        {item.status !== 'Archived' && <button onClick={() => handleArchive(item.id)} className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2.5 text-left text-xs text-red-300 hover:bg-red-500/[0.08]"><Archive size={14} /> Archive</button>}
+                      <summary className="flex min-h-10 cursor-pointer list-none items-center gap-2 rounded-xl border border-[var(--shop-border)] bg-[#f2f2f2] px-3 text-[10px] font-bold uppercase tracking-[0.12em] text-[var(--shop-text)] [&::-webkit-details-marker]:hidden"><MoreHorizontal size={15} /></summary>
+                      <div className="absolute bottom-[calc(100%+0.5rem)] right-0 z-20 w-44 overflow-hidden rounded-xl border border-[var(--shop-border)] bg-[var(--shop-surface)] p-1.5 shadow-[0_18px_45px_rgba(0,0,0,.65)]">
+                        <button onClick={(e) => handleEditClick(item, e)} className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2.5 text-left text-xs text-[var(--shop-text)] hover:bg-[#f2f2f2]"><Edit2 size={14} className="text-[#805d23]" /> Edit</button>
+                        {item.status !== 'Archived' && <button onClick={() => handleArchive(item.id)} className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2.5 text-left text-xs text-red-800 hover:bg-red-500/[0.08]"><Archive size={14} /> Archive</button>}
                       </div>
                     </details>
                   </div>
@@ -648,7 +648,7 @@ export default function MasterData() {
           <div className="hidden">
             <table className="w-full text-left border-collapse text-xs">
               <thead>
-                <tr className="bg-[#141414] border-b border-white/5 text-[#888888] uppercase tracking-widest text-[9px]">
+                <tr className="bg-[var(--shop-surface)] border-b border-[var(--shop-border)] text-[var(--shop-muted)] uppercase tracking-widest text-[9px]">
                   <th className="p-4 font-bold">Details</th>
                   {(activeTab === 'brands' || activeTab === 'manufacturers') && (
                     <th className="p-4 font-bold">Channels</th>
@@ -658,26 +658,26 @@ export default function MasterData() {
                   <th className="p-4 font-bold text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-white/5">
+              <tbody className="divide-y divide-[var(--shop-border)]">
                 {paginatedItems.length === 0 ? (
                   <tr>
-                    <td colSpan={5} className="p-8 text-center text-[#888888] font-semibold">
+                    <td colSpan={5} className="p-8 text-center text-[var(--shop-muted)] font-semibold">
                       {isLoading ? 'Fetching records...' : `No ${activeTab} registered yet.`}
                     </td>
                   </tr>
                 ) : (
                   paginatedItems.map(item => (
-                    <tr key={item.id} className="hover:bg-white/[0.01] transition-colors">
+                    <tr key={item.id} className="hover:bg-[#f2f2f2] transition-colors">
                       <td className="p-4">
                         <div className="flex items-center gap-3">
                           {item.logo_url ? (
                             <img 
                               src={item.logo_url} 
                               alt={item.name} 
-                              className="w-8 h-8 rounded-lg object-contain bg-white/5 border border-white/10" 
+                              className="w-8 h-8 rounded-lg object-contain bg-[#f2f2f2] border border-[var(--shop-border)]"
                             />
                           ) : (
-                            <div className="w-8 h-8 rounded-lg bg-[#222] border border-white/5 flex items-center justify-center font-bold text-[10px] text-zinc-400 uppercase font-mono">
+                            <div className="w-8 h-8 rounded-lg bg-[var(--shop-surface)] border border-[var(--shop-border)] flex items-center justify-center font-bold text-[10px] text-zinc-400 uppercase font-mono">
                               {item.name ? item.name.slice(0, 2) : 'NA'}
                             </div>
                           )}
@@ -698,7 +698,7 @@ export default function MasterData() {
                                 href={item.website} 
                                 target="_blank" 
                                 rel="noreferrer" 
-                                className="p-1 rounded bg-[#222] hover:bg-white/5 border border-white/5 text-zinc-400 hover:text-white transition-colors"
+                                className="p-1 rounded bg-[var(--shop-surface)] hover:bg-[#f2f2f2] border border-[var(--shop-border)] text-zinc-400 hover:text-white transition-colors"
                               >
                                 <Globe size={12} />
                               </a>
@@ -706,7 +706,7 @@ export default function MasterData() {
                             <span className={`text-[9px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full ${
                               item.is_visible 
                                 ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20' 
-                                : 'bg-[#222] text-zinc-500 border border-white/5'
+                                : 'bg-[var(--shop-surface)] text-zinc-500 border border-[var(--shop-border)]'
                             }`}>
                               {item.is_visible ? 'Visible' : 'Hidden'}
                             </span>
@@ -714,7 +714,7 @@ export default function MasterData() {
                         </td>
                       )}
                       
-                      <td className="p-4 text-center font-mono font-bold text-[#888]">
+                      <td className="p-4 text-center font-mono font-bold text-[var(--shop-muted)]">
                         {item.display_order ?? 0}
                       </td>
 
@@ -732,7 +732,7 @@ export default function MasterData() {
                         <div className="flex items-center justify-end gap-1.5">
                           <button 
                             onClick={() => handleEditClick(item)}
-                            className="p-1.5 rounded-lg border border-white/5 bg-white/5 hover:bg-white/10 text-zinc-400 hover:text-white transition-colors cursor-pointer"
+                            className="p-1.5 rounded-lg border border-[var(--shop-border)] bg-[#f2f2f2] hover:bg-[#f2f2f2] text-zinc-400 hover:text-white transition-colors cursor-pointer"
                           >
                             <Edit2 size={12} />
                           </button>
@@ -755,22 +755,22 @@ export default function MasterData() {
 
           {/* Pagination Controls */}
           {totalPages > 1 && (
-            <div className="flex items-center justify-between border-t border-white/5 pt-4">
-              <span className="text-[10px] font-mono text-[#888] uppercase">
+            <div className="flex items-center justify-between border-t border-[var(--shop-border)] pt-4">
+              <span className="text-[10px] font-mono text-[var(--shop-muted)] uppercase">
                 Showing {startIndex + 1}-{Math.min(startIndex + itemsPerPage, filteredItems.length)} of {filteredItems.length}
               </span>
               <div className="flex gap-2">
                 <button
                   onClick={() => setCurrentPage(prev => Math.max(1, prev - 1))}
                   disabled={currentPage === 1}
-                  className="px-2.5 py-1 rounded border border-white/5 bg-white/5 text-[10px] font-bold text-white disabled:opacity-30 cursor-pointer"
+                  className="px-2.5 py-1 rounded border border-[var(--shop-border)] bg-[#f2f2f2] text-[10px] font-bold text-white disabled:opacity-30 cursor-pointer"
                 >
                   Prev
                 </button>
                 <button
                   onClick={() => setCurrentPage(prev => Math.min(totalPages, prev + 1))}
                   disabled={currentPage === totalPages}
-                  className="px-2.5 py-1 rounded border border-white/5 bg-white/5 text-[10px] font-bold text-white disabled:opacity-30 cursor-pointer"
+                  className="px-2.5 py-1 rounded border border-[var(--shop-border)] bg-[#f2f2f2] text-[10px] font-bold text-white disabled:opacity-30 cursor-pointer"
                 >
                   Next
                 </button>
@@ -783,22 +783,22 @@ export default function MasterData() {
 
       {importOpen && (
         <div className="fixed inset-0 z-[120] flex items-center justify-center bg-black/80 p-3 backdrop-blur-sm sm:p-6">
-          <div className="flex max-h-[90vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl border border-white/[0.1] bg-[#0D0D0C] shadow-[0_30px_100px_rgba(0,0,0,.75)]">
-            <div className="flex shrink-0 items-start justify-between border-b border-white/[0.08] p-5 md:px-6">
+          <div className="flex max-h-[90vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl border border-[var(--shop-border)] bg-[var(--shop-surface)] shadow-[0_30px_100px_rgba(0,0,0,.75)]">
+            <div className="flex shrink-0 items-start justify-between border-b border-[var(--shop-border)] p-5 md:px-6">
               <div>
-                <p className="flex items-center gap-2 text-[9px] font-bold uppercase tracking-[0.16em] text-[#C8AE7D]"><FileSpreadsheet size={13} /> Master data import</p>
-                <h3 className="mt-2 text-xl font-semibold text-[#F4F1EC]">Review backup changes</h3>
+                <p className="flex items-center gap-2 text-[9px] font-bold uppercase tracking-[0.16em] text-[#805d23]"><FileSpreadsheet size={13} /> Master data import</p>
+                <h3 className="mt-2 text-xl font-semibold text-[var(--shop-text)]">Review backup changes</h3>
                 <p className="mt-1 text-xs text-[#817C74]">Existing records match by ID first, then by name. Nothing changes until you confirm.</p>
               </div>
-              <button type="button" onClick={() => setImportOpen(false)} aria-label="Close import review" className="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-white/[0.09] bg-white/[0.04] text-[#918C84] hover:text-white"><X size={16} /></button>
+              <button type="button" onClick={() => setImportOpen(false)} aria-label="Close import review" className="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-[var(--shop-border)] bg-[#f2f2f2] text-[#918C84] hover:text-white"><X size={16} /></button>
             </div>
 
             <div className="min-h-0 flex-1 overflow-y-auto p-4 md:p-6" data-lenis-prevent="true">
               <div className="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
-                <div className="rounded-xl border border-white/[0.08] p-3"><span className="text-[9px] uppercase text-[#77736D]">Rows</span><strong className="mt-1 block text-lg text-white">{importRows.length}</strong></div>
-                <div className="rounded-xl border border-emerald-500/15 bg-emerald-500/[0.04] p-3"><span className="text-[9px] uppercase text-emerald-300/70">Create</span><strong className="mt-1 block text-lg text-emerald-300">{importRows.filter(row => isImportRowReady(row) && !row.existingItem).length}</strong></div>
-                <div className="rounded-xl border border-[#C8AE7D]/20 bg-[#C8AE7D]/[0.05] p-3"><span className="text-[9px] uppercase text-[#C8AE7D]">Update</span><strong className="mt-1 block text-lg text-[#E2CE9E]">{importRows.filter(row => isImportRowReady(row) && row.existingItem).length}</strong></div>
-                <div className="rounded-xl border border-amber-500/15 bg-amber-500/[0.04] p-3"><span className="text-[9px] uppercase text-amber-200/70">Skipped</span><strong className="mt-1 block text-lg text-amber-200">{importRows.filter(row => !isImportRowReady(row)).length}</strong></div>
+                <div className="rounded-xl border border-[var(--shop-border)] p-3"><span className="text-[9px] uppercase text-[var(--shop-muted)]">Rows</span><strong className="mt-1 block text-lg text-white">{importRows.length}</strong></div>
+                <div className="rounded-xl border border-emerald-500/15 bg-emerald-500/[0.04] p-3"><span className="text-[9px] uppercase text-emerald-300/70">Create</span><strong className="mt-1 block text-lg text-emerald-800">{importRows.filter(row => isImportRowReady(row) && !row.existingItem).length}</strong></div>
+                <div className="rounded-xl border border-[#C8AE7D]/20 bg-[#C8AE7D]/[0.05] p-3"><span className="text-[9px] uppercase text-[#805d23]">Update</span><strong className="mt-1 block text-lg text-[#E2CE9E]">{importRows.filter(row => isImportRowReady(row) && row.existingItem).length}</strong></div>
+                <div className="rounded-xl border border-amber-500/15 bg-amber-500/[0.04] p-3"><span className="text-[9px] uppercase text-amber-200/70">Skipped</span><strong className="mt-1 block text-lg text-amber-800">{importRows.filter(row => !isImportRowReady(row)).length}</strong></div>
               </div>
 
               <div className="space-y-2">
@@ -807,25 +807,25 @@ export default function MasterData() {
                   const config = transferConfig[row.type];
                   const ready = isImportRowReady(row);
                   return (
-                    <div key={`${row.type}-${row.rowNumber}-${index}`} className="overflow-hidden rounded-xl border border-white/[0.07] bg-black/20">
+                    <div key={`${row.type}-${row.rowNumber}-${index}`} className="overflow-hidden rounded-xl border border-[var(--shop-border)] bg-black/20">
                       <div className="grid gap-2 p-3 sm:grid-cols-[80px_minmax(0,1fr)_auto] sm:items-center">
-                        <span className="text-[9px] font-bold uppercase tracking-[0.13em] text-[#B8A77E]">{config.label}</span>
-                        <div className="min-w-0"><strong className="block truncate text-xs font-medium text-[#EEEAE2]">{row.data.name || 'Unnamed record'}</strong><span className="mt-0.5 block text-[9px] text-[#66625C]">Row {row.rowNumber}{row.data.id ? ` · ${row.data.id}` : ''}</span></div>
-                        <span className={`flex items-center gap-1.5 text-[10px] ${row.errors.length ? 'text-amber-200' : ready ? 'text-emerald-300' : 'text-[#77736D]'}`}>
+                        <span className="text-[9px] font-bold uppercase tracking-[0.13em] text-[#805d23]">{config.label}</span>
+                        <div className="min-w-0"><strong className="block truncate text-xs font-medium text-[var(--shop-text)]">{row.data.name || 'Unnamed record'}</strong><span className="mt-0.5 block text-[9px] text-[var(--shop-muted)]">Row {row.rowNumber}{row.data.id ? ` · ${row.data.id}` : ''}</span></div>
+                        <span className={`flex items-center gap-1.5 text-[10px] ${row.errors.length ? 'text-amber-800' : ready ? 'text-emerald-800' : 'text-[var(--shop-muted)]'}`}>
                           {row.errors.length ? <AlertTriangle size={13} /> : <CheckCircle2 size={13} />}
                           {row.errors.join('; ') || (ready ? `${row.existingItem ? 'Update' : 'Create'} · ${changes.length} ${changes.length === 1 ? 'change' : 'changes'}` : 'No changes')}
                         </span>
                       </div>
                       {!row.errors.length && changes.length > 0 && (
-                        <details className="border-t border-white/[0.06]" data-lenis-prevent="true">
-                          <summary className="cursor-pointer list-none px-3 py-2 text-[9px] font-bold uppercase tracking-[0.14em] text-[#B8A77E] hover:bg-white/[0.025] [&::-webkit-details-marker]:hidden">Preview {changes.length} {changes.length === 1 ? 'change' : 'changes'}</summary>
-                          <div className="grid gap-px bg-white/[0.05] sm:grid-cols-2">
+                        <details className="border-t border-[var(--shop-border)]" data-lenis-prevent="true">
+                          <summary className="cursor-pointer list-none px-3 py-2 text-[9px] font-bold uppercase tracking-[0.14em] text-[#805d23] hover:bg-[#f2f2f2] [&::-webkit-details-marker]:hidden">Preview {changes.length} {changes.length === 1 ? 'change' : 'changes'}</summary>
+                          <div className="grid gap-px bg-[#f2f2f2] sm:grid-cols-2">
                             {changes.map(change => (
-                              <div key={change.key} className="min-w-0 bg-[#0C0C0B] p-3">
-                                <span className="block text-[8px] font-bold uppercase tracking-[0.14em] text-[#66625C]">{change.label}</span>
-                                {change.isNew ? <strong className="mt-1 line-clamp-2 break-all text-[11px] font-medium text-emerald-200">{change.after}</strong> : (
+                              <div key={change.key} className="min-w-0 bg-[var(--shop-surface)] p-3">
+                                <span className="block text-[8px] font-bold uppercase tracking-[0.14em] text-[var(--shop-muted)]">{change.label}</span>
+                                {change.isNew ? <strong className="mt-1 line-clamp-2 break-all text-[11px] font-medium text-emerald-800">{change.after}</strong> : (
                                   <div className="mt-1 grid grid-cols-[1fr_auto_1fr] items-start gap-2 text-[11px]">
-                                    <span className="line-clamp-2 break-all text-[#77736D] line-through">{change.before || 'Empty'}</span><span className="text-[#5F5A53]">→</span><strong className="line-clamp-2 break-all font-medium text-[#F1ECE4]">{change.after || 'Empty'}</strong>
+                                    <span className="line-clamp-2 break-all text-[var(--shop-muted)] line-through">{change.before || 'Empty'}</span><span className="text-[var(--shop-muted)]">→</span><strong className="line-clamp-2 break-all font-medium text-[var(--shop-text)]">{change.after || 'Empty'}</strong>
                                   </div>
                                 )}
                               </div>
@@ -839,14 +839,14 @@ export default function MasterData() {
               </div>
 
               {importResult && (
-                <div className="mt-4 rounded-xl border border-[#C8AE7D]/20 bg-[#C8AE7D]/[0.06] p-4 text-sm text-[#E7E2DA]">
+                <div className="mt-4 rounded-xl border border-[#C8AE7D]/20 bg-[#C8AE7D]/[0.06] p-4 text-sm text-[var(--shop-text)]">
                   Created {importResult.created} and updated {importResult.updated} records.
-                  {importResult.failures.length > 0 && <ul className="mt-2 list-disc space-y-1 pl-5 text-xs text-amber-200">{importResult.failures.map(failure => <li key={failure}>{failure}</li>)}</ul>}
+                  {importResult.failures.length > 0 && <ul className="mt-2 list-disc space-y-1 pl-5 text-xs text-amber-800">{importResult.failures.map(failure => <li key={failure}>{failure}</li>)}</ul>}
                 </div>
               )}
             </div>
 
-            <div className="flex shrink-0 items-center justify-end gap-3 border-t border-white/[0.08] bg-[#11110F] p-4 md:px-6">
+            <div className="flex shrink-0 items-center justify-end gap-3 border-t border-[var(--shop-border)] bg-[var(--shop-surface)] p-4 md:px-6">
               <button type="button" onClick={() => setImportOpen(false)} className="rounded-full px-5 py-2.5 text-[10px] font-bold uppercase tracking-wider text-[#9A958D]">Close</button>
               <button type="button" disabled={transferBusy || importResult || !importRows.some(isImportRowReady)} onClick={commitImport} className="flex items-center gap-2 rounded-full bg-[#E8E2D8] px-5 py-2.5 text-[10px] font-black uppercase tracking-wider text-[#111] disabled:opacity-40">
                 {transferBusy ? <RefreshCw size={13} className="animate-spin" /> : <Upload size={13} />} Confirm import

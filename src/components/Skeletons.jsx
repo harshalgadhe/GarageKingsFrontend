@@ -2,17 +2,17 @@ import React from 'react'
 
 export function Shimmer({ className = '' }) {
   return (
-    <div className={`relative overflow-hidden bg-[#0D0D0D] border border-white/[0.04] ${className}`}>
-      <div className="absolute inset-0 -translate-x-full animate-[shimmer_2s_infinite] bg-gradient-to-r from-transparent via-white/[0.045] to-transparent" />
+    <div className={`relative overflow-hidden bg-[var(--skeleton-block,#0d0d0d)] border border-[var(--shop-border,#1d1d1d)] ${className}`}>
+      <div className="absolute inset-0 -translate-x-full animate-[shimmer_2s_infinite] bg-gradient-to-r from-transparent via-[var(--skeleton-sheen,#ffffff12)] to-transparent" />
     </div>
   )
 }
 
 export function ProductCardSkeleton() {
   return (
-    <div className="flex flex-col rounded-xl bg-[#0D0D0D] border border-white/[0.06] overflow-hidden min-h-[440px]">
+    <div className="flex flex-col rounded-xl bg-[var(--skeleton-block,#0d0d0d)] border border-[var(--shop-border,#1d1d1d)] overflow-hidden min-h-[440px]">
       {/* Header bar */}
-      <div className="px-4 py-3 flex items-center justify-between border-b border-white/[0.04] bg-[#050505]/40">
+      <div className="px-4 py-3 flex items-center justify-between border-b border-[var(--shop-border,#1d1d1d)] bg-[var(--skeleton-surface,#050505)]">
         <Shimmer className="h-2.5 w-24 rounded" />
         <Shimmer className="h-3.5 w-16 rounded" />
       </div>
@@ -31,7 +31,7 @@ export function ProductCardSkeleton() {
         </div>
         
         {/* Footer */}
-        <div className="pt-3 border-t border-white/[0.06] flex items-center justify-between">
+        <div className="pt-3 border-t border-[var(--shop-border,#1d1d1d)] flex items-center justify-between">
           <div>
             <Shimmer className="h-2 w-12 rounded mb-1" />
             <Shimmer className="h-5 w-20 rounded" />
@@ -45,7 +45,7 @@ export function ProductCardSkeleton() {
 
 export function MarketplaceGridSkeleton({ count = 12 }) {
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+    <div className="shop-grid" aria-hidden="true">
       {Array.from({ length: count }).map((_, idx) => (
         <ProductCardSkeleton key={idx} />
       ))}
@@ -68,16 +68,16 @@ export function ProductDetailSkeleton() {
           </div>
         </div>
         {/* Right: 40% acquisition panel */}
-        <div className="lg:col-span-5 bg-[#0D0D0D] border border-white/[0.06] rounded-xl p-6 space-y-6">
+        <div className="lg:col-span-5 bg-[var(--skeleton-block,#0d0d0d)] border border-[var(--shop-border,#1d1d1d)] rounded-xl p-6 space-y-6">
           <Shimmer className="h-3 w-24 rounded" />
           <Shimmer className="h-8 w-4/5 rounded" />
           <Shimmer className="h-3.5 w-32 rounded" />
-          <div className="p-4 bg-[#050505] rounded-lg space-y-2">
+          <div className="p-4 bg-[var(--skeleton-surface,#050505)] rounded-lg space-y-2">
             <Shimmer className="h-3 w-20 rounded" />
             <Shimmer className="h-6 w-36 rounded" />
           </div>
           <Shimmer className="h-12 w-full rounded-lg" />
-          <div className="space-y-2 pt-4 border-t border-white/[0.06]">
+          <div className="space-y-2 pt-4 border-t border-[var(--shop-border,#1d1d1d)]">
             {Array.from({ length: 3 }).map((_, i) => (
               <Shimmer key={i} className="h-10 w-full rounded-lg" />
             ))}
@@ -90,8 +90,8 @@ export function ProductDetailSkeleton() {
 
 export function OrderSkeleton() {
   return (
-    <div className="bg-[#0D0D0D] border border-white/[0.06] rounded-xl p-6 space-y-4 font-mono">
-      <div className="flex justify-between items-center pb-4 border-b border-white/[0.06]">
+    <div className="bg-[var(--skeleton-block,#0d0d0d)] border border-[var(--shop-border,#1d1d1d)] rounded-xl p-6 space-y-4 font-mono">
+      <div className="flex justify-between items-center pb-4 border-b border-[var(--shop-border,#1d1d1d)]">
         <div className="space-y-1.5">
           <Shimmer className="h-4 w-32 rounded" />
           <Shimmer className="h-3 w-20 rounded" />
@@ -108,7 +108,7 @@ export function OrderSkeleton() {
 
 export function ProfileSkeleton() {
   return (
-    <div className="bg-[#0D0D0D] border border-white/[0.06] rounded-xl p-6 space-y-6">
+    <div className="bg-[var(--skeleton-block,#0d0d0d)] border border-[var(--shop-border,#1d1d1d)] rounded-xl p-6 space-y-6">
       <div className="flex items-center gap-4">
         <Shimmer className="w-16 h-16 rounded-full" />
         <div className="space-y-2">
@@ -122,8 +122,8 @@ export function ProfileSkeleton() {
 
 export function AdminTableSkeleton({ rows = 10, cols = 5 }) {
   return (
-    <div className="w-full bg-[#0D0D0D] border border-white/[0.06] rounded-xl overflow-hidden font-mono">
-      <div className="flex border-b border-white/[0.06] p-4 bg-[#050505]">
+    <div className="w-full bg-[var(--skeleton-block,#0d0d0d)] border border-[var(--shop-border,#1d1d1d)] rounded-xl overflow-hidden font-mono">
+      <div className="flex border-b border-[var(--shop-border,#1d1d1d)] p-4 bg-[var(--skeleton-surface,#050505)]">
         {Array.from({ length: cols }).map((_, cIdx) => (
           <Shimmer key={cIdx} className="h-4 flex-1 rounded mx-2" />
         ))}
@@ -145,7 +145,7 @@ export function StatisticsSkeleton() {
   return (
     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
       {Array.from({ length: 4 }).map((_, idx) => (
-        <div key={idx} className="bg-[#0D0D0D] border border-white/[0.06] rounded-xl p-6 space-y-3">
+        <div key={idx} className="bg-[var(--skeleton-block,#0d0d0d)] border border-[var(--shop-border,#1d1d1d)] rounded-xl p-6 space-y-3">
           <Shimmer className="h-3 w-20 rounded" />
           <Shimmer className="h-8 w-28 rounded" />
           <Shimmer className="h-3 w-16 rounded" />

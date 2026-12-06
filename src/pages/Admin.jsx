@@ -21,6 +21,7 @@ import {
   getAllInventoryLedger, getCustomers, getAdminCustomers, updateUserRole, getSupplierReceipts
 } from '../lib/db';
 import Navigation from '../components/Navigation';
+import ConfirmAction from '../components/common/ConfirmAction';
 import { StatisticsSkeleton } from '../components/Skeletons';
 import ReceiptModal from '../components/ReceiptModal';
 import BookPurchaseForm from '../components/BookPurchaseForm';
@@ -28,12 +29,15 @@ import ReceiveShipmentForm from '../components/ReceiveShipmentForm';
 import RecordPaymentForm from '../components/RecordPaymentForm';
 import MasterData from './admin/MasterData';
 import ProductForm from '../components/admin/ProductForm';
+import AdminSale from '../components/admin/AdminSale';
+import AdminCollectorPicks from '../components/admin/AdminCollectorPicks';
 import InventoryDetails from './admin/InventoryDetails';
 import { formatReceiptDate, parseReceiptDate, toDateTimeLocal } from '../lib/receiptDates';
 import { exportReceiptsWorkbook } from '../lib/receiptExport';
 
 import AdminSidebar from '../components/admin/AdminSidebar';
 import AdminDashboardTab from '../components/admin/AdminDashboardTab';
+import StorefrontFunnel from '../components/admin/StorefrontFunnel';
 import AdminCatalogTab from '../components/admin/AdminCatalogTab';
 import AdminInventoryTab from '../components/admin/AdminInventoryTab';
 import AdminReceiptsTab from '../components/admin/AdminReceiptsTab';
@@ -42,6 +46,7 @@ import AdminProcurementTab from '../components/admin/AdminProcurementTab';
 import AdminCustomersTab from '../components/admin/AdminCustomersTab';
 import AdminNotificationsTab from '../components/admin/AdminNotificationsTab';
 import AdminSettingsTab from '../components/admin/AdminSettingsTab';
+import AdminCoupons from '../components/admin/AdminCoupons';
 import AdminDiagnosticsTab from '../components/admin/AdminDiagnosticsTab';
 
 export default function Admin() {
@@ -86,6 +91,7 @@ export default function Admin() {
   // Datasets
   const [cars, setCars] = useState([]);
   const [orders, setOrders] = useState([]);
+  const [ordersLoading, setOrdersLoading] = useState(false);
   const [expenses, setExpenses] = useState([]);
   const [splitsData, setSplitsData] = useState({ totalExpenses: 0, paidMap: {}, targetOwed: {}, balances: {}, settlements: [], owesWho: [] });
   const [kpis, setKpis] = useState(null);
@@ -313,6 +319,8 @@ export default function Admin() {
   const [editingProductId, setEditingProductId] = useState(null);
   const [editingProductData, setEditingProductData] = useState(null);
   const [loadingProductId, setLoadingProductId] = useState(null);
+  const [arrivalProduct, setArrivalProduct] = useState(null);
+  const [arrivalError, setArrivalError] = useState('');
   const [isArchivingProductId, setIsArchivingProductId] = useState(null);
   const [productForm, setProductForm] = useState({ name: '', brand: '', price: '', scale: '1:64', lane: '', totalStock: 10, availableStock: 10, lockedStock: 0, soldStock: 0, description: '', image: '', category: 'JDM', purchasePrice: '', maxQtyPerCustomer: '', hasLimit: false });
   const [uploadingImage, setUploadingImage] = useState(false);
@@ -401,6 +409,7 @@ export default function Admin() {
   const [ordersPage, setOrdersPage] = useState(1);
   const [ordersTotalPages, setOrdersTotalPages] = useState(1);
   const [ordersTotal, setOrdersTotal] = useState(0);
+  const [ordersShippingExpenses, setOrdersShippingExpenses] = useState(0);
   const [pendingOrdersCount, setPendingOrdersCount] = useState(0);
 
   const [expensesPage, setExpensesPage] = useState(1);
@@ -509,6 +518,9 @@ export default function Admin() {
       customerAddress: r.customerAddress || r.customer_address || '',
       formatType: formatType,
       totalAmount: totalAmount,
+      amountPaid: r.amountPaid,
+      couponCode: r.couponCode || '',
+      discountAmount: Number(r.discountAmount || 0),
       pendingBalance: pendingBalance,
       advancePaid: r.advancePaid !== undefined ? Number(r.advancePaid) : (r.advance_paid !== undefined ? Number(r.advance_paid) : 0),
       includeShipping: r.includeShipping !== undefined ? Boolean(r.includeShipping) : (shippingCharges > 0),
@@ -919,6 +931,16 @@ export default function Admin() {
   const groupedOrders = useMemo(() => {
     const groups = {};
     orders.forEach(item => {
+      if (Array.isArray(item.items)) {
+        groups[item.id] = { ...item, createdAt: item.createdAt || item.created_at, items: item.items.map(line => ({
+          ...line,
+          productName: line.productName || line.name || line.variant_name_snapshot,
+          productBrand: line.productBrand || line.brand || line.brand_snapshot,
+          priceAtPurchase: line.priceAtPurchase ?? line.unitPrice ?? line.price_at_purchase,
+          qty: line.qty ?? line.quantity,
+        })) };
+        return;
+      }
       if (!groups[item.id]) {
         groups[item.id] = {
           id: item.id,
@@ -993,9 +1015,7 @@ export default function Admin() {
   const [settlementForm, setSettlementForm] = useState({ from: 'Harshal', to: 'Anutosh', amount: '', notes: '', date: new Date().toISOString().split('T')[0] });
 
   const navigate = useNavigate();
-  const API_BASE_URL = import.meta.env.PROD 
-    ? '/api/v1' 
-    : (import.meta.env.VITE_API_URL || 'http://localhost:5001/api/v1');
+  const API_BASE_URL = '/api/v1';
 
   useEffect(() => {
     async function checkSetupAndLoad() {
@@ -1088,6 +1108,8 @@ export default function Admin() {
       } else if (catalogSubTab === 'lookups') {
         fetchSettings();
       }
+    } else if (tab === 'orders') {
+      fetchOrders(ordersPage, orderSearchQuery, orderFilter);
     } else if (tab === 'receipts') {
       fetchReceiptsList(receiptsPage, receiptsSearch);
     } else if (tab === 'customers') {
@@ -1320,6 +1342,7 @@ export default function Admin() {
 
   const fetchOrders = async (page, search, status) => {
     const statusParam = status === 'all' ? 'All' : status;
+    setOrdersLoading(true);
     try {
       const res = await fetch(`${API_BASE_URL}/admin/orders?page=${page}&limit=10&search=${encodeURIComponent(search)}&status=${encodeURIComponent(statusParam)}`, { credentials: 'include' });
       if (res.ok) {
@@ -1327,10 +1350,13 @@ export default function Admin() {
         setOrders(data.orders || []);
         setOrdersTotalPages(data.totalPages || 1);
         setOrdersTotal(data.total || 0);
+        setOrdersShippingExpenses(data.shippingExpenses || 0);
         setPendingOrdersCount(data.pendingCount || 0);
       }
     } catch (e) {
       console.error("Error loading orders:", e);
+    } finally {
+      setOrdersLoading(false);
     }
   };
 
@@ -1470,10 +1496,12 @@ export default function Admin() {
   };
 
   useEffect(() => {
-    if (!isAuthenticated || !isAdmin) return undefined;
-    const intervalId = window.setInterval(fetchTelemetrySummary, telemetryLoadError ? 300_000 : 60_000);
+    if (!isAuthenticated || !isAdmin || !['dashboard', 'diagnostics'].includes(adminTab)) return undefined;
+    const intervalId = window.setInterval(() => {
+      if (document.visibilityState === 'visible') fetchTelemetrySummary();
+    }, telemetryLoadError ? 300_000 : 60_000);
     return () => window.clearInterval(intervalId);
-  }, [isAuthenticated, isAdmin, telemetryLoadError]);
+  }, [isAuthenticated, isAdmin, adminTab, telemetryLoadError]);
 
   const isSearchFirstRender = useRef(true);
 
@@ -1498,7 +1526,8 @@ export default function Admin() {
           }
         } else if (adminTab === 'orders') {
           if (ordersSubTab === 'list') {
-            fetchOrders(1, orderSearchQuery, orderFilter);
+            if (ordersPage === 1) fetchOrders(1, orderSearchQuery, orderFilter);
+            else setOrdersPage(1);
           } else if (ordersSubTab === 'invoices') {
             fetchReceipts(1, receiptsSearch);
           }
@@ -1670,27 +1699,28 @@ export default function Admin() {
     }
   };
 
-  const handleConvertPoToStock = async (productId) => {
+  const handleConvertPoToStock = async (product) => {
+    if (loadingProductId !== null) return;
+    const productId = encodeURIComponent(product.id);
+    setLoadingProductId(product.id);
+    setArrivalError('');
     try {
-      const res = await fetch(`${API_BASE_URL}/admin/products/${productId}`, {
+      const res = await fetch(`${API_BASE_URL}/admin/products/${productId}/arrival`, {
         method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
         credentials: 'include',
-        body: JSON.stringify({ isPrebook: false })
       });
       if (!res.ok) {
-        await fetch(`${API_BASE_URL}/products/${productId}`, {
-          method: 'PATCH',
-          headers: { 'Content-Type': 'application/json' },
-          credentials: 'include',
-          body: JSON.stringify({ isPrebook: false })
-        });
+        const response = await res.json().catch(() => ({}));
+        throw new Error(response.message || 'Refresh the catalog and try again.');
       }
-      showToast("Converted product from Pre-Order (PO) to In-Stock!", "success");
-      await fetchInventory(inventoryPage, inventorySearchQuery);
+      const arrived = await res.json();
+      setCars(previous => previous.map(car => car.id === product.id ? { ...car, ...arrived } : car));
+      showToast('Model marked as arrived.', 'success');
+      setArrivalProduct(null);
     } catch (err) {
-      console.error('Convert to stock failed:', err);
-      showToast("Failed to convert PO to In-Stock: " + err.message, "error");
+      setArrivalError(err.message || 'Could not mark the model as arrived.');
+    } finally {
+      setLoadingProductId(null);
     }
   };
 
@@ -1916,10 +1946,10 @@ export default function Admin() {
 
   if (isLoading) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[#050505] font-sans text-[#F4F1EC]">
+      <div className="shop-page shop-floor flex min-h-screen items-center justify-center font-sans text-[var(--shop-text)]">
         <div className="flex flex-col items-center gap-4">
           <img src="/brand-mark.webp" alt="" className="h-12 w-12 object-contain opacity-80" />
-          <div className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#C8AE7D] animate-pulse">Opening operations</div>
+          <div className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#805d23] animate-pulse">Opening operations</div>
         </div>
       </div>
     );
@@ -1927,14 +1957,14 @@ export default function Admin() {
 
   if (!isAuthenticated || !isAdmin) {
     return (
-      <div className="min-h-screen bg-[#090909] text-white flex flex-col justify-center items-center px-4 font-sans select-none">
+      <div className="shop-page shop-floor min-h-screen flex flex-col justify-center items-center px-4 font-sans select-none">
         <div className="text-center">
-          <h1 className="text-6xl font-light tracking-widest text-white/20 mb-4">404</h1>
-          <h2 className="text-sm font-bold uppercase tracking-widest text-white/60 mb-6">Page Not Found</h2>
-          <p className="text-xs text-white/40 max-w-xs mx-auto leading-relaxed mb-8">
+          <h1 className="text-6xl font-light tracking-widest text-[var(--shop-muted)] mb-4">404</h1>
+          <h2 className="text-sm font-bold uppercase tracking-widest text-[var(--shop-muted)] mb-6">Page Not Found</h2>
+          <p className="text-xs text-[var(--shop-muted)] max-w-xs mx-auto leading-relaxed mb-8">
             The page you are looking for does not exist or has been moved.
           </p>
-          <Link to="/" className="inline-block border border-white/10 hover:border-white/20 hover:bg-white/5 text-white/80 hover:text-white font-bold text-[10px] px-6 py-3 rounded-xl uppercase tracking-widest transition-all">
+          <Link to="/" className="inline-block border border-[var(--shop-border)] hover:border-[var(--shop-border)] hover:bg-[#f2f2f2] text-[var(--shop-muted)] hover:text-white font-bold text-[10px] px-6 py-3 rounded-xl uppercase tracking-widest transition-all">
             Go to Homepage
           </Link>
         </div>
@@ -1943,7 +1973,7 @@ export default function Admin() {
   }
 
   return (
-    <div className="gk-admin-shell flex min-h-screen flex-col bg-[#050505] font-sans text-[#F4F1EC] selection:bg-[#C8AE7D] selection:text-black">
+    <div className="gk-admin-shell shop-page shop-floor flex min-h-screen flex-col font-sans text-[var(--shop-text)] selection:bg-[#C8AE7D] selection:text-black">
       <Navigation activeSection="garage" />
 
       {/* Main Container Layout */}
@@ -1953,7 +1983,6 @@ export default function Admin() {
         <AdminSidebar
           adminTab={adminTab}
           setAdminTab={setAdminTab}
-          triggerTabFetch={triggerTabFetch}
           isSidebarCollapsed={isSidebarCollapsed}
           setIsSidebarCollapsed={setIsSidebarCollapsed}
           handleLogout={handleLogout}
@@ -1961,20 +1990,20 @@ export default function Admin() {
         />
 
         {/* Right Side Content Panel */}
-        <main className="relative min-w-0 flex-1 rounded-[28px] border border-white/[0.08] bg-[linear-gradient(145deg,rgba(17,17,16,.92),rgba(8,8,8,.96))] p-5 shadow-[0_30px_90px_rgba(0,0,0,.38)] md:p-8">
+        <main className="relative min-w-0 flex-1 rounded-xl border border-[var(--shop-border)] bg-[var(--shop-surface)] p-4 md:p-6">
           
           {/* Header */}
-          <div className="mb-8 flex items-end justify-between border-b border-white/[0.07] pb-6">
+          <div className="mb-5 flex items-end justify-between border-b border-[var(--shop-border)] pb-4">
             <div>
-              <p className="text-[9px] font-bold uppercase tracking-[0.2em] text-[#C8AE7D]">
-                GarageKings operations
-              </p>
-              <h1 className="mt-2 text-3xl font-semibold capitalize tracking-[-0.035em] text-[#F4F1EC]">
-                {adminTab.replace('_', ' ')}
+
+              <h1 className="mt-2 text-3xl font-semibold capitalize tracking-[-0.035em] text-[var(--shop-text)]">
+                {adminTab === 'collector-picks' ? 'Collector Picks' : adminTab.replace('_', ' ')}
               </h1>
             </div>
           </div>          {/* 1. DASHBOARD TAB */}
           {adminTab === 'dashboard' && (
+            <>
+            <StorefrontFunnel />
             <AdminDashboardTab
               dashboardStats={dashboardAggregates?.receiptStats || dashboardStats}
               chartData={dashboardAggregates?.receiptCharts?.[chartTimeframe] || chartData}
@@ -1988,6 +2017,7 @@ export default function Admin() {
               telemetrySummary={telemetrySummary}
               onNewReceiptClick={() => { setAdminTab('receipts'); setEditingReceiptId(null); setIsAddingReceipt(true); }}
             />
+            </>
           )}
 
           {/* 2. CATALOG TAB */}
@@ -2002,7 +2032,7 @@ export default function Admin() {
               inventorySearchQuery={inventorySearchQuery}
               setInventorySearchQuery={setInventorySearchQuery}
               filteredCars={filteredCars}
-              handleConvertPoToStock={handleConvertPoToStock}
+              handleConvertPoToStock={product => { setArrivalError(''); setArrivalProduct(product); }}
               handleEditProduct={handleEditProduct}
               handleDeleteProduct={handleDeleteProduct}
               loadingProductId={loadingProductId}
@@ -2103,6 +2133,7 @@ export default function Admin() {
               ordersPage={ordersPage}
               ordersTotalPages={ordersTotalPages}
               ordersTotal={ordersTotal}
+              ordersShippingExpenses={ordersShippingExpenses}
               setOrdersPage={setOrdersPage}
               orderSearchQuery={orderSearchQuery}
               setOrderSearchQuery={setOrderSearchQuery}
@@ -2115,7 +2146,6 @@ export default function Admin() {
               setShippingForm={setShippingForm}
               setCollectRemainingOrder={setCollectRemainingOrder}
               setReceiptOrderId={setReceiptOrderId}
-              getStatusBadgeClass={getStatusBadgeClass}
               API_BASE_URL={API_BASE_URL}
               fetchOrders={fetchOrders}
               loadAllData={loadAllData}
@@ -2197,6 +2227,9 @@ export default function Admin() {
           )}
 
           {/* 10. SETTINGS TAB */}
+          {adminTab === 'coupons' && <AdminCoupons />}
+          {adminTab === 'sale' && <AdminSale />}
+          {adminTab === 'collector-picks' && <AdminCollectorPicks />}
           {adminTab === 'settings' && (
             <AdminSettingsTab
               handleUpdateGlobalSettings={handleUpdateGlobalSettings}
@@ -2240,16 +2273,21 @@ export default function Admin() {
       </div>
 
       {/* ── MODALS COMPLEMENTS ─────────────────────────────────────────── */}
+      {arrivalProduct && <ConfirmAction title="Mark model as arrived?" action="Mark as arrived" busy={loadingProductId === arrivalProduct.id}
+        error={arrivalError} onConfirm={() => handleConvertPoToStock(arrivalProduct)} onDismiss={() => setArrivalProduct(null)}>
+        <p className="break-words font-semibold text-[#191919]">{arrivalProduct.name}</p>
+        <p>Customers who paid a deposit can pay their remaining balance. The current stock count stays the same.</p>
+      </ConfirmAction>}
       
       {/* 1. View screenshot Receipt modal */}
       {activeScreenshotOrder && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/85 backdrop-blur-md">
-          <div className="w-full max-w-lg bg-[#0f0f0f] border border-white/5 rounded-2xl relative overflow-hidden shadow-2xl">
+          <div className="w-full max-w-lg bg-[var(--shop-surface)] border border-[var(--shop-border)] rounded-2xl relative overflow-hidden shadow-2xl">
             {/* Top accent bar */}
             <div className="h-[2px] bg-gradient-to-r from-[#ff5500]/20 via-[#ff5500] to-[#ff5500]/20" />
 
             {/* Header */}
-            <div className="p-5 border-b border-white/5 flex items-start justify-between gap-3">
+            <div className="p-5 border-b border-[var(--shop-border)] flex items-start justify-between gap-3">
               <div>
                 <span className="text-[9px] font-black text-[#ff5500] uppercase tracking-widest bg-[#ff5500]/10 border border-[#ff5500]/20 px-2 py-0.5 rounded">
                   UPI Payment Receipt
@@ -2257,12 +2295,12 @@ export default function Admin() {
                 <h3 className="text-sm font-bold text-white uppercase tracking-wider mt-2">{activeScreenshotOrder.orderRef}</h3>
                 <span className={`text-[8px] font-black uppercase tracking-widest mt-1 inline-block ${
                   activeScreenshotOrder.status === 'Verification Pending' ? 'text-amber-400' :
-                  activeScreenshotOrder.status === 'Confirmed' ? 'text-emerald-400' : 'text-white/50'
+                  activeScreenshotOrder.status === 'Confirmed' ? 'text-emerald-400' : 'text-[var(--shop-muted)]'
                 }`}>{activeScreenshotOrder.status}</span>
               </div>
               <button
                 onClick={() => setActiveScreenshotOrder(null)}
-                className="w-7 h-7 rounded-full bg-white/5 hover:bg-white/10 text-[#888888] hover:text-white flex items-center justify-center text-xs flex-shrink-0 cursor-pointer border border-white/5"
+                className="w-7 h-7 rounded-full bg-[#f2f2f2] hover:bg-[#f2f2f2] text-[var(--shop-muted)] hover:text-white flex items-center justify-center text-xs flex-shrink-0 cursor-pointer border border-[var(--shop-border)]"
               >
                 ✕
               </button>
@@ -2270,14 +2308,14 @@ export default function Admin() {
 
             {/* Screenshot image */}
             <div className="p-4">
-              <div className="aspect-[3/4] bg-[#090909] border border-white/5 rounded-xl overflow-hidden relative max-h-[55vh]">
+              <div className="aspect-[3/4] bg-[var(--shop-surface)] border border-[var(--shop-border)] rounded-xl overflow-hidden relative max-h-[55vh]">
                 <img
                   src={activeScreenshotOrder.url}
                   alt="Receipt screenshot"
                   className="w-full h-full object-contain p-2"
                   onError={(e) => {
                     e.target.style.display = 'none';
-                    e.target.parentNode.innerHTML = `<span class="text-[#888888] text-xs font-bold absolute inset-0 flex items-center justify-center">Image failed to stream or has expired.</span>`;
+                    e.target.parentNode.innerHTML = `<span class="text-[var(--shop-muted)] text-xs font-bold absolute inset-0 flex items-center justify-center">Image failed to stream or has expired.</span>`;
                   }}
                 />
               </div>
@@ -2333,7 +2371,7 @@ export default function Admin() {
               )}
               <button
                 onClick={() => setActiveScreenshotOrder(null)}
-                className="w-full bg-white/5 hover:bg-white/10 text-white font-bold text-xs py-2.5 rounded-xl border border-white/10 uppercase tracking-wider transition-colors cursor-pointer"
+                className="w-full bg-[#f2f2f2] hover:bg-[#f2f2f2] text-white font-bold text-xs py-2.5 rounded-xl border border-[var(--shop-border)] uppercase tracking-wider transition-colors cursor-pointer"
               >
                 Close
               </button>
@@ -2345,13 +2383,13 @@ export default function Admin() {
       {/* 2. Add/Edit Product Modal */}
       {isAddingProduct && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/80 backdrop-blur-md overflow-y-auto">
-          <div className="w-full max-w-5xl bg-[#0f0f0f] border border-white/5 rounded-2xl relative overflow-hidden shadow-2xl my-8">
+          <div className="w-full max-w-5xl bg-[var(--shop-surface)] border border-[var(--shop-border)] rounded-2xl relative overflow-hidden shadow-2xl my-8">
             <div className="h-[2px] bg-[#ff5500]" />
-            <div className="p-6 border-b border-white/5 flex items-center justify-between">
+            <div className="p-6 border-b border-[var(--shop-border)] flex items-center justify-between">
               <h3 className="text-sm font-black text-white uppercase tracking-wider">
                 {editingProductId ? 'Edit Casting Model' : 'Add New Casting'}
               </h3>
-              <button onClick={() => { setIsAddingProduct(false); setEditingProductId(null); }} className="text-[#888888] hover:text-white text-xs">✕</button>
+              <button onClick={() => { setIsAddingProduct(false); setEditingProductId(null); }} className="text-[var(--shop-muted)] hover:text-white text-xs">✕</button>
             </div>
             <div className="p-6 max-h-[80vh] overflow-y-auto" data-lenis-prevent>
               <ProductForm 
@@ -2369,16 +2407,16 @@ export default function Admin() {
       {/* 3. Ship Order Modal */}
       {shippingModalOrder && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/80 backdrop-blur-md">
-          <div className="w-full max-w-sm bg-[#0f0f0f] border border-white/5 rounded-2xl relative overflow-hidden shadow-2xl">
+          <div className="w-full max-w-sm bg-[var(--shop-surface)] border border-[var(--shop-border)] rounded-2xl relative overflow-hidden shadow-2xl">
             <div className="h-[2px] bg-[#ff5500]" />
-            <div className="p-6 border-b border-white/5 flex items-center justify-between">
+            <div className="p-6 border-b border-[var(--shop-border)] flex items-center justify-between">
               <h3 className="text-sm font-bold text-white uppercase tracking-wider">Dispatch Shipment details</h3>
-              <button onClick={() => setShippingModalOrder(null)} className="text-[#888888] hover:text-white text-xs">✕</button>
+              <button onClick={() => setShippingModalOrder(null)} className="text-[var(--shop-muted)] hover:text-white text-xs">✕</button>
             </div>
             <form onSubmit={handleShipOrderSubmit} className="p-6 space-y-4 text-xs">
               <div className="space-y-1">
-                <label className="text-[10px] font-bold text-[#888888] uppercase tracking-widest block">Courier Partner</label>
-                <select value={shippingForm.courierPartner} onChange={e => setShippingForm(p => ({ ...p, courierPartner: e.target.value }))} className="w-full bg-[#141414] border border-white/5 rounded-xl px-4 py-3 text-white focus:outline-none">
+                <label className="text-[10px] font-bold text-[var(--shop-muted)] uppercase tracking-widest block">Courier Partner</label>
+                <select value={shippingForm.courierPartner} onChange={e => setShippingForm(p => ({ ...p, courierPartner: e.target.value }))} className="w-full bg-[var(--shop-surface)] border border-[var(--shop-border)] rounded-xl px-4 py-3 text-white focus:outline-none">
                   <option value="Delhivery">Delhivery</option>
                   <option value="Bluedart">Bluedart</option>
                   <option value="DTDC">DTDC</option>
@@ -2387,18 +2425,18 @@ export default function Admin() {
               </div>
 
               <div className="space-y-1">
-                <label className="text-[10px] font-bold text-[#888888] uppercase tracking-widest block">Tracking Code</label>
-                <input type="text" value={shippingForm.trackingNumber} onChange={e => setShippingForm(p => ({ ...p, trackingNumber: e.target.value }))} placeholder="Enter tracking code" className="w-full bg-[#141414] border border-white/5 rounded-xl px-4 py-3 text-white focus:outline-none" required />
+                <label className="text-[10px] font-bold text-[var(--shop-muted)] uppercase tracking-widest block">Tracking Code</label>
+                <input type="text" value={shippingForm.trackingNumber} onChange={e => setShippingForm(p => ({ ...p, trackingNumber: e.target.value }))} placeholder="Enter tracking code" className="w-full bg-[var(--shop-surface)] border border-[var(--shop-border)] rounded-xl px-4 py-3 text-white focus:outline-none" required />
               </div>
 
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-1">
-                  <label className="text-[10px] font-bold text-[#888888] uppercase tracking-widest block">Shipping Cost</label>
-                  <input type="number" value={shippingForm.shippingCost} onChange={e => setShippingForm(p => ({ ...p, shippingCost: Number(e.target.value) }))} className="w-full bg-[#141414] border border-white/5 rounded-xl px-4 py-3 text-white focus:outline-none font-mono" required />
+                  <label className="text-[10px] font-bold text-[var(--shop-muted)] uppercase tracking-widest block">Shipping Cost</label>
+                  <input type="number" value={shippingForm.shippingCost} onChange={e => setShippingForm(p => ({ ...p, shippingCost: Number(e.target.value) }))} className="w-full bg-[var(--shop-surface)] border border-[var(--shop-border)] rounded-xl px-4 py-3 text-white focus:outline-none font-mono" required />
                 </div>
                 <div className="space-y-1">
-                  <label className="text-[10px] font-bold text-[#888888] uppercase tracking-widest block">Packaging Cost</label>
-                  <input type="number" value={shippingForm.packagingCost} onChange={e => setShippingForm(p => ({ ...p, packagingCost: Number(e.target.value) }))} className="w-full bg-[#141414] border border-white/5 rounded-xl px-4 py-3 text-white focus:outline-none font-mono" required />
+                  <label className="text-[10px] font-bold text-[var(--shop-muted)] uppercase tracking-widest block">Packaging Cost</label>
+                  <input type="number" value={shippingForm.packagingCost} onChange={e => setShippingForm(p => ({ ...p, packagingCost: Number(e.target.value) }))} className="w-full bg-[var(--shop-surface)] border border-[var(--shop-border)] rounded-xl px-4 py-3 text-white focus:outline-none font-mono" required />
                 </div>
               </div>
 
@@ -2413,26 +2451,26 @@ export default function Admin() {
       {/* 4. Log Expense Modal */}
       {isAddingExpense && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/80 backdrop-blur-md">
-          <div className="w-full max-w-sm bg-[#0f0f0f] border border-white/5 rounded-2xl relative overflow-hidden shadow-2xl">
+          <div className="w-full max-w-sm bg-[var(--shop-surface)] border border-[var(--shop-border)] rounded-2xl relative overflow-hidden shadow-2xl">
             <div className="h-[2px] bg-[#ff5500]" />
-            <div className="p-6 border-b border-white/5 flex items-center justify-between">
+            <div className="p-6 border-b border-[var(--shop-border)] flex items-center justify-between">
               <h3 className="text-sm font-bold text-white uppercase tracking-wider">Log Expense Details</h3>
-              <button onClick={() => setIsAddingExpense(false)} className="text-[#888888] hover:text-white text-xs">✕</button>
+              <button onClick={() => setIsAddingExpense(false)} className="text-[var(--shop-muted)] hover:text-white text-xs">✕</button>
             </div>
             <form onSubmit={handleExpenseSubmit} className="p-6 space-y-4 text-xs">
               <div className="space-y-1">
-                <label className="text-[10px] font-bold text-[#888888] uppercase tracking-widest block">Title / Description</label>
-                <input type="text" value={expenseForm.title} onChange={e => setExpenseForm(p => ({ ...p, title: e.target.value }))} placeholder="MiniGT batch purchase" className="w-full bg-[#141414] border border-white/5 rounded-xl px-4 py-3 text-white focus:outline-none" required />
+                <label className="text-[10px] font-bold text-[var(--shop-muted)] uppercase tracking-widest block">Title / Description</label>
+                <input type="text" value={expenseForm.title} onChange={e => setExpenseForm(p => ({ ...p, title: e.target.value }))} placeholder="MiniGT batch purchase" className="w-full bg-[var(--shop-surface)] border border-[var(--shop-border)] rounded-xl px-4 py-3 text-white focus:outline-none" required />
               </div>
 
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-1">
-                  <label className="text-[10px] font-bold text-[#888888] uppercase tracking-widest block">Amount</label>
-                  <input type="number" value={expenseForm.amount} onChange={e => setExpenseForm(p => ({ ...p, amount: e.target.value }))} placeholder="5400" className="w-full bg-[#141414] border border-white/5 rounded-xl px-4 py-3 text-white focus:outline-none font-mono" required />
+                  <label className="text-[10px] font-bold text-[var(--shop-muted)] uppercase tracking-widest block">Amount</label>
+                  <input type="number" value={expenseForm.amount} onChange={e => setExpenseForm(p => ({ ...p, amount: e.target.value }))} placeholder="5400" className="w-full bg-[var(--shop-surface)] border border-[var(--shop-border)] rounded-xl px-4 py-3 text-white focus:outline-none font-mono" required />
                 </div>
                 <div className="space-y-1">
-                  <label className="text-[10px] font-bold text-[#888888] uppercase tracking-widest block">Paid By</label>
-                  <select value={expenseForm.paidBy} onChange={e => setExpenseForm(p => ({ ...p, paidBy: e.target.value }))} className="w-full bg-[#141414] border border-white/5 rounded-xl px-4 py-3 text-white focus:outline-none">
+                  <label className="text-[10px] font-bold text-[var(--shop-muted)] uppercase tracking-widest block">Paid By</label>
+                  <select value={expenseForm.paidBy} onChange={e => setExpenseForm(p => ({ ...p, paidBy: e.target.value }))} className="w-full bg-[var(--shop-surface)] border border-[var(--shop-border)] rounded-xl px-4 py-3 text-white focus:outline-none">
                     <option value="Harshal">Harshal</option>
                     <option value="Anutosh">Anutosh</option>
                     <option value="Sanchit">Sanchit</option>
@@ -2444,8 +2482,8 @@ export default function Admin() {
 
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-1">
-                  <label className="text-[10px] font-bold text-[#888888] uppercase tracking-widest block">Category</label>
-                  <select value={expenseForm.category} onChange={e => setExpenseForm(p => ({ ...p, category: e.target.value }))} className="w-full bg-[#141414] border border-white/5 rounded-xl px-4 py-3 text-white focus:outline-none">
+                  <label className="text-[10px] font-bold text-[var(--shop-muted)] uppercase tracking-widest block">Category</label>
+                  <select value={expenseForm.category} onChange={e => setExpenseForm(p => ({ ...p, category: e.target.value }))} className="w-full bg-[var(--shop-surface)] border border-[var(--shop-border)] rounded-xl px-4 py-3 text-white focus:outline-none">
                     <option value="Stock Purchase">Stock Purchase</option>
                     <option value="Shipping charges">Shipping charges</option>
                     <option value="Packaging Materials">Packaging Materials</option>
@@ -2454,8 +2492,8 @@ export default function Admin() {
                   </select>
                 </div>
                 <div className="space-y-1">
-                  <label className="text-[10px] font-bold text-[#888888] uppercase tracking-widest block">Date</label>
-                  <input type="date" value={expenseForm.date} onChange={e => setExpenseForm(p => ({ ...p, date: e.target.value }))} className="w-full bg-[#141414] border border-white/5 rounded-xl px-4 py-3 text-white focus:outline-none font-mono cursor-pointer" required />
+                  <label className="text-[10px] font-bold text-[var(--shop-muted)] uppercase tracking-widest block">Date</label>
+                  <input type="date" value={expenseForm.date} onChange={e => setExpenseForm(p => ({ ...p, date: e.target.value }))} className="w-full bg-[var(--shop-surface)] border border-[var(--shop-border)] rounded-xl px-4 py-3 text-white focus:outline-none font-mono cursor-pointer" required />
                 </div>
               </div>
 
@@ -2470,17 +2508,17 @@ export default function Admin() {
       {/* 5. Add Settlement Modal */}
       {isAddingSettlement && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/80 backdrop-blur-md">
-          <div className="w-full max-w-sm bg-[#0f0f0f] border border-white/5 rounded-2xl relative overflow-hidden shadow-2xl">
+          <div className="w-full max-w-sm bg-[var(--shop-surface)] border border-[var(--shop-border)] rounded-2xl relative overflow-hidden shadow-2xl">
             <div className="h-[2px] bg-[#ff5500]" />
-            <div className="p-6 border-b border-white/5 flex items-center justify-between">
+            <div className="p-6 border-b border-[var(--shop-border)] flex items-center justify-between">
               <h3 className="text-sm font-bold text-white uppercase tracking-wider">Record Settlement Transfer</h3>
-              <button onClick={() => setIsAddingSettlement(false)} className="text-[#888888] hover:text-white text-xs">✕</button>
+              <button onClick={() => setIsAddingSettlement(false)} className="text-[var(--shop-muted)] hover:text-white text-xs">✕</button>
             </div>
             <form onSubmit={handleSettlementSubmit} className="p-6 space-y-4 text-xs">
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-1">
-                  <label className="text-[10px] font-bold text-[#888888] uppercase tracking-widest block">From Founder</label>
-                  <select value={settlementForm.from} onChange={e => setSettlementForm(p => ({ ...p, from: e.target.value }))} className="w-full bg-[#141414] border border-white/5 rounded-xl px-4 py-3 text-white focus:outline-none">
+                  <label className="text-[10px] font-bold text-[var(--shop-muted)] uppercase tracking-widest block">From Founder</label>
+                  <select value={settlementForm.from} onChange={e => setSettlementForm(p => ({ ...p, from: e.target.value }))} className="w-full bg-[var(--shop-surface)] border border-[var(--shop-border)] rounded-xl px-4 py-3 text-white focus:outline-none">
                     <option value="Harshal">Harshal</option>
                     <option value="Anutosh">Anutosh</option>
                     <option value="Sanchit">Sanchit</option>
@@ -2488,8 +2526,8 @@ export default function Admin() {
                   </select>
                 </div>
                 <div className="space-y-1">
-                  <label className="text-[10px] font-bold text-[#888888] uppercase tracking-widest block">To Founder</label>
-                  <select value={settlementForm.to} onChange={e => setSettlementForm(p => ({ ...p, to: e.target.value }))} className="w-full bg-[#141414] border border-white/5 rounded-xl px-4 py-3 text-white focus:outline-none">
+                  <label className="text-[10px] font-bold text-[var(--shop-muted)] uppercase tracking-widest block">To Founder</label>
+                  <select value={settlementForm.to} onChange={e => setSettlementForm(p => ({ ...p, to: e.target.value }))} className="w-full bg-[var(--shop-surface)] border border-[var(--shop-border)] rounded-xl px-4 py-3 text-white focus:outline-none">
                     <option value="Harshal">Harshal</option>
                     <option value="Anutosh">Anutosh</option>
                     <option value="Sanchit">Sanchit</option>
@@ -2500,18 +2538,18 @@ export default function Admin() {
 
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-1">
-                  <label className="text-[10px] font-bold text-[#888888] uppercase tracking-widest block">Amount</label>
-                  <input type="number" value={settlementForm.amount} onChange={e => setSettlementForm(p => ({ ...p, amount: e.target.value }))} placeholder="1500" className="w-full bg-[#141414] border border-white/5 rounded-xl px-4 py-3 text-white focus:outline-none font-mono" required />
+                  <label className="text-[10px] font-bold text-[var(--shop-muted)] uppercase tracking-widest block">Amount</label>
+                  <input type="number" value={settlementForm.amount} onChange={e => setSettlementForm(p => ({ ...p, amount: e.target.value }))} placeholder="1500" className="w-full bg-[var(--shop-surface)] border border-[var(--shop-border)] rounded-xl px-4 py-3 text-white focus:outline-none font-mono" required />
                 </div>
                 <div className="space-y-1">
-                  <label className="text-[10px] font-bold text-[#888888] uppercase tracking-widest block">Date</label>
-                  <input type="date" value={settlementForm.date} onChange={e => setSettlementForm(p => ({ ...p, date: e.target.value }))} className="w-full bg-[#141414] border border-white/5 rounded-xl px-4 py-3 text-white focus:outline-none font-mono cursor-pointer" required />
+                  <label className="text-[10px] font-bold text-[var(--shop-muted)] uppercase tracking-widest block">Date</label>
+                  <input type="date" value={settlementForm.date} onChange={e => setSettlementForm(p => ({ ...p, date: e.target.value }))} className="w-full bg-[var(--shop-surface)] border border-[var(--shop-border)] rounded-xl px-4 py-3 text-white focus:outline-none font-mono cursor-pointer" required />
                 </div>
               </div>
 
               <div className="space-y-1">
-                <label className="text-[10px] font-bold text-[#888888] uppercase tracking-widest block">Notes / Reference</label>
-                <input type="text" value={settlementForm.notes} onChange={e => setSettlementForm(p => ({ ...p, notes: e.target.value }))} placeholder="GPay transfer ref" className="w-full bg-[#141414] border border-white/5 rounded-xl px-4 py-3 text-white focus:outline-none" />
+                <label className="text-[10px] font-bold text-[var(--shop-muted)] uppercase tracking-widest block">Notes / Reference</label>
+                <input type="text" value={settlementForm.notes} onChange={e => setSettlementForm(p => ({ ...p, notes: e.target.value }))} placeholder="GPay transfer ref" className="w-full bg-[var(--shop-surface)] border border-[var(--shop-border)] rounded-xl px-4 py-3 text-white focus:outline-none" />
               </div>
 
               <button type="submit" className="w-full bg-[#ff5500] hover:bg-[#ff6611] text-black font-extrabold py-3.5 rounded-xl uppercase tracking-wider shadow-lg transition-colors cursor-pointer">
@@ -2525,22 +2563,22 @@ export default function Admin() {
       {/* 5b. Add Cash Account Modal */}
       {isAddingCashAccount && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/80 backdrop-blur-md">
-          <div className="w-full max-w-sm bg-[#0f0f0f] border border-white/5 rounded-2xl relative overflow-hidden shadow-2xl">
+          <div className="w-full max-w-sm bg-[var(--shop-surface)] border border-[var(--shop-border)] rounded-2xl relative overflow-hidden shadow-2xl">
             <div className="h-[2px] bg-[#ff5500]" />
-            <div className="p-6 border-b border-white/5 flex items-center justify-between">
+            <div className="p-6 border-b border-[var(--shop-border)] flex items-center justify-between">
               <h3 className="text-sm font-bold text-white uppercase tracking-wider">Register Cash Account</h3>
-              <button onClick={() => setIsAddingCashAccount(false)} className="text-[#888888] hover:text-white text-xs">✕</button>
+              <button onClick={() => setIsAddingCashAccount(false)} className="text-[var(--shop-muted)] hover:text-white text-xs">✕</button>
             </div>
             <form onSubmit={handleCreateCashAccount} className="p-6 space-y-4 text-xs">
               <div className="space-y-1">
-                <label className="text-[10px] font-bold text-[#888888] uppercase tracking-widest block">Account Name</label>
-                <input type="text" value={cashAccountForm.name} onChange={e => setCashAccountForm(p => ({ ...p, name: e.target.value }))} placeholder="HDFC Current Account" className="w-full bg-[#141414] border border-white/5 rounded-xl px-4 py-3 text-white focus:outline-none" required />
+                <label className="text-[10px] font-bold text-[var(--shop-muted)] uppercase tracking-widest block">Account Name</label>
+                <input type="text" value={cashAccountForm.name} onChange={e => setCashAccountForm(p => ({ ...p, name: e.target.value }))} placeholder="HDFC Current Account" className="w-full bg-[var(--shop-surface)] border border-[var(--shop-border)] rounded-xl px-4 py-3 text-white focus:outline-none" required />
               </div>
 
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-1">
-                  <label className="text-[10px] font-bold text-[#888888] uppercase tracking-widest block">Type</label>
-                  <select value={cashAccountForm.type} onChange={e => setCashAccountForm(p => ({ ...p, type: e.target.value }))} className="w-full bg-[#141414] border border-white/5 rounded-xl px-4 py-3 text-white focus:outline-none">
+                  <label className="text-[10px] font-bold text-[var(--shop-muted)] uppercase tracking-widest block">Type</label>
+                  <select value={cashAccountForm.type} onChange={e => setCashAccountForm(p => ({ ...p, type: e.target.value }))} className="w-full bg-[var(--shop-surface)] border border-[var(--shop-border)] rounded-xl px-4 py-3 text-white focus:outline-none">
                     <option value="Bank">Bank Account</option>
                     <option value="UPI">UPI Endpoint</option>
                     <option value="Cash Drawer">Cash Drawer</option>
@@ -2548,14 +2586,14 @@ export default function Admin() {
                   </select>
                 </div>
                 <div className="space-y-1">
-                  <label className="text-[10px] font-bold text-[#888888] uppercase tracking-widest block">Opening Balance</label>
-                  <input type="number" value={cashAccountForm.openingBalance} onChange={e => setCashAccountForm(p => ({ ...p, openingBalance: Number(e.target.value) }))} className="w-full bg-[#141414] border border-white/5 rounded-xl px-4 py-3 text-white focus:outline-none font-mono" required />
+                  <label className="text-[10px] font-bold text-[var(--shop-muted)] uppercase tracking-widest block">Opening Balance</label>
+                  <input type="number" value={cashAccountForm.openingBalance} onChange={e => setCashAccountForm(p => ({ ...p, openingBalance: Number(e.target.value) }))} className="w-full bg-[var(--shop-surface)] border border-[var(--shop-border)] rounded-xl px-4 py-3 text-white focus:outline-none font-mono" required />
                 </div>
               </div>
 
               <div className="space-y-1">
-                <label className="text-[10px] font-bold text-[#888888] uppercase tracking-widest block">Description / Notes</label>
-                <input type="text" value={cashAccountForm.description} onChange={e => setCashAccountForm(p => ({ ...p, description: e.target.value }))} placeholder="Primary banking account for deposits" className="w-full bg-[#141414] border border-white/5 rounded-xl px-4 py-3 text-white focus:outline-none" />
+                <label className="text-[10px] font-bold text-[var(--shop-muted)] uppercase tracking-widest block">Description / Notes</label>
+                <input type="text" value={cashAccountForm.description} onChange={e => setCashAccountForm(p => ({ ...p, description: e.target.value }))} placeholder="Primary banking account for deposits" className="w-full bg-[var(--shop-surface)] border border-[var(--shop-border)] rounded-xl px-4 py-3 text-white focus:outline-none" />
               </div>
 
               <button type="submit" className="w-full bg-[#ff5500] hover:bg-[#ff6611] text-black font-extrabold py-3.5 rounded-xl uppercase tracking-wider shadow-lg transition-colors cursor-pointer">
@@ -2569,17 +2607,17 @@ export default function Admin() {
       {/* 5c. Record Founder Capital transaction Modal */}
       {isAddingFounderTx && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/80 backdrop-blur-md">
-          <div className="w-full max-w-sm bg-[#0f0f0f] border border-white/5 rounded-2xl relative overflow-hidden shadow-2xl">
+          <div className="w-full max-w-sm bg-[var(--shop-surface)] border border-[var(--shop-border)] rounded-2xl relative overflow-hidden shadow-2xl">
             <div className="h-[2px] bg-[#ff5500]" />
-            <div className="p-6 border-b border-white/5 flex items-center justify-between">
+            <div className="p-6 border-b border-[var(--shop-border)] flex items-center justify-between">
               <h3 className="text-sm font-bold text-white uppercase tracking-wider">Record Founder capital event</h3>
-              <button onClick={() => setIsAddingFounderTx(false)} className="text-[#888888] hover:text-white text-xs">✕</button>
+              <button onClick={() => setIsAddingFounderTx(false)} className="text-[var(--shop-muted)] hover:text-white text-xs">✕</button>
             </div>
             <form onSubmit={handleFounderTxSubmit} className="p-6 space-y-4 text-xs">
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-1">
-                  <label className="text-[10px] font-bold text-[#888888] uppercase tracking-widest block">Founder</label>
-                  <select value={founderTxForm.founderName} onChange={e => setFounderTxForm(p => ({ ...p, founderName: e.target.value }))} className="w-full bg-[#141414] border border-white/5 rounded-xl px-4 py-3 text-white focus:outline-none">
+                  <label className="text-[10px] font-bold text-[var(--shop-muted)] uppercase tracking-widest block">Founder</label>
+                  <select value={founderTxForm.founderName} onChange={e => setFounderTxForm(p => ({ ...p, founderName: e.target.value }))} className="w-full bg-[var(--shop-surface)] border border-[var(--shop-border)] rounded-xl px-4 py-3 text-white focus:outline-none">
                     <option value="Harshal">Harshal</option>
                     <option value="Anutosh">Anutosh</option>
                     <option value="Sanchit">Sanchit</option>
@@ -2587,8 +2625,8 @@ export default function Admin() {
                   </select>
                 </div>
                 <div className="space-y-1">
-                  <label className="text-[10px] font-bold text-[#888888] uppercase tracking-widest block">Transaction Type</label>
-                  <select value={founderTxForm.type} onChange={e => setFounderTxForm(p => ({ ...p, type: e.target.value }))} className="w-full bg-[#141414] border border-white/5 rounded-xl px-4 py-3 text-white focus:outline-none">
+                  <label className="text-[10px] font-bold text-[var(--shop-muted)] uppercase tracking-widest block">Transaction Type</label>
+                  <select value={founderTxForm.type} onChange={e => setFounderTxForm(p => ({ ...p, type: e.target.value }))} className="w-full bg-[var(--shop-surface)] border border-[var(--shop-border)] rounded-xl px-4 py-3 text-white focus:outline-none">
                     <option value="contribution">Capital Contribution</option>
                     <option value="reimburse">Reimbursement Withdrawal</option>
                   </select>
@@ -2597,12 +2635,12 @@ export default function Admin() {
 
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-1">
-                  <label className="text-[10px] font-bold text-[#888888] uppercase tracking-widest block">Amount</label>
-                  <input type="number" value={founderTxForm.amount} onChange={e => setFounderTxForm(p => ({ ...p, amount: e.target.value }))} placeholder="5000" className="w-full bg-[#141414] border border-white/5 rounded-xl px-4 py-3 text-white focus:outline-none font-mono" required />
+                  <label className="text-[10px] font-bold text-[var(--shop-muted)] uppercase tracking-widest block">Amount</label>
+                  <input type="number" value={founderTxForm.amount} onChange={e => setFounderTxForm(p => ({ ...p, amount: e.target.value }))} placeholder="5000" className="w-full bg-[var(--shop-surface)] border border-[var(--shop-border)] rounded-xl px-4 py-3 text-white focus:outline-none font-mono" required />
                 </div>
                 <div className="space-y-1">
-                  <label className="text-[10px] font-bold text-[#888888] uppercase tracking-widest block">Cash Account</label>
-                  <select value={founderTxForm.cashAccountId} onChange={e => setFounderTxForm(p => ({ ...p, cashAccountId: e.target.value }))} className="w-full bg-[#141414] border border-white/5 rounded-xl px-4 py-3 text-white focus:outline-none">
+                  <label className="text-[10px] font-bold text-[var(--shop-muted)] uppercase tracking-widest block">Cash Account</label>
+                  <select value={founderTxForm.cashAccountId} onChange={e => setFounderTxForm(p => ({ ...p, cashAccountId: e.target.value }))} className="w-full bg-[var(--shop-surface)] border border-[var(--shop-border)] rounded-xl px-4 py-3 text-white focus:outline-none">
                     {cashAccounts.map(acc => (
                       <option key={acc.id} value={acc.id}>{acc.name}</option>
                     ))}
@@ -2612,18 +2650,18 @@ export default function Admin() {
 
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-1">
-                  <label className="text-[10px] font-bold text-[#888888] uppercase tracking-widest block">Date</label>
-                  <input type="date" value={founderTxForm.date} onChange={e => setFounderTxForm(p => ({ ...p, date: e.target.value }))} className="w-full bg-[#141414] border border-white/5 rounded-xl px-4 py-3 text-white focus:outline-none font-mono" required />
+                  <label className="text-[10px] font-bold text-[var(--shop-muted)] uppercase tracking-widest block">Date</label>
+                  <input type="date" value={founderTxForm.date} onChange={e => setFounderTxForm(p => ({ ...p, date: e.target.value }))} className="w-full bg-[var(--shop-surface)] border border-[var(--shop-border)] rounded-xl px-4 py-3 text-white focus:outline-none font-mono" required />
                 </div>
                 <div className="space-y-1">
-                  <label className="text-[10px] font-bold text-[#888888] uppercase tracking-widest block">Reason / Head</label>
-                  <input type="text" value={founderTxForm.reason} onChange={e => setFounderTxForm(p => ({ ...p, reason: e.target.value }))} placeholder="Cash pool injection" className="w-full bg-[#141414] border border-white/5 rounded-xl px-4 py-3 text-white focus:outline-none" required />
+                  <label className="text-[10px] font-bold text-[var(--shop-muted)] uppercase tracking-widest block">Reason / Head</label>
+                  <input type="text" value={founderTxForm.reason} onChange={e => setFounderTxForm(p => ({ ...p, reason: e.target.value }))} placeholder="Cash pool injection" className="w-full bg-[var(--shop-surface)] border border-[var(--shop-border)] rounded-xl px-4 py-3 text-white focus:outline-none" required />
                 </div>
               </div>
 
               <div className="space-y-1">
-                <label className="text-[10px] font-bold text-[#888888] uppercase tracking-widest block">Additional Notes</label>
-                <input type="text" value={founderTxForm.notes} onChange={e => setFounderTxForm(p => ({ ...p, notes: e.target.value }))} placeholder="UPI reference or details" className="w-full bg-[#141414] border border-white/5 rounded-xl px-4 py-3 text-white focus:outline-none" />
+                <label className="text-[10px] font-bold text-[var(--shop-muted)] uppercase tracking-widest block">Additional Notes</label>
+                <input type="text" value={founderTxForm.notes} onChange={e => setFounderTxForm(p => ({ ...p, notes: e.target.value }))} placeholder="UPI reference or details" className="w-full bg-[var(--shop-surface)] border border-[var(--shop-border)] rounded-xl px-4 py-3 text-white focus:outline-none" />
               </div>
 
               <button type="submit" className="w-full bg-[#ff5500] hover:bg-[#ff6611] text-black font-extrabold py-3.5 rounded-xl uppercase tracking-wider shadow-lg transition-colors cursor-pointer">
@@ -2650,30 +2688,30 @@ export default function Admin() {
     {/* ── EDIT ORDER MODAL ───────────────────────── */}
     {editingOrder && (
       <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/85 backdrop-blur-md">
-        <div className="w-full max-w-md bg-[#0f0f0f] border border-white/5 rounded-2xl relative overflow-hidden shadow-2xl">
+        <div className="w-full max-w-md bg-[var(--shop-surface)] border border-[var(--shop-border)] rounded-2xl relative overflow-hidden shadow-2xl">
           <div className="h-[2px] bg-[#ff5500]" />
-          <div className="p-6 border-b border-white/5 flex items-center justify-between">
+          <div className="p-6 border-b border-[var(--shop-border)] flex items-center justify-between">
             <h3 className="text-sm font-bold text-white uppercase tracking-wider">Edit Order details</h3>
-            <button onClick={() => setEditingOrder(null)} className="text-[#888888] hover:text-white text-xs">✕</button>
+            <button onClick={() => setEditingOrder(null)} className="text-[var(--shop-muted)] hover:text-white text-xs">✕</button>
           </div>
           <form onSubmit={handleEditOrderSubmit} className="p-6 max-h-[80vh] overflow-y-auto space-y-4 text-xs" data-lenis-prevent="true">
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-1">
-                <label className="text-[10px] font-bold text-[#888888] uppercase tracking-widest block">Total Price (₹)</label>
+                <label className="text-[10px] font-bold text-[var(--shop-muted)] uppercase tracking-widest block">Total Price (₹)</label>
                 <input
                   type="number"
                   value={orderForm.totalPrice}
                   onChange={e => setOrderForm(p => ({ ...p, totalPrice: Number(e.target.value) }))}
-                  className="w-full bg-[#141414] border border-white/5 rounded-xl px-4 py-3 text-white focus:outline-none font-mono"
+                  className="w-full bg-[var(--shop-surface)] border border-[var(--shop-border)] rounded-xl px-4 py-3 text-white focus:outline-none font-mono"
                   required
                 />
               </div>
               <div className="space-y-1">
-                <label className="text-[10px] font-bold text-[#888888] uppercase tracking-widest block">Status</label>
+                <label className="text-[10px] font-bold text-[var(--shop-muted)] uppercase tracking-widest block">Status</label>
                 <select
                   value={orderForm.status}
                   onChange={e => setOrderForm(p => ({ ...p, status: e.target.value }))}
-                  className="w-full bg-[#141414] border border-white/5 rounded-xl px-4 py-3 text-white focus:outline-none"
+                  className="w-full bg-[var(--shop-surface)] border border-[var(--shop-border)] rounded-xl px-4 py-3 text-white focus:outline-none"
                   required
                 >
                   <option value="Verification Pending">Verification Pending</option>
@@ -2687,44 +2725,44 @@ export default function Admin() {
 
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-1">
-                <label className="text-[10px] font-bold text-[#888888] uppercase tracking-widest block">Advance Paid (₹)</label>
+                <label className="text-[10px] font-bold text-[var(--shop-muted)] uppercase tracking-widest block">Advance Paid (₹)</label>
                 <input
                   type="number"
                   value={orderForm.advanceAmount}
                   onChange={e => setOrderForm(p => ({ ...p, advanceAmount: Number(e.target.value) }))}
-                  className="w-full bg-[#141414] border border-white/5 rounded-xl px-4 py-3 text-white focus:outline-none font-mono"
+                  className="w-full bg-[var(--shop-surface)] border border-[var(--shop-border)] rounded-xl px-4 py-3 text-white focus:outline-none font-mono"
                 />
               </div>
               <div className="space-y-1">
-                <label className="text-[10px] font-bold text-[#888888] uppercase tracking-widest block">Remaining Due (₹)</label>
+                <label className="text-[10px] font-bold text-[var(--shop-muted)] uppercase tracking-widest block">Remaining Due (₹)</label>
                 <input
                   type="number"
                   value={orderForm.remainingAmount}
                   onChange={e => setOrderForm(p => ({ ...p, remainingAmount: Number(e.target.value) }))}
-                  className="w-full bg-[#141414] border border-white/5 rounded-xl px-4 py-3 text-white focus:outline-none font-mono"
+                  className="w-full bg-[var(--shop-surface)] border border-[var(--shop-border)] rounded-xl px-4 py-3 text-white focus:outline-none font-mono"
                 />
               </div>
             </div>
 
             <div className="space-y-1">
-              <label className="text-[10px] font-bold text-[#888888] uppercase tracking-widest block">Shipping Destination Address</label>
+              <label className="text-[10px] font-bold text-[var(--shop-muted)] uppercase tracking-widest block">Shipping Destination Address</label>
               <textarea
                 value={orderForm.shippingAddress}
                 onChange={e => setOrderForm(p => ({ ...p, shippingAddress: e.target.value }))}
                 rows={2}
-                className="w-full bg-[#141414] border border-white/5 rounded-xl px-4 py-3 text-white focus:outline-none font-mono"
+                className="w-full bg-[var(--shop-surface)] border border-[var(--shop-border)] rounded-xl px-4 py-3 text-white focus:outline-none font-mono"
               />
             </div>
 
-            <div className="border-t border-white/5 pt-4">
-              <div className="text-[9px] font-black text-white/40 uppercase tracking-widest mb-3">Courier & Tracking Details</div>
+            <div className="border-t border-[var(--shop-border)] pt-4">
+              <div className="text-[9px] font-black text-[var(--shop-muted)] uppercase tracking-widest mb-3">Courier & Tracking Details</div>
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-1">
-                  <label className="text-[10px] font-bold text-[#888888] uppercase tracking-widest block">Courier Partner</label>
+                  <label className="text-[10px] font-bold text-[var(--shop-muted)] uppercase tracking-widest block">Courier Partner</label>
                   <select
                     value={orderForm.courierPartner}
                     onChange={e => setOrderForm(p => ({ ...p, courierPartner: e.target.value }))}
-                    className="w-full bg-[#141414] border border-white/5 rounded-xl px-4 py-3 text-white focus:outline-none"
+                    className="w-full bg-[var(--shop-surface)] border border-[var(--shop-border)] rounded-xl px-4 py-3 text-white focus:outline-none"
                   >
                     <option value="Delhivery">Delhivery</option>
                     <option value="Bluedart">Bluedart</option>
@@ -2733,12 +2771,12 @@ export default function Admin() {
                   </select>
                 </div>
                 <div className="space-y-1">
-                  <label className="text-[10px] font-bold text-[#888888] uppercase tracking-widest block">Tracking Code</label>
+                  <label className="text-[10px] font-bold text-[var(--shop-muted)] uppercase tracking-widest block">Tracking Code</label>
                   <input
                     type="text"
                     value={orderForm.trackingNumber}
                     onChange={e => setOrderForm(p => ({ ...p, trackingNumber: e.target.value }))}
-                    className="w-full bg-[#141414] border border-white/5 rounded-xl px-4 py-3 text-white focus:outline-none"
+                    className="w-full bg-[var(--shop-surface)] border border-[var(--shop-border)] rounded-xl px-4 py-3 text-white focus:outline-none"
                   />
                 </div>
               </div>
@@ -2746,21 +2784,21 @@ export default function Admin() {
 
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-1">
-                <label className="text-[10px] font-bold text-[#888888] uppercase tracking-widest block">Shipping Cost (₹)</label>
+                <label className="text-[10px] font-bold text-[var(--shop-muted)] uppercase tracking-widest block">Shipping Cost (₹)</label>
                 <input
                   type="number"
                   value={orderForm.shippingCost}
                   onChange={e => setOrderForm(p => ({ ...p, shippingCost: Number(e.target.value) }))}
-                  className="w-full bg-[#141414] border border-white/5 rounded-xl px-4 py-3 text-white focus:outline-none font-mono"
+                  className="w-full bg-[var(--shop-surface)] border border-[var(--shop-border)] rounded-xl px-4 py-3 text-white focus:outline-none font-mono"
                 />
               </div>
               <div className="space-y-1">
-                <label className="text-[10px] font-bold text-[#888888] uppercase tracking-widest block">Packaging Cost (₹)</label>
+                <label className="text-[10px] font-bold text-[var(--shop-muted)] uppercase tracking-widest block">Packaging Cost (₹)</label>
                 <input
                   type="number"
                   value={orderForm.packagingCost}
                   onChange={e => setOrderForm(p => ({ ...p, packagingCost: Number(e.target.value) }))}
-                  className="w-full bg-[#141414] border border-white/5 rounded-xl px-4 py-3 text-white focus:outline-none font-mono"
+                  className="w-full bg-[var(--shop-surface)] border border-[var(--shop-border)] rounded-xl px-4 py-3 text-white focus:outline-none font-mono"
                 />
               </div>
             </div>
@@ -2780,25 +2818,25 @@ export default function Admin() {
     {/* ── COLLECT REMAINING PAYMENT MODAL ─────────────────── */}
     {collectRemainingOrder && (
       <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/85 backdrop-blur-md">
-        <div className="w-full max-w-md bg-[#0f0f0f] border border-amber-500/20 rounded-2xl p-6 space-y-5 shadow-[0_0_80px_-15px_rgba(251,191,36,0.2)]">
+        <div className="w-full max-w-md bg-[var(--shop-surface)] border border-amber-500/20 rounded-2xl p-6 space-y-5 shadow-[0_0_80px_-15px_rgba(251,191,36,0.2)]">
           <div className="h-[2px] bg-gradient-to-r from-amber-500/20 via-amber-400 to-amber-500/20 -mx-6 -mt-6 rounded-t-2xl" />
           <div>
             <div className="text-[9px] font-black text-amber-400 uppercase tracking-widest">Pre-Order Payment</div>
             <h3 className="text-sm font-black text-white mt-1">Collect Remaining Balance</h3>
-            <p className="text-[10px] text-white/50 mt-1">
+            <p className="text-[10px] text-[var(--shop-muted)] mt-1">
               Upload the payment screenshot for the remaining ₹{Number(collectRemainingOrder.remainingAmount).toLocaleString('en-IN')}
             </p>
           </div>
 
           <div className="space-y-2">
-            <label className="text-[10px] font-bold text-[#888888] uppercase tracking-widest block">
+            <label className="text-[10px] font-bold text-[var(--shop-muted)] uppercase tracking-widest block">
               Payment Screenshot
             </label>
             <input
               type="file"
               accept="image/*"
               onChange={(e) => setCollectRemainingFile(e.target.files[0])}
-              className="w-full text-xs text-white/70 file:mr-3 file:bg-amber-500/10 file:border file:border-amber-500/30 file:text-amber-400 file:font-bold file:text-[10px] file:px-3 file:py-1.5 file:rounded-lg file:uppercase file:tracking-wider file:cursor-pointer cursor-pointer"
+              className="w-full text-xs text-[var(--shop-muted)] file:mr-3 file:bg-amber-500/10 file:border file:border-amber-500/30 file:text-amber-400 file:font-bold file:text-[10px] file:px-3 file:py-1.5 file:rounded-lg file:uppercase file:tracking-wider file:cursor-pointer cursor-pointer"
             />
           </div>
 
@@ -2839,7 +2877,7 @@ export default function Admin() {
             </button>
             <button
               onClick={() => { setCollectRemainingOrder(null); setCollectRemainingFile(null); }}
-              className="w-10 h-10 rounded-xl bg-white/5 hover:bg-white/10 text-white/50 hover:text-white flex items-center justify-center border border-white/5 transition-colors cursor-pointer"
+              className="w-10 h-10 rounded-xl bg-[#f2f2f2] hover:bg-[#f2f2f2] text-[var(--shop-muted)] hover:text-white flex items-center justify-center border border-[var(--shop-border)] transition-colors cursor-pointer"
             >
               ✕
             </button>
@@ -2854,11 +2892,11 @@ export default function Admin() {
       {/* Create New Supplier Inline Modal */}
       {isCreatingNewSupplier && (
         <div className="fixed inset-0 z-[110] flex items-center justify-center p-4 bg-black/90 backdrop-blur-md">
-          <div className="w-full max-w-sm bg-[#0f0f0f] border border-white/5 rounded-2xl relative overflow-hidden shadow-2xl">
+          <div className="w-full max-w-sm bg-[var(--shop-surface)] border border-[var(--shop-border)] rounded-2xl relative overflow-hidden shadow-2xl">
             <div className="h-[2px] bg-[#ff5500]" />
-            <div className="p-6 border-b border-white/5 flex items-center justify-between">
+            <div className="p-6 border-b border-[var(--shop-border)] flex items-center justify-between">
               <h3 className="text-sm font-bold text-white uppercase tracking-wider">Create New Supplier Profile</h3>
-              <button onClick={() => setIsCreatingNewSupplier(false)} className="text-[#888888] hover:text-white text-xs">✕</button>
+              <button onClick={() => setIsCreatingNewSupplier(false)} className="text-[var(--shop-muted)] hover:text-white text-xs">✕</button>
             </div>
             
             <form onSubmit={async (e) => {
@@ -2876,46 +2914,46 @@ export default function Admin() {
             }} className="p-6 space-y-4 text-xs">
               
               <div className="space-y-1">
-                <label className="text-[10px] font-bold text-[#888888] uppercase block">Supplier Name / Business</label>
+                <label className="text-[10px] font-bold text-[var(--shop-muted)] uppercase block">Supplier Name / Business</label>
                 <input
                   type="text"
                   value={newSupplierForm.name}
                   onChange={(e) => setNewSupplierForm(p => ({ ...p, name: e.target.value }))}
                   placeholder="e.g. Diecast Distributors India"
-                  className="w-full bg-[#141414] border border-white/5 rounded-xl px-4 py-3 text-white focus:outline-none"
+                  className="w-full bg-[var(--shop-surface)] border border-[var(--shop-border)] rounded-xl px-4 py-3 text-white focus:outline-none"
                   required
                 />
               </div>
 
               <div className="space-y-1">
-                <label className="text-[10px] font-bold text-[#888888] uppercase block">Email Address</label>
+                <label className="text-[10px] font-bold text-[var(--shop-muted)] uppercase block">Email Address</label>
                 <input
                   type="email"
                   value={newSupplierForm.contactEmail}
                   onChange={(e) => setNewSupplierForm(p => ({ ...p, contactEmail: e.target.value }))}
                   placeholder="billing@ddi.com"
-                  className="w-full bg-[#141414] border border-white/5 rounded-xl px-4 py-3 text-white focus:outline-none"
+                  className="w-full bg-[var(--shop-surface)] border border-[var(--shop-border)] rounded-xl px-4 py-3 text-white focus:outline-none"
                 />
               </div>
 
               <div className="space-y-1">
-                <label className="text-[10px] font-bold text-[#888888] uppercase block">Contact Phone</label>
+                <label className="text-[10px] font-bold text-[var(--shop-muted)] uppercase block">Contact Phone</label>
                 <input
                   type="text"
                   value={newSupplierForm.contactPhone}
                   onChange={(e) => setNewSupplierForm(p => ({ ...p, contactPhone: e.target.value }))}
                   placeholder="+91 99988 88877"
-                  className="w-full bg-[#141414] border border-white/5 rounded-xl px-4 py-3 text-white focus:outline-none font-mono"
+                  className="w-full bg-[var(--shop-surface)] border border-[var(--shop-border)] rounded-xl px-4 py-3 text-white focus:outline-none font-mono"
                 />
               </div>
 
               <div className="space-y-1">
-                <label className="text-[10px] font-bold text-[#888888] uppercase block">Warehouse / Office Address</label>
+                <label className="text-[10px] font-bold text-[var(--shop-muted)] uppercase block">Warehouse / Office Address</label>
                 <textarea
                   value={newSupplierForm.address}
                   onChange={(e) => setNewSupplierForm(p => ({ ...p, address: e.target.value }))}
                   placeholder="Registered corporate address details..."
-                  className="w-full bg-[#141414] border border-white/5 rounded-xl px-4 py-3 text-white focus:outline-none h-16 resize-none"
+                  className="w-full bg-[var(--shop-surface)] border border-[var(--shop-border)] rounded-xl px-4 py-3 text-white focus:outline-none h-16 resize-none"
                 />
               </div>
 
@@ -2930,67 +2968,67 @@ export default function Admin() {
       {/* Create New Product Inline Modal */}
       {isCreatingNewProductInline && (
         <div className="fixed inset-0 z-[120] flex items-center justify-center p-4 bg-black/90 backdrop-blur-md">
-          <div className="w-full max-w-sm bg-[#0f0f0f] border border-white/5 rounded-2xl relative overflow-hidden shadow-2xl">
+          <div className="w-full max-w-sm bg-[var(--shop-surface)] border border-[var(--shop-border)] rounded-2xl relative overflow-hidden shadow-2xl">
             <div className="h-[2px] bg-[#ff5500]" />
-            <div className="p-6 border-b border-white/5 flex items-center justify-between">
+            <div className="p-6 border-b border-[var(--shop-border)] flex items-center justify-between">
               <h3 className="text-sm font-bold text-white uppercase tracking-wider">Quick Create Product Casting</h3>
-              <button onClick={() => { setIsCreatingNewProductInline(false); setActiveItemIndexForProductCreation(null); }} className="text-[#888888] hover:text-white text-xs">✕</button>
+              <button onClick={() => { setIsCreatingNewProductInline(false); setActiveItemIndexForProductCreation(null); }} className="text-[var(--shop-muted)] hover:text-white text-xs">✕</button>
             </div>
             
             <form onSubmit={handleCreateProductInlineSubmit} className="p-6 space-y-4 text-xs">
               <div className="space-y-1">
-                <label className="text-[10px] font-bold text-[#888888] uppercase block">SKU / Barcode ID (Unique)</label>
+                <label className="text-[10px] font-bold text-[var(--shop-muted)] uppercase block">SKU / Barcode ID (Unique)</label>
                 <input
                   type="text"
                   value={newProductFormInline.sku}
                   onChange={(e) => setNewProductFormInline(p => ({ ...p, sku: e.target.value }))}
                   placeholder="e.g. HW-911-RED"
-                  className="w-full bg-[#141414] border border-white/5 rounded-xl px-4 py-3 text-white focus:outline-none font-mono"
+                  className="w-full bg-[var(--shop-surface)] border border-[var(--shop-border)] rounded-xl px-4 py-3 text-white focus:outline-none font-mono"
                   required
                 />
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1">
-                  <label className="text-[10px] font-bold text-[#888888] uppercase block">Brand / Make</label>
+                  <label className="text-[10px] font-bold text-[var(--shop-muted)] uppercase block">Brand / Make</label>
                   <input
                     type="text"
                     value={newProductFormInline.brand}
                     onChange={(e) => setNewProductFormInline(p => ({ ...p, brand: e.target.value }))}
                     placeholder="e.g. Hot Wheels"
-                    className="w-full bg-[#141414] border border-white/5 rounded-xl px-4 py-3 text-white focus:outline-none"
+                    className="w-full bg-[var(--shop-surface)] border border-[var(--shop-border)] rounded-xl px-4 py-3 text-white focus:outline-none"
                     required
                   />
                 </div>
 
                 <div className="space-y-1">
-                  <label className="text-[10px] font-bold text-[#888888] uppercase block">Scale</label>
+                  <label className="text-[10px] font-bold text-[var(--shop-muted)] uppercase block">Scale</label>
                   <input
                     type="text"
                     value={newProductFormInline.scale}
                     onChange={(e) => setNewProductFormInline(p => ({ ...p, scale: e.target.value }))}
                     placeholder="e.g. 1:64"
-                    className="w-full bg-[#141414] border border-white/5 rounded-xl px-4 py-3 text-white focus:outline-none"
+                    className="w-full bg-[var(--shop-surface)] border border-[var(--shop-border)] rounded-xl px-4 py-3 text-white focus:outline-none"
                     required
                   />
                 </div>
               </div>
 
               <div className="space-y-1">
-                <label className="text-[10px] font-bold text-[#888888] uppercase block">Product / Model Name</label>
+                <label className="text-[10px] font-bold text-[var(--shop-muted)] uppercase block">Product / Model Name</label>
                 <input
                   type="text"
                   value={newProductFormInline.name}
                   onChange={(e) => setNewProductFormInline(p => ({ ...p, name: e.target.value }))}
                   placeholder="e.g. Porsche 911 GT3 RS"
-                  className="w-full bg-[#141414] border border-white/5 rounded-xl px-4 py-3 text-white focus:outline-none"
+                  className="w-full bg-[var(--shop-surface)] border border-[var(--shop-border)] rounded-xl px-4 py-3 text-white focus:outline-none"
                   required
                 />
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1">
-                  <label className="text-[10px] font-bold text-[#888888] uppercase block">Unit Purchase Cost (₹)</label>
+                  <label className="text-[10px] font-bold text-[var(--shop-muted)] uppercase block">Unit Purchase Cost (₹)</label>
                   <input
                     type="number"
                     value={newProductFormInline.purchasePrice}
@@ -3003,26 +3041,26 @@ export default function Admin() {
                       }));
                     }}
                     placeholder="0.00"
-                    className="w-full bg-[#141414] border border-white/5 rounded-xl px-4 py-3 text-white focus:outline-none font-mono"
+                    className="w-full bg-[var(--shop-surface)] border border-[var(--shop-border)] rounded-xl px-4 py-3 text-white focus:outline-none font-mono"
                     required
                   />
                 </div>
 
                 <div className="space-y-1">
-                  <label className="text-[10px] font-bold text-[#888888] uppercase block">Unit Selling Price (₹)</label>
+                  <label className="text-[10px] font-bold text-[var(--shop-muted)] uppercase block">Unit Selling Price (₹)</label>
                   <input
                     type="number"
                     value={newProductFormInline.price}
                     onChange={(e) => setNewProductFormInline(p => ({ ...p, price: parseFloat(e.target.value) || 0 }))}
                     placeholder="0.00"
-                    className="w-full bg-[#141414] border border-white/5 rounded-xl px-4 py-3 text-white focus:outline-none font-mono"
+                    className="w-full bg-[var(--shop-surface)] border border-[var(--shop-border)] rounded-xl px-4 py-3 text-white focus:outline-none font-mono"
                     required
                   />
                 </div>
               </div>
 
-              <div className="space-y-1 bg-[#141414]/40 border border-white/5 p-4 rounded-xl">
-                <label className="text-[10px] font-bold text-[#888888] uppercase block mb-2">Applicable Casings</label>
+              <div className="space-y-1 bg-[var(--shop-surface)] border border-[var(--shop-border)] p-4 rounded-xl">
+                <label className="text-[10px] font-bold text-[var(--shop-muted)] uppercase block mb-2">Applicable Casings</label>
                 <div className="flex gap-4 items-center">
                   <label className="flex items-center gap-1.5 text-white cursor-pointer select-none">
                     <input
@@ -3084,13 +3122,13 @@ export default function Admin() {
               </div>
 
               <div className="space-y-1">
-                <label className="text-[10px] font-bold text-[#888888] uppercase block">Series / Tag (Optional)</label>
+                <label className="text-[10px] font-bold text-[var(--shop-muted)] uppercase block">Series / Tag (Optional)</label>
                 <input
                   type="text"
                   value={newProductFormInline.series}
                   onChange={(e) => setNewProductFormInline(p => ({ ...p, series: e.target.value }))}
                   placeholder="e.g. Boulevard 2026"
-                  className="w-full bg-[#141414] border border-white/5 rounded-xl px-4 py-3 text-white focus:outline-none"
+                  className="w-full bg-[var(--shop-surface)] border border-[var(--shop-border)] rounded-xl px-4 py-3 text-white focus:outline-none"
                 />
               </div>
 
@@ -3103,7 +3141,7 @@ export default function Admin() {
       )}
       {/* Sleek Floating Toast Notification */}
       {toast && (
-        <div className="fixed bottom-6 right-6 z-[200] flex items-center gap-3 bg-[#111111] border border-white/5 rounded-2xl px-5 py-4 shadow-2xl animate-fade-in max-w-sm">
+        <div className="fixed bottom-6 right-6 z-[200] flex items-center gap-3 bg-[var(--shop-surface)] border border-[var(--shop-border)] rounded-2xl px-5 py-4 shadow-2xl animate-fade-in max-w-sm">
           <div className={`w-8 h-8 rounded-full flex items-center justify-center font-black ${
             toast.type === 'error' 
               ? 'bg-red-500/10 text-red-500' 
@@ -3114,7 +3152,7 @@ export default function Admin() {
             {toast.type === 'error' ? '✕' : toast.type === 'warning' ? '⚠' : '✓'}
           </div>
           <div className="text-left">
-            <div className="text-[10px] font-black text-white/40 uppercase tracking-widest">
+            <div className="text-[10px] font-black text-[var(--shop-muted)] uppercase tracking-widest">
               {toast.type === 'error' ? 'Error' : toast.type === 'warning' ? 'Warning' : 'Success'}
             </div>
             <div className="text-xs font-bold text-white mt-0.5">{toast.message}</div>

@@ -76,7 +76,7 @@ export default function InventoryDetails({ variantId, onBack }) {
         <p className="text-red-400 font-bold text-xs">{error || 'Variant details not found'}</p>
         <button
           onClick={onBack}
-          className="px-4 py-2 bg-white/5 hover:bg-white/10 text-white rounded-xl text-xs uppercase tracking-wider font-black cursor-pointer border border-white/5"
+          className="px-4 py-2 bg-[#f2f2f2] hover:bg-[#f2f2f2] text-white rounded-xl text-xs uppercase tracking-wider font-black cursor-pointer border border-[var(--shop-border)]"
         >
           Go Back
         </button>
@@ -97,7 +97,7 @@ export default function InventoryDetails({ variantId, onBack }) {
       <div className="flex items-center gap-4">
         <button
           onClick={onBack}
-          className="p-2 bg-white/5 hover:bg-white/10 border border-white/5 rounded-xl text-zinc-400 hover:text-white cursor-pointer transition-colors"
+          className="p-2 bg-[#f2f2f2] hover:bg-[#f2f2f2] border border-[var(--shop-border)] rounded-xl text-zinc-400 hover:text-white cursor-pointer transition-colors"
         >
           <ArrowLeft size={16} />
         </button>
@@ -113,25 +113,25 @@ export default function InventoryDetails({ variantId, onBack }) {
 
       {/* Summary KPI Cards Grid */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        <div className="bg-[#111] border border-white/5 p-4 rounded-2xl space-y-1">
+        <div className="bg-[var(--shop-surface)] border border-[var(--shop-border)] p-4 rounded-2xl space-y-1">
           <span className="text-[10px] text-zinc-500 uppercase tracking-widest font-black block">Average Purchase Cost</span>
           <span className="text-lg font-mono font-bold text-white block">
             {avgCost > 0 ? `₹${avgCost.toFixed(2)}` : 'Not Configured'}
           </span>
         </div>
-        <div className="bg-[#111] border border-white/5 p-4 rounded-2xl space-y-1">
+        <div className="bg-[var(--shop-surface)] border border-[var(--shop-border)] p-4 rounded-2xl space-y-1">
           <span className="text-[10px] text-zinc-500 uppercase tracking-widest font-black block">Selling Price</span>
           <span className="text-lg font-mono font-bold text-white block">
             {sellingPrice > 0 ? `₹${sellingPrice.toFixed(2)}` : 'Not Configured'}
           </span>
         </div>
-        <div className="bg-[#111] border border-white/5 p-4 rounded-2xl space-y-1">
+        <div className="bg-[var(--shop-surface)] border border-[var(--shop-border)] p-4 rounded-2xl space-y-1">
           <span className="text-[10px] text-zinc-500 uppercase tracking-widest font-black block">Gross Margin</span>
           <span className={`text-lg font-mono font-bold block ${marginPercent && marginPercent > 0 ? 'text-green-400' : 'text-zinc-400'}`}>
             {marginPercent !== null && marginPercent !== undefined ? `${marginPercent.toFixed(1)}%` : 'N/A'}
           </span>
         </div>
-        <div className="bg-[#111] border border-white/5 p-4 rounded-2xl space-y-1">
+        <div className="bg-[var(--shop-surface)] border border-[var(--shop-border)] p-4 rounded-2xl space-y-1">
           <span className="text-[10px] text-zinc-500 uppercase tracking-widest font-black block">Holding Inventory Value</span>
           <span className="text-lg font-mono font-bold text-[#ff5500] block">
             {value > 0 ? `₹${value.toFixed(2)}` : '₹0.00'}
@@ -140,33 +140,33 @@ export default function InventoryDetails({ variantId, onBack }) {
       </div>
 
       {/* Stock Quantities Summary Table */}
-      <div className="bg-[#111] border border-white/5 rounded-2xl p-5 space-y-4">
-        <div className="flex items-center gap-2 border-b border-white/5 pb-3">
+      <div className="bg-[var(--shop-surface)] border border-[var(--shop-border)] rounded-2xl p-5 space-y-4">
+        <div className="flex items-center gap-2 border-b border-[var(--shop-border)] pb-3">
           <Database size={14} className="text-zinc-500" />
           <h4 className="text-xs font-black uppercase tracking-wider text-white">Stock Quantities Summary</h4>
         </div>
         <div className="grid grid-cols-2 sm:grid-cols-6 gap-4 text-center">
-          <div className="bg-white/5 p-3 rounded-xl">
+          <div className="bg-[#f2f2f2] p-3 rounded-xl">
             <span className="text-[9px] font-black uppercase text-zinc-400 tracking-wider">Available</span>
             <span className="block text-base font-mono font-black text-white mt-1">{summary.availableStock}</span>
           </div>
-          <div className="bg-white/5 p-3 rounded-xl">
+          <div className="bg-[#f2f2f2] p-3 rounded-xl">
             <span className="text-[9px] font-black uppercase text-zinc-400 tracking-wider">Reserved</span>
             <span className="block text-base font-mono font-black text-yellow-500 mt-1">{summary.reservedStock}</span>
           </div>
-          <div className="bg-white/5 p-3 rounded-xl">
+          <div className="bg-[#f2f2f2] p-3 rounded-xl">
             <span className="text-[9px] font-black uppercase text-zinc-400 tracking-wider">Sold</span>
             <span className="block text-base font-mono font-black text-green-500 mt-1">{summary.soldStock}</span>
           </div>
-          <div className="bg-white/5 p-3 rounded-xl">
+          <div className="bg-[#f2f2f2] p-3 rounded-xl">
             <span className="text-[9px] font-black uppercase text-zinc-400 tracking-wider">Incoming</span>
             <span className="block text-base font-mono font-black text-blue-400 mt-1">{summary.incomingStock}</span>
           </div>
-          <div className="bg-white/5 p-3 rounded-xl">
+          <div className="bg-[#f2f2f2] p-3 rounded-xl">
             <span className="text-[9px] font-black uppercase text-zinc-400 tracking-wider">Damaged</span>
             <span className="block text-base font-mono font-black text-red-500 mt-1">{summary.damagedStock}</span>
           </div>
-          <div className="bg-white/5 p-3 rounded-xl">
+          <div className="bg-[#f2f2f2] p-3 rounded-xl">
             <span className="text-[9px] font-black uppercase text-zinc-400 tracking-wider">Returned</span>
             <span className="block text-base font-mono font-black text-purple-400 mt-1">{summary.returnedStock}</span>
           </div>
@@ -177,15 +177,15 @@ export default function InventoryDetails({ variantId, onBack }) {
       <div className="space-y-6">
         
         {/* SECTION 1: Active Batches */}
-        <div className="bg-[#111] border border-white/5 rounded-2xl overflow-hidden">
-          <div className="px-5 py-4 border-b border-white/5 bg-white/[0.01] flex items-center gap-2">
+        <div className="bg-[var(--shop-surface)] border border-[var(--shop-border)] rounded-2xl overflow-hidden">
+          <div className="px-5 py-4 border-b border-[var(--shop-border)] bg-[#f2f2f2] flex items-center gap-2">
             <Archive size={14} className="text-[#ff5500]" />
             <h4 className="text-xs font-black uppercase tracking-wider text-white">Active Inventory Batches</h4>
           </div>
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse text-xs">
               <thead>
-                <tr className="bg-white/[0.02] border-b border-white/5 text-[#888888] uppercase tracking-widest text-[9px]">
+                <tr className="bg-[#f2f2f2] border-b border-[var(--shop-border)] text-[var(--shop-muted)] uppercase tracking-widest text-[9px]">
                   <th className="p-4 font-bold">Batch ID</th>
                   <th className="p-4 font-bold">Received Date</th>
                   <th className="p-4 font-bold">Supplier</th>
@@ -205,7 +205,7 @@ export default function InventoryDetails({ variantId, onBack }) {
                   batches.map(b => {
                     const isEditing = editingBatchId === b.id;
                     return (
-                      <tr key={b.id} className="border-b border-white/5 hover:bg-white/[0.02]">
+                      <tr key={b.id} className="border-b border-[var(--shop-border)] hover:bg-[#f2f2f2]">
                         <td className="p-4 font-mono text-zinc-400">{b.id.substring(0, 8)}...</td>
                         <td className="p-4 text-zinc-300">{new Date(b.received_at).toLocaleDateString()}</td>
                         <td className="p-4 text-white font-bold">{b.supplierName || 'Default Supplier'}</td>
@@ -215,7 +215,7 @@ export default function InventoryDetails({ variantId, onBack }) {
                               type="number"
                               value={editCost}
                               onChange={e => setEditCost(e.target.value)}
-                              className="bg-black/50 border border-white/10 rounded px-2 py-1 text-xs w-20 text-white focus:outline-none focus:border-[#ff5500]"
+                              className="bg-black/50 border border-[var(--shop-border)] rounded px-2 py-1 text-xs w-20 text-white focus:outline-none focus:border-[#ff5500]"
                             />
                           ) : (
                             `₹${Number(b.purchase_price).toFixed(2)}`
@@ -227,7 +227,7 @@ export default function InventoryDetails({ variantId, onBack }) {
                               type="number"
                               value={editReceived}
                               onChange={e => setEditReceived(e.target.value)}
-                              className="bg-black/50 border border-white/10 rounded px-2 py-1 text-xs w-16 text-center text-white focus:outline-none focus:border-[#ff5500]"
+                              className="bg-black/50 border border-[var(--shop-border)] rounded px-2 py-1 text-xs w-16 text-center text-white focus:outline-none focus:border-[#ff5500]"
                             />
                           ) : (
                             b.quantity_received
@@ -239,7 +239,7 @@ export default function InventoryDetails({ variantId, onBack }) {
                               type="number"
                               value={editAvailable}
                               onChange={e => setEditAvailable(e.target.value)}
-                              className="bg-black/50 border border-white/10 rounded px-2 py-1 text-xs w-16 text-center text-white focus:outline-none focus:border-[#ff5500]"
+                              className="bg-black/50 border border-[var(--shop-border)] rounded px-2 py-1 text-xs w-16 text-center text-white focus:outline-none focus:border-[#ff5500]"
                             />
                           ) : (
                             b.quantity_available
@@ -269,7 +269,7 @@ export default function InventoryDetails({ variantId, onBack }) {
                           ) : (
                             <button
                               onClick={() => handleStartEdit(b)}
-                              className="p-1.5 bg-white/5 hover:bg-white/10 text-zinc-400 hover:text-white border border-white/5 rounded-lg cursor-pointer transition-colors inline-flex items-center justify-center"
+                              className="p-1.5 bg-[#f2f2f2] hover:bg-[#f2f2f2] text-zinc-400 hover:text-white border border-[var(--shop-border)] rounded-lg cursor-pointer transition-colors inline-flex items-center justify-center"
                               title="Edit Batch"
                             >
                               <Edit size={12} />
@@ -286,15 +286,15 @@ export default function InventoryDetails({ variantId, onBack }) {
         </div>
 
         {/* SECTION 2: Append-Only Ledger Logs */}
-        <div className="bg-[#111] border border-white/5 rounded-2xl overflow-hidden">
-          <div className="px-5 py-4 border-b border-white/5 bg-white/[0.01] flex items-center gap-2">
+        <div className="bg-[var(--shop-surface)] border border-[var(--shop-border)] rounded-2xl overflow-hidden">
+          <div className="px-5 py-4 border-b border-[var(--shop-border)] bg-[#f2f2f2] flex items-center gap-2">
             <Shield size={14} className="text-[#ff5500]" />
             <h4 className="text-xs font-black uppercase tracking-wider text-white">Append-Only Stock Ledger</h4>
           </div>
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse text-xs">
               <thead>
-                <tr className="bg-white/[0.02] border-b border-white/5 text-[#888888] uppercase tracking-widest text-[9px]">
+                <tr className="bg-[#f2f2f2] border-b border-[var(--shop-border)] text-[var(--shop-muted)] uppercase tracking-widest text-[9px]">
                   <th className="p-4 font-bold">Timestamp</th>
                   <th className="p-4 font-bold">Action Type</th>
                   <th className="p-4 font-bold text-center">Qty Change</th>
@@ -310,14 +310,14 @@ export default function InventoryDetails({ variantId, onBack }) {
                   </tr>
                 ) : (
                   ledger.map(l => (
-                    <tr key={l.id} className="border-b border-white/5 hover:bg-white/[0.02]">
+                    <tr key={l.id} className="border-b border-[var(--shop-border)] hover:bg-[#f2f2f2]">
                       <td className="p-4 text-zinc-400 font-mono">{new Date(l.created_at).toLocaleString()}</td>
                       <td className="p-4">
                         <span className={`px-2 py-0.5 rounded text-[10px] font-black uppercase tracking-wider ${
                           l.type === 'Received' ? 'bg-green-500/10 text-green-400 border border-green-500/20' :
                           l.type === 'Adjusted' ? 'bg-blue-500/10 text-blue-400 border border-blue-500/20' :
                           l.type === 'Sold' ? 'bg-purple-500/10 text-purple-400 border border-purple-500/20' :
-                          'bg-zinc-500/10 text-zinc-400 border border-white/5'
+                          'bg-zinc-500/10 text-zinc-400 border border-[var(--shop-border)]'
                         }`}>
                           {l.type}
                         </span>
@@ -348,15 +348,15 @@ export default function InventoryDetails({ variantId, onBack }) {
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           
           {/* Reservations Card */}
-          <div className="bg-[#111] border border-white/5 rounded-2xl overflow-hidden">
-            <div className="px-5 py-4 border-b border-white/5 bg-white/[0.01] flex items-center gap-2">
+          <div className="bg-[var(--shop-surface)] border border-[var(--shop-border)] rounded-2xl overflow-hidden">
+            <div className="px-5 py-4 border-b border-[var(--shop-border)] bg-[#f2f2f2] flex items-center gap-2">
               <Calendar size={14} className="text-[#ff5500]" />
               <h4 className="text-xs font-black uppercase tracking-wider text-white">Active Stock Reservations</h4>
             </div>
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse text-xs">
                 <thead>
-                  <tr className="bg-white/[0.02] border-b border-white/5 text-[#888888] uppercase tracking-widest text-[9px]">
+                  <tr className="bg-[#f2f2f2] border-b border-[var(--shop-border)] text-[var(--shop-muted)] uppercase tracking-widest text-[9px]">
                     <th className="p-4 font-bold">Expiry Date</th>
                     <th className="p-4 font-bold text-center">Qty</th>
                     <th className="p-4 font-bold">Customer Email</th>
@@ -370,7 +370,7 @@ export default function InventoryDetails({ variantId, onBack }) {
                     </tr>
                   ) : (
                     reservations.map(r => (
-                      <tr key={r.id} className="border-b border-white/5 hover:bg-white/[0.02]">
+                      <tr key={r.id} className="border-b border-[var(--shop-border)] hover:bg-[#f2f2f2]">
                         <td className="p-4 text-zinc-400 font-mono">{new Date(r.expires_at).toLocaleString()}</td>
                         <td className="p-4 text-center font-mono font-bold text-white">{r.quantity}</td>
                         <td className="p-4 text-zinc-300">{r.customerEmail || 'Guest Account'}</td>
@@ -390,15 +390,15 @@ export default function InventoryDetails({ variantId, onBack }) {
           </div>
 
           {/* FIFO Allocations Card */}
-          <div className="bg-[#111] border border-white/5 rounded-2xl overflow-hidden">
-            <div className="px-5 py-4 border-b border-white/5 bg-white/[0.01] flex items-center gap-2">
+          <div className="bg-[var(--shop-surface)] border border-[var(--shop-border)] rounded-2xl overflow-hidden">
+            <div className="px-5 py-4 border-b border-[var(--shop-border)] bg-[#f2f2f2] flex items-center gap-2">
               <ShoppingCart size={14} className="text-[#ff5500]" />
               <h4 className="text-xs font-black uppercase tracking-wider text-white">FIFO Cost Margin Allocations</h4>
             </div>
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse text-xs">
                 <thead>
-                  <tr className="bg-white/[0.02] border-b border-white/5 text-[#888888] uppercase tracking-widest text-[9px]">
+                  <tr className="bg-[#f2f2f2] border-b border-[var(--shop-border)] text-[var(--shop-muted)] uppercase tracking-widest text-[9px]">
                     <th className="p-4 font-bold">Order ID</th>
                     <th className="p-4 font-bold text-center">Allocated Qty</th>
                     <th className="p-4 font-bold">Unit Purchase</th>
@@ -412,7 +412,7 @@ export default function InventoryDetails({ variantId, onBack }) {
                     </tr>
                   ) : (
                     allocations.map(a => (
-                      <tr key={a.id} className="border-b border-white/5 hover:bg-white/[0.02]">
+                      <tr key={a.id} className="border-b border-[var(--shop-border)] hover:bg-[#f2f2f2]">
                         <td className="p-4 text-[#ff5500] font-mono font-bold">{a.orderId ? a.orderId.substring(0, 8) : 'Direct'}...</td>
                         <td className="p-4 text-center font-mono font-bold text-white">{a.quantity}</td>
                         <td className="p-4 font-mono text-zinc-400">₹{Number(a.purchase_price).toFixed(2)}</td>
@@ -428,15 +428,15 @@ export default function InventoryDetails({ variantId, onBack }) {
         </div>
 
         {/* SECTION 4: Purchase History */}
-        <div className="bg-[#111] border border-white/5 rounded-2xl overflow-hidden">
-          <div className="px-5 py-4 border-b border-white/5 bg-white/[0.01] flex items-center gap-2">
+        <div className="bg-[var(--shop-surface)] border border-[var(--shop-border)] rounded-2xl overflow-hidden">
+          <div className="px-5 py-4 border-b border-[var(--shop-border)] bg-[#f2f2f2] flex items-center gap-2">
             <DollarSign size={14} className="text-[#ff5500]" />
             <h4 className="text-xs font-black uppercase tracking-wider text-white">Procurement Purchase History</h4>
           </div>
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse text-xs">
               <thead>
-                <tr className="bg-white/[0.02] border-b border-white/5 text-[#888888] uppercase tracking-widest text-[9px]">
+                <tr className="bg-[#f2f2f2] border-b border-[var(--shop-border)] text-[var(--shop-muted)] uppercase tracking-widest text-[9px]">
                   <th className="p-4 font-bold">Order Date</th>
                   <th className="p-4 font-bold">Supplier</th>
                   <th className="p-4 font-bold text-center">Ordered Qty</th>
@@ -451,7 +451,7 @@ export default function InventoryDetails({ variantId, onBack }) {
                   </tr>
                 ) : (
                   purchases.map(p => (
-                    <tr key={p.id} className="border-b border-white/5 hover:bg-white/[0.02]">
+                    <tr key={p.id} className="border-b border-[var(--shop-border)] hover:bg-[#f2f2f2]">
                       <td className="p-4 text-zinc-400 font-mono">{new Date(p.purchaseDate).toLocaleDateString()}</td>
                       <td className="p-4 text-white font-bold">{p.supplierName}</td>
                       <td className="p-4 text-center font-mono text-zinc-400">{p.quantity}</td>

@@ -26,27 +26,27 @@ export default function CollectorStandardTrust() {
     },
     {
       id: 'preorder',
-      title: 'Pre-Order Enquiry Clarity',
+      title: 'Pre-order deposits',
       icon: MessageCircle,
-      summary: 'Displayed pricing and availability are confirmed directly with GarageKings.',
-      details: 'GarageKings does not accept checkout on this website. For a pre-booking model, contact us on WhatsApp or Instagram to confirm current availability, pricing, payment stages and the terms that apply before making any commitment.'
+      summary: 'Check the deposit, remaining balance, and estimated arrival on the model page.',
+      details: 'Pre-orders stay in your Garage until they are ready to ship. Contact GarageKings if you have a question before paying.'
     }
   ];
 
   return (
-    <section className="w-full bg-[#050505] border-y border-white/[0.06] py-16 md:py-24">
+    <section className="w-full bg-[var(--shop-bg)] border-y border-[var(--shop-border)] py-10 md:py-14">
       <div className="max-w-6xl mx-auto px-6">
         {/* Section Header */}
         <div className="max-w-2xl mb-12">
-          <div className="text-[10px] font-mono uppercase tracking-widest text-[#C8AE7D] mb-2 flex items-center gap-2">
+          <div className="text-[10px] font-mono uppercase tracking-widest text-[#805d23] mb-2 flex items-center gap-2">
             <span className="w-2 h-0.5 bg-[#C8AE7D]" />
             THE GARAGEKINGS PROMISE
           </div>
-          <h2 className="text-2xl md:text-4xl font-extrabold text-[#F4F1EC] tracking-tight">
+          <h2 className="text-2xl md:text-4xl font-extrabold text-[var(--shop-text)] tracking-tight">
             The Collector Standard.
           </h2>
-          <p className="text-sm md:text-base text-[#A9A49C] mt-3 leading-relaxed">
-            Built by collectors, for collectors. Clear information, direct conversation and no anonymous checkout flow.
+          <p className="text-sm md:text-base text-[var(--shop-muted)] mt-3 leading-relaxed">
+            Model details, pre-orders, and delivery.
           </p>
         </div>
 
@@ -61,8 +61,8 @@ export default function CollectorStandardTrust() {
                 key={p.id}
                 className={`rounded-xl border transition-all duration-300 overflow-hidden ${
                   isOpen
-                    ? 'bg-[#0D0D0D] border-[#E86A2F]/40 shadow-xl'
-                    : 'bg-[#090909] border-white/[0.06] hover:border-white/[0.12]'
+                    ? 'bg-[var(--shop-surface)] border-[#bd2630]/40'
+                    : 'bg-[var(--shop-surface)] border-[var(--shop-border)] hover:border-[#a0a0a0]'
                 }`}
               >
                 <button
@@ -71,27 +71,27 @@ export default function CollectorStandardTrust() {
                 >
                   <div className="flex items-start gap-4">
                     <div className={`p-3 rounded-lg border transition-colors ${
-                      isOpen ? 'bg-[#E86A2F]/10 border-[#E86A2F]/30 text-[#E86A2F]' : 'bg-white/[0.03] border-white/[0.06] text-[#A9A49C]'
+                      isOpen ? 'bg-[#E86A2F]/10 border-[#E86A2F]/30 text-[var(--shop-accent)]' : 'bg-[#f2f2f2] border-[var(--shop-border)] text-[var(--shop-muted)]'
                     }`}>
                       <Icon size={20} />
                     </div>
                     <div>
-                      <h3 className="text-base font-bold text-[#F4F1EC] mb-1">
+                      <h3 className="text-base font-bold text-[var(--shop-text)] mb-1">
                         {p.title}
                       </h3>
-                      <p className="text-xs md:text-sm text-[#A9A49C]">
+                      <p className="text-xs md:text-sm text-[var(--shop-muted)]">
                         {p.summary}
                       </p>
                     </div>
                   </div>
 
-                  <div className={`p-1.5 rounded-md text-[#74716B] transition-transform duration-300 ${isOpen ? 'rotate-180 text-[#E86A2F]' : ''}`}>
+                  <div className={`p-1.5 rounded-md text-[#74716B] transition-transform duration-300 ${isOpen ? 'rotate-180 text-[var(--shop-accent)]' : ''}`}>
                     <ChevronDown size={18} />
                   </div>
                 </button>
 
                 {isOpen && (
-                  <div className="px-6 pb-6 pt-2 border-t border-white/[0.04] text-xs md:text-sm text-[#A9A49C] leading-relaxed pl-19">
+                  <div className="px-6 pb-6 pt-2 border-t border-[var(--shop-border)] text-xs md:text-sm text-[var(--shop-muted)] leading-relaxed pl-19">
                     {p.details}
                   </div>
                 )}

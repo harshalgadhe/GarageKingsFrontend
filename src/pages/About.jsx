@@ -5,14 +5,14 @@ import LookbookGallery from '../components/lookbook/LookbookGallery'
 import CollectorStandardTrust from '../components/common/CollectorStandardTrust'
 import Footer from '../components/Footer'
 
-export default function Home() {
+export default function About() {
   return (
-    <div className="min-h-screen bg-[#050505] text-[#F4F1EC]">
-      <Navigation activeSection="hero" />
+    <div className="shop-page shop-floor min-h-[100svh] pt-16">
+      <Navigation />
       <main>
         <VaultScrollJourney />
-        <TechnicalArchive />
         <LookbookGallery />
+        <TechnicalArchive />
         <CollectorStandardTrust />
       </main>
       <Footer />

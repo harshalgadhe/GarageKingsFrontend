@@ -1,79 +1,39 @@
-import React from 'react';
 import { Link } from 'react-router-dom';
-import { BRAND } from '../data/content';
 import { SiInstagram, SiWhatsapp } from 'react-icons/si';
+import { BRAND, CONTACT, WHATSAPP_URL } from '../data/content';
+import BrandWordmark from './common/BrandWordmark';
 
 export default function Footer() {
   return (
-    <footer className="bg-gk-black border-t border-white/5 py-12 px-6 md:px-12 text-zinc-400 font-sans relative z-10 w-full">
-      <div className="max-w-6xl mx-auto grid grid-cols-2 md:grid-cols-4 gap-8 text-left">
-        
-        {/* Brand/About Brief */}
-        <div className="col-span-2 md:col-span-1 flex flex-col gap-3">
-          <div className="flex items-center">
-            <img
-              src="/brand-wordmark.png?v=3"
-              alt={BRAND.name}
-              className="h-16 w-28 object-contain"
-            />
+    <footer className="shop-footer">
+      <div className="shop-footer__content">
+        <div className="shop-footer__brand">
+          <Link to="/" aria-label="Garage Kings home"><BrandWordmark light /></Link>
+          <p>Diecast model cars for collectors.</p>
+        </div>
+        <nav aria-label="Footer shopping">
+          <h2>Shop</h2>
+          <Link to="/marketplace?availability=in-stock">In stock</Link>
+          <Link to="/marketplace?availability=pre-order">Pre-orders</Link>
+          <Link to="/brands">Brands</Link>
+          <Link to="/collections">Collector picks</Link>
+        </nav>
+        <nav aria-label="Footer customer help">
+          <h2>Customer care</h2>
+          <Link to="/account#website-orders">Your orders</Link>
+          <Link to="/help">Help &amp; FAQ</Link>
+          <Link to="/policies">Terms &amp; privacy</Link>
+        </nav>
+        <nav className="shop-footer__community" aria-label="Footer Garage Kings links">
+          <h2>Garage Kings</h2>
+          <div className="shop-footer__community-links">
+            <Link to="/about">About us</Link>
+            <a href={WHATSAPP_URL} target="_blank" rel="noopener noreferrer"><SiWhatsapp size={16} aria-hidden="true" /> WhatsApp</a>
+            <a href={CONTACT.instagramUrl} target="_blank" rel="noopener noreferrer"><SiInstagram size={16} aria-hidden="true" /> Instagram</a>
           </div>
-          <p className="text-[11px] text-zinc-500 leading-relaxed max-w-xs mt-2">
-            Scale diecast models with photos, current details and direct enquiries.
-          </p>
-        </div>
-
-        {/* Column 1: Explore */}
-        <div className="flex flex-col gap-2">
-          <span className="text-[10px] font-bold font-mono uppercase tracking-wider text-zinc-500 mb-1">Explore</span>
-          <Link to="/" className="text-xs hover:text-white transition-colors py-0.5">Home</Link>
-          <Link to="/marketplace" className="text-xs hover:text-white transition-colors py-0.5">Garage</Link>
-          <Link to="/help" className="text-xs hover:text-white transition-colors py-0.5">Help & FAQ</Link>
-        </div>
-
-        {/* Column 2: Support & Contact */}
-        <div className="flex flex-col gap-2">
-          <span className="text-[10px] font-bold font-mono uppercase tracking-wider text-zinc-500 mb-1">Reach Out</span>
-          <a 
-            href="https://chat.whatsapp.com/EX1NbXHU63ZCQ4qhFVCubb" 
-            target="_blank" 
-            rel="noopener noreferrer" 
-            className="flex items-center gap-2 text-xs text-[#A9A49C] hover:text-white transition-colors py-0.5 font-semibold"
-          >
-            <SiWhatsapp size={14} className="text-[#25D366]" />
-            WhatsApp Support
-          </a>
-          <a 
-            href="https://www.instagram.com/garagekingsindia/" 
-            target="_blank" 
-            rel="noopener noreferrer" 
-            className="flex items-center gap-2 text-xs hover:text-white transition-colors py-0.5"
-          >
-            <SiInstagram size={14} className="text-[#E1306C]" />
-            Instagram
-          </a>
-        </div>
-
-        {/* Column 3: Legal & Account */}
-        <div className="flex flex-col gap-2">
-          <span className="text-[10px] font-bold font-mono uppercase tracking-wider text-zinc-500 mb-1">Account</span>
-          <Link to="/account" className="text-xs hover:text-white transition-colors py-0.5">My Account</Link>
-          <Link to="/policies" className="text-xs hover:text-white transition-colors py-0.5">Privacy & Policies</Link>
-        </div>
-
+        </nav>
       </div>
-
-      {/* Divider */}
-      <div className="max-w-6xl mx-auto border-t border-white/5 my-8" />
-
-      {/* Bottom copyright */}
-      <div className="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4 text-[10px] font-mono text-zinc-600">
-        <div>
-          © {new Date().getFullYear()} {BRAND.name}. All rights reserved.
-        </div>
-        <div className="sm:text-right font-medium">
-          Scale models for collectors.
-        </div>
-      </div>
+      <p className="shop-footer__copyright">© {new Date().getFullYear()} {BRAND.name}</p>
     </footer>
   );
 }

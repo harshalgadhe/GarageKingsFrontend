@@ -47,16 +47,16 @@ const LookbookGallery = forwardRef(function LookbookGallery(props, ref) {
   const openModel = (id) => navigate(id ? `/product/${id}` : '/marketplace')
 
   return (
-    <section ref={ref} id="collections" className="relative scroll-mt-20 overflow-hidden border-t border-white/[0.08] bg-black px-4 py-20 sm:px-6 md:px-12 md:py-28 lg:px-16">
+    <section ref={ref} id="collections" className="relative scroll-mt-20 overflow-hidden border-t border-white/[0.08] bg-[var(--shop-bg)] px-4 py-12 sm:px-6 md:px-12 md:py-28 lg:px-16">
       <div className="pointer-events-none absolute -left-32 top-20 h-96 w-96 rounded-full bg-white/[0.035] blur-[120px]" />
       <div className="pointer-events-none absolute -right-32 bottom-0 h-96 w-96 rounded-full bg-[#E1BD65]/[0.07] blur-[130px]" />
 
       <div className="relative mx-auto max-w-7xl">
         <header className="mb-10 flex flex-col gap-6 border-b border-white/[0.08] pb-8 md:mb-14 md:flex-row md:items-end md:justify-between">
           <div>
-            <span className="text-[10px] font-bold uppercase tracking-[0.22em] text-[#D8BC78]">Current collection</span>
-            <h2 className="mt-3 max-w-3xl text-4xl font-semibold leading-[0.95] tracking-[-0.04em] text-[#F4F1EC] sm:text-5xl md:text-6xl">
-              A closer look at<br /><span className="text-[#E1BD65]">what’s here now.</span>
+            <span className="text-[10px] font-bold uppercase tracking-[0.22em] text-[#805d23]">Current collection</span>
+            <h2 className="mt-3 max-w-3xl text-4xl font-semibold leading-[0.95] tracking-[-0.04em] text-[var(--shop-text)] sm:text-5xl md:text-6xl">
+              A closer look at<br /><span className="text-[var(--shop-text)]">what’s here now.</span>
             </h2>
           </div>
           <button onClick={() => navigate('/marketplace')} className="group flex w-fit items-center gap-3 text-xs font-bold text-[#A1A1A6] transition hover:text-white">
@@ -110,9 +110,9 @@ const LookbookGallery = forwardRef(function LookbookGallery(props, ref) {
               </motion.button>
             )}
 
-            <div className={`${featured ? 'lg:col-span-5' : 'lg:col-span-12'} overflow-hidden rounded-[28px] border border-white/[0.09] bg-[linear-gradient(155deg,rgba(19,18,16,.96),rgba(9,9,9,.98)_48%)] shadow-[0_28px_80px_rgba(0,0,0,.36)]`}>
-              <div className="flex items-center justify-between border-b border-white/[0.07] px-5 py-4 sm:px-6">
-                <h3 className="text-sm font-medium text-[#F4F1EC]">Recently added</h3>
+            <div className={`${featured ? 'lg:col-span-5' : 'lg:col-span-12'} overflow-hidden rounded-[28px] border border-[var(--shop-border)] bg-[var(--shop-surface)]`}>
+              <div className="flex items-center justify-between border-b border-[var(--shop-border)] px-5 py-4 sm:px-6">
+                <h3 className="text-sm font-medium text-[var(--shop-text)]">Recently added</h3>
                 <span className="text-[10px] text-[#77736D]">{recent.length} models</span>
               </div>
 
@@ -126,11 +126,11 @@ const LookbookGallery = forwardRef(function LookbookGallery(props, ref) {
                     whileInView={{ opacity: 1, x: 0 }}
                     viewport={{ once: true }}
                     transition={{ duration: 0.42, delay: reduceMotion ? 0 : index * 0.045 }}
-                    className="group grid w-full grid-cols-[34px_1fr_auto] items-center gap-3 px-4 py-4 text-left transition hover:bg-white/[0.045] sm:grid-cols-[42px_1fr_auto] sm:px-6 sm:py-[18px]"
+                    className="group grid w-full grid-cols-[34px_1fr_auto] items-center gap-3 px-4 py-4 text-left transition hover:bg-[#f3f3f3] sm:grid-cols-[42px_1fr_auto] sm:px-6 sm:py-[18px]"
                   >
                     <span className="font-mono text-[10px] text-[#5E5A54]">{String(index + 1).padStart(2, '0')}</span>
                     <span className="min-w-0">
-                      <span className="block text-[9px] font-bold uppercase tracking-[0.15em] text-[#D8BC78]">{model.brand || 'GarageKings'} · {model.scale || '1:64'}</span>
+                      <span className="block text-[9px] font-bold uppercase tracking-[0.15em] text-[var(--shop-muted)]">{model.brand || 'GarageKings'} · {model.scale || '1:64'}</span>
                       <span className="mt-1 block truncate text-sm font-normal leading-snug text-[#DDD9D2] transition group-hover:text-white">{model.name}</span>
                     </span>
                     <span className="flex items-center gap-3 pl-2">
@@ -142,8 +142,8 @@ const LookbookGallery = forwardRef(function LookbookGallery(props, ref) {
                 ))}
               </div>
 
-              <div className="border-t border-white/[0.07] p-4 sm:p-5">
-                <button onClick={() => navigate('/marketplace')} className="flex w-full items-center justify-center gap-2 rounded-full border border-white/[0.14] bg-white/[0.04] py-3 text-[10px] font-bold uppercase tracking-[0.16em] text-[#D2D2D7] transition hover:bg-white hover:text-black">
+              <div className="border-t border-[var(--shop-border)] p-4 sm:p-5">
+                <button onClick={() => navigate('/marketplace')} className="flex w-full items-center justify-center gap-2 rounded-full border border-[var(--shop-border)] bg-white/[0.04] py-3 text-[10px] font-bold uppercase tracking-[0.16em] text-[var(--shop-text)] transition hover:bg-white hover:text-black">
                   View the full collection <ArrowRight size={14} />
                 </button>
               </div>

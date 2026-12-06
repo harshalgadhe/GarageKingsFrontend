@@ -103,7 +103,7 @@ const SearchableProductSelect = ({ value, onChange, catalogList, onCreateNew }) 
                   setIsOpen(false);
                   onCreateNew();
                 }}
-                className="text-[9px] font-black uppercase tracking-wider text-[#ff5500] hover:underline cursor-pointer"
+                className="shop-secondary"
               >
                 + Create New Casting
               </button>
@@ -187,7 +187,7 @@ export default function BookPurchaseForm({
             <div className="space-y-1">
               <div className="flex justify-between items-center">
                 <label className="text-[10px] font-bold text-[#888888] uppercase tracking-widest block">Select Supplier</label>
-                <button type="button" onClick={() => setIsCreatingNewSupplier(true)} className="text-[#ff5500] hover:underline font-bold text-[9px] uppercase tracking-wider cursor-pointer">
+                <button type="button" onClick={() => setIsCreatingNewSupplier(true)} className="shop-secondary">
                   + Add New Supplier Profile
                 </button>
               </div>
@@ -318,7 +318,7 @@ export default function BookPurchaseForm({
               <button
                 type="button"
                 onClick={() => setPurchaseForm(p => ({ ...p, items: [...p.items, { productId: '', quantity: 1, purchasePrice: 0, casingType: 'box' }] }))}
-                className="text-[#ff5500] hover:underline font-black text-[9px] uppercase tracking-wider cursor-pointer"
+                className="shop-secondary"
               >
                 + Add Product Line
               </button>

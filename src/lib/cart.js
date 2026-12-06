@@ -1,91 +1,48 @@
-/**
- * cart.js: User-scoped database-backed cart persistence utility
- *
- * Design rules:
- * - LocalStorage is NOT the primary cart for authenticated users.
- * - Authenticated users sync their cart items dynamically with the backend database.
- * - Unauthenticated guest cart is stored in `gk_guest_cart` and merged to DB upon login.
- * - Local in-memory caching with revalidation prevents database request storms.
- */
-
-const API_BASE_URL = import.meta.env.PROD 
-  ? '/api/v1' 
-  : (import.meta.env.VITE_API_URL || 'http://localhost:5001/api/v1');
-
+// The browser cart is a draft. The backend validates price and stock at checkout.
 let cartCache = [];
-let cacheExpiresAt = 0;
-let isFetching = false;
 
-// Check user status directly from localStorage to prevent circular dependency
-function getAuthenticatedUser() {
-  try {
-    const userStr = localStorage.getItem('gk_user');
-    return userStr ? JSON.parse(userStr) : null;
-  } catch (e) {
-    return null;
-  }
-}
-
-/**
- * Returns the cart items from local storage/cache without making background HTTP requests.
- */
 export function readCart() {
   try {
-    const userCartStr = localStorage.getItem('gk_user_cart') || localStorage.getItem('gk_guest_cart');
-    if (userCartStr) {
-      return JSON.parse(userCartStr);
+    const stored = localStorage.getItem('gk_user_cart') || localStorage.getItem('gk_guest_cart');
+    if (stored) {
+      const items = JSON.parse(stored);
+      if (Array.isArray(items)) return items;
     }
-  } catch (e) {
-    // Ignore parse errors
+  } catch {
+    // Fall back to the in-memory draft if storage is unavailable.
   }
-  return cartCache || [];
+  return cartCache;
 }
 
-/**
- * Performs dynamic background fetching of the authenticated user's cart (manual invocation only).
- */
-async function fetchCartFromDb() {
-  const user = getAuthenticatedUser();
-  if (!user) return;
-
-  isFetching = true;
-  try {
-    const res = await fetch(`${API_BASE_URL}/cart`);
-    if (res.ok) {
-      const data = await res.json();
-      cartCache = data.items || data || [];
-      cacheExpiresAt = Date.now() + 5000;
-      notifyCartUpdated();
-    }
-  } catch (e) {
-    // Silently ignore cart network errors
-  } finally {
-    isFetching = false;
-  }
-}
-
-/**
- * Merges local guest cart items to the database cart upon login.
- */
-export async function mergeGuestCartToDb() {
-  // Opt-in manual merge
-}
-
-/**
- * Writes/mutates the cart to local storage.
- */
 export function writeCart(items) {
   try {
     localStorage.setItem('gk_guest_cart', JSON.stringify(items));
     localStorage.setItem('gk_user_cart', JSON.stringify(items));
-  } catch (e) {}
+  } catch {}
   cartCache = items;
   notifyCartUpdated();
 }
 
-/**
- * Clears the active cart.
- */
+export const countCartModels = () => new Set(readCart().map(item => item.id)).size;
+
+export function subscribeCart(listener) {
+  window.addEventListener('gk_cart_updated', listener);
+  window.addEventListener('storage', listener);
+  return () => {
+    window.removeEventListener('gk_cart_updated', listener);
+    window.removeEventListener('storage', listener);
+  };
+}
+
+export function addModelToCart(model, quantity = 1) {
+  const items = readCart();
+  if (items.some(item => item.id === model.id)) return 'existing';
+  if (items.length >= 20) return 'full';
+  writeCart([...items, { id: model.id, name: model.name, brand: model.brand,
+    image: model.image, price: model.price, quantity }]);
+  return 'added';
+}
+
 export function clearCart() {
   localStorage.removeItem('gk_guest_cart');
   localStorage.removeItem('gk_user_cart');
@@ -93,19 +50,8 @@ export function clearCart() {
   notifyCartUpdated();
 }
 
-/**
- * Clears all carts (called on logout/auth changes).
- */
-export function clearAllUserCarts() {
-  localStorage.removeItem('gk_guest_cart');
-  localStorage.removeItem('gk_user_cart');
-  cartCache = [];
-  notifyCartUpdated();
-}
+export { clearCart as clearAllUserCarts };
 
-/**
- * Dispatches cart updates.
- */
-export function notifyCartUpdated() {
+function notifyCartUpdated() {
   window.dispatchEvent(new CustomEvent('gk_cart_updated', { detail: { open: false } }));
 }

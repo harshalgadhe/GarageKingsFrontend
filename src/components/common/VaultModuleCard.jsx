@@ -187,7 +187,9 @@ export default function VaultModuleCard({ car, onClick, isPreview = false, theme
           </div>
 
           <div className="flex min-h-11 w-full items-center justify-between rounded-xl border border-[#E45A50]/45 bg-[#B93630] px-4 py-2.5 text-[#FFF8F2] shadow-[0_10px_28px_rgba(185,54,48,.22)] transition-all duration-200 group-hover:border-[#FF7A70]/60 group-hover:bg-[#D4473F] group-hover:shadow-[0_14px_34px_rgba(212,71,63,.32)] group-active:scale-[.985]">
-            <span className="text-[10px] font-black uppercase tracking-[.14em]">View details</span>
+            <span className="text-[10px] font-black uppercase tracking-[.14em]">
+              {isSoldOut || calculatedAvailableStock <= 0 || !displayPrice ? 'View details' : isPrebook ? 'View pre-order' : 'Shop model'}
+            </span>
             <span className="grid h-6 w-6 place-items-center rounded-full bg-black/20 ring-1 ring-white/10 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5"><ArrowUpRight size={14} strokeWidth={2.2} /></span>
           </div>
         </div>

@@ -277,11 +277,11 @@ export default function AdminCatalogTab({
   return (
     <div className="space-y-6">
       {/* Sub Navigation */}
-      <div className="flex border-b border-white/5 gap-6 pb-2 mb-6 overflow-x-auto">
+      <div className="flex border-b border-[var(--shop-border)] gap-6 pb-2 mb-6 overflow-x-auto">
         <button
           onClick={() => setCatalogSubTab('products')}
           className={`pb-2 text-xs font-black uppercase tracking-wider transition-colors cursor-pointer border-b-2 ${
-            catalogSubTab === 'products' ? 'border-[#C8AE7D] text-[#F4F1EC]' : 'border-transparent text-[#77736D] hover:text-white'
+            catalogSubTab === 'products' ? 'border-[#C8AE7D] text-[var(--shop-text)]' : 'border-transparent text-[var(--shop-muted)] hover:text-white'
           }`}
         >
           Products Catalog
@@ -289,7 +289,7 @@ export default function AdminCatalogTab({
         <button
           onClick={() => setCatalogSubTab('lookups')}
           className={`pb-2 text-xs font-black uppercase tracking-wider transition-colors cursor-pointer border-b-2 ${
-            catalogSubTab === 'lookups' ? 'border-[#C8AE7D] text-[#F4F1EC]' : 'border-transparent text-[#77736D] hover:text-white'
+            catalogSubTab === 'lookups' ? 'border-[#C8AE7D] text-[var(--shop-text)]' : 'border-transparent text-[var(--shop-muted)] hover:text-white'
           }`}
         >
           Lookup Settings
@@ -300,7 +300,7 @@ export default function AdminCatalogTab({
         <div className="space-y-6">
           {/* Search Bar & Actions */}
           <div className="flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
-            <div className="flex w-full max-w-md items-center gap-2 rounded-xl border border-white/[0.09] bg-[#080808] px-3.5 py-2.5 focus-within:border-[#C8AE7D]/40">
+            <div className="flex w-full max-w-md items-center gap-2 rounded-xl border border-[var(--shop-border)] bg-[var(--shop-surface)] px-3.5 py-2.5 focus-within:border-[#C8AE7D]/40">
               <Search size={14} className="text-zinc-500" />
               <input
                 type="text"
@@ -314,21 +314,21 @@ export default function AdminCatalogTab({
             <div className="flex flex-wrap items-center gap-2">
               <input ref={fileInputRef} type="file" accept=".xlsx" className="hidden" onChange={handleImportFile} />
               <details className="relative">
-                <summary className="flex min-h-10 cursor-pointer list-none items-center gap-2 rounded-full border border-white/[0.09] bg-white/[0.04] px-4 text-[10px] font-bold uppercase tracking-wider text-[#D8D3CB] transition hover:bg-white/[0.08] [&::-webkit-details-marker]:hidden">
+                <summary className="flex min-h-10 cursor-pointer list-none items-center gap-2 rounded-full border border-[var(--shop-border)] bg-[#f2f2f2] px-4 text-[10px] font-bold uppercase tracking-wider text-[var(--shop-text)] transition hover:bg-[#f2f2f2] [&::-webkit-details-marker]:hidden">
                   {transferBusy ? <RefreshCw size={14} className="animate-spin" /> : <FileSpreadsheet size={14} />} Backup
                 </summary>
-                <div className="absolute right-0 top-[calc(100%+0.5rem)] z-40 w-64 overflow-hidden rounded-xl border border-white/[0.11] bg-[#151412] p-1.5 shadow-[0_18px_45px_rgba(0,0,0,.65)]">
-                  <button type="button" disabled={transferBusy} onClick={(event) => { event.currentTarget.closest('details')?.removeAttribute('open'); handleExport(); }} className="flex w-full items-start gap-3 rounded-lg px-3 py-2.5 text-left text-xs text-[#EEEAE2] hover:bg-white/[0.06] disabled:opacity-40">
-                    <Download size={14} className="mt-0.5 shrink-0 text-[#C8AE7D]" />
-                    <span><strong className="block font-semibold">Export catalog</strong><small className="mt-0.5 block text-[9px] leading-relaxed text-[#77736D]">Back up every product and its image references.</small></span>
+                <div className="absolute right-0 top-[calc(100%+0.5rem)] z-40 w-64 overflow-hidden rounded-xl border border-[var(--shop-border)] bg-[var(--shop-surface)] p-1.5 shadow-[0_18px_45px_rgba(0,0,0,.65)]">
+                  <button type="button" disabled={transferBusy} onClick={(event) => { event.currentTarget.closest('details')?.removeAttribute('open'); handleExport(); }} className="flex w-full items-start gap-3 rounded-lg px-3 py-2.5 text-left text-xs text-[var(--shop-text)] hover:bg-[#f2f2f2] disabled:opacity-40">
+                    <Download size={14} className="mt-0.5 shrink-0 text-[#805d23]" />
+                    <span><strong className="block font-semibold">Export catalog</strong><small className="mt-0.5 block text-[9px] leading-relaxed text-[var(--shop-muted)]">Back up every product and its image references.</small></span>
                   </button>
-                  <button type="button" disabled={transferBusy} onClick={(event) => { event.currentTarget.closest('details')?.removeAttribute('open'); fileInputRef.current?.click(); }} className="flex w-full items-start gap-3 rounded-lg px-3 py-2.5 text-left text-xs text-[#EEEAE2] hover:bg-white/[0.06] disabled:opacity-40">
-                    <Upload size={14} className="mt-0.5 shrink-0 text-[#C8AE7D]" />
-                    <span><strong className="block font-semibold">Import backup</strong><small className="mt-0.5 block text-[9px] leading-relaxed text-[#77736D]">Review additions and updates before saving.</small></span>
+                  <button type="button" disabled={transferBusy} onClick={(event) => { event.currentTarget.closest('details')?.removeAttribute('open'); fileInputRef.current?.click(); }} className="flex w-full items-start gap-3 rounded-lg px-3 py-2.5 text-left text-xs text-[var(--shop-text)] hover:bg-[#f2f2f2] disabled:opacity-40">
+                    <Upload size={14} className="mt-0.5 shrink-0 text-[#805d23]" />
+                    <span><strong className="block font-semibold">Import backup</strong><small className="mt-0.5 block text-[9px] leading-relaxed text-[var(--shop-muted)]">Review additions and updates before saving.</small></span>
                   </button>
-                  <button type="button" disabled={transferBusy} onClick={(event) => { event.currentTarget.closest('details')?.removeAttribute('open'); handleTemplateDownload(); }} className="flex w-full items-start gap-3 rounded-lg px-3 py-2.5 text-left text-xs text-[#EEEAE2] hover:bg-white/[0.06] disabled:opacity-40">
-                    <FileSpreadsheet size={14} className="mt-0.5 shrink-0 text-[#C8AE7D]" />
-                    <span><strong className="block font-semibold">Blank template</strong><small className="mt-0.5 block text-[9px] leading-relaxed text-[#77736D]">Download a validated workbook for adding products.</small></span>
+                  <button type="button" disabled={transferBusy} onClick={(event) => { event.currentTarget.closest('details')?.removeAttribute('open'); handleTemplateDownload(); }} className="flex w-full items-start gap-3 rounded-lg px-3 py-2.5 text-left text-xs text-[var(--shop-text)] hover:bg-[#f2f2f2] disabled:opacity-40">
+                    <FileSpreadsheet size={14} className="mt-0.5 shrink-0 text-[#805d23]" />
+                    <span><strong className="block font-semibold">Blank template</strong><small className="mt-0.5 block text-[9px] leading-relaxed text-[var(--shop-muted)]">Download a validated workbook for adding products.</small></span>
                   </button>
                 </div>
               </details>
@@ -338,7 +338,7 @@ export default function AdminCatalogTab({
                 if (typeof setEditingProductData === 'function') setEditingProductData(null);
                 setIsAddingProduct(true);
               }}
-              className="flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full border border-[#C8AE7D]/25 bg-[#C8AE7D]/[0.09] px-4 py-2.5 text-[10px] font-bold uppercase tracking-wider text-[#E1BD65] transition hover:bg-[#C8AE7D]/[0.16]"
+              className="flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full border border-[#C8AE7D]/25 bg-[#C8AE7D]/[0.09] px-4 py-2.5 text-[10px] font-bold uppercase tracking-wider text-[#805d23] transition hover:bg-[#C8AE7D]/[0.16]"
             >
               <Plus size={14} /> Add Casting
             </button>
@@ -347,14 +347,14 @@ export default function AdminCatalogTab({
 
           {importOpen && (
             <div className="fixed inset-0 z-[100] flex items-center justify-center overflow-hidden bg-black/75 p-3 backdrop-blur-sm md:p-6">
-              <div className="flex h-[calc(100dvh-1.5rem)] w-full max-w-5xl flex-col overflow-hidden rounded-3xl border border-white/[0.1] bg-[#11110F] shadow-2xl md:h-[min(88vh,780px)]">
-                <div className="flex shrink-0 items-start justify-between border-b border-white/[0.08] p-5 md:p-6">
+              <div className="flex h-[calc(100dvh-1.5rem)] w-full max-w-5xl flex-col overflow-hidden rounded-3xl border border-[var(--shop-border)] bg-[var(--shop-surface)] shadow-2xl md:h-[min(88vh,780px)]">
+                <div className="flex shrink-0 items-start justify-between border-b border-[var(--shop-border)] p-5 md:p-6">
                   <div>
-                    <p className="text-[9px] font-bold uppercase tracking-[0.2em] text-[#C8AE7D]">Catalog import</p>
-                    <h3 className="mt-2 text-xl font-semibold text-[#F4F1EC]">Review catalog changes</h3>
+                    <p className="text-[9px] font-bold uppercase tracking-[0.2em] text-[#805d23]">Catalog import</p>
+                    <h3 className="mt-2 text-xl font-semibold text-[var(--shop-text)]">Review catalog changes</h3>
                     <p className="mt-1 text-xs text-[#858078]">Choose whether existing Model IDs should be skipped or updated. Nothing changes until you confirm.</p>
                   </div>
-                  <button onClick={() => setImportOpen(false)} className="rounded-full border border-white/[0.09] p-2 text-[#A09B93] hover:text-white"><X size={17} /></button>
+                  <button onClick={() => setImportOpen(false)} className="rounded-full border border-[var(--shop-border)] p-2 text-[#A09B93] hover:text-white"><X size={17} /></button>
                 </div>
                 <div
                   className="min-h-0 flex-1 touch-pan-y overflow-y-auto overscroll-contain p-4 [scrollbar-color:#5F5748_#171512] md:p-6"
@@ -362,20 +362,20 @@ export default function AdminCatalogTab({
                   data-lenis-prevent-wheel="true"
                   data-lenis-prevent-touch="true"
                 >
-                  <div className="mb-4 flex flex-col gap-2 rounded-2xl border border-white/[0.08] bg-black/20 p-2 sm:flex-row">
-                    <button type="button" onClick={() => { setImportMode('create'); setImportResult(null); }} className={`flex-1 rounded-xl px-4 py-3 text-left transition ${importMode === 'create' ? 'bg-[#E8E2D8] text-[#111]' : 'text-[#A9A49C] hover:bg-white/[0.04]'}`}>
+                  <div className="mb-4 flex flex-col gap-2 rounded-2xl border border-[var(--shop-border)] bg-black/20 p-2 sm:flex-row">
+                    <button type="button" onClick={() => { setImportMode('create'); setImportResult(null); }} className={`flex-1 rounded-xl px-4 py-3 text-left transition ${importMode === 'create' ? 'bg-[#E8E2D8] text-[#111]' : 'text-[#A9A49C] hover:bg-[#f2f2f2]'}`}>
                       <strong className="block text-xs">Add new products only</strong>
                       <span className="mt-1 block text-[10px] opacity-70">Existing Model IDs are skipped.</span>
                     </button>
-                    <button type="button" onClick={() => { setImportMode('update'); setImportResult(null); }} className={`flex-1 rounded-xl px-4 py-3 text-left transition ${importMode === 'update' ? 'bg-[#E8E2D8] text-[#111]' : 'text-[#A9A49C] hover:bg-white/[0.04]'}`}>
+                    <button type="button" onClick={() => { setImportMode('update'); setImportResult(null); }} className={`flex-1 rounded-xl px-4 py-3 text-left transition ${importMode === 'update' ? 'bg-[#E8E2D8] text-[#111]' : 'text-[#A9A49C] hover:bg-[#f2f2f2]'}`}>
                       <strong className="block text-xs">Add new and update existing</strong>
                       <span className="mt-1 block text-[10px] opacity-70">Matches by Model ID. Restores image URLs when included; otherwise preserves existing images.</span>
                     </button>
                   </div>
                   <div className="mb-4 grid grid-cols-3 gap-3">
-                    <div className="rounded-xl border border-white/[0.08] p-3"><span className="text-[9px] uppercase text-[#77736D]">Rows</span><strong className="mt-1 block text-lg text-white">{importRows.length}</strong></div>
-                    <div className="rounded-xl border border-emerald-500/15 bg-emerald-500/[0.04] p-3"><span className="text-[9px] uppercase text-emerald-300/70">Ready</span><strong className="mt-1 block text-lg text-emerald-300">{importRows.filter(isRowReady).length}</strong></div>
-                    <div className="rounded-xl border border-amber-500/15 bg-amber-500/[0.04] p-3"><span className="text-[9px] uppercase text-amber-200/70">Skipped</span><strong className="mt-1 block text-lg text-amber-200">{importRows.filter(row => !isRowReady(row)).length}</strong></div>
+                    <div className="rounded-xl border border-[var(--shop-border)] p-3"><span className="text-[9px] uppercase text-[var(--shop-muted)]">Rows</span><strong className="mt-1 block text-lg text-white">{importRows.length}</strong></div>
+                    <div className="rounded-xl border border-emerald-500/15 bg-emerald-500/[0.04] p-3"><span className="text-[9px] uppercase text-emerald-300/70">Ready</span><strong className="mt-1 block text-lg text-emerald-800">{importRows.filter(isRowReady).length}</strong></div>
+                    <div className="rounded-xl border border-amber-500/15 bg-amber-500/[0.04] p-3"><span className="text-[9px] uppercase text-amber-200/70">Skipped</span><strong className="mt-1 block text-lg text-amber-800">{importRows.filter(row => !isRowReady(row)).length}</strong></div>
                   </div>
                   <div className="space-y-2">
                     {importRows.map((row, index) => {
@@ -384,43 +384,43 @@ export default function AdminCatalogTab({
                       const isExistingUpdate = importMode === 'update' && row.existingProduct;
                       const action = isExistingUpdate ? (changes.length ? `Update product · ${changes.length} changes` : 'No changes') : 'Create product';
                       return (
-                      <div key={`${row.rowNumber}-${index}`} className="overflow-hidden rounded-xl border border-white/[0.07] bg-black/20">
+                      <div key={`${row.rowNumber}-${index}`} className="overflow-hidden rounded-xl border border-[var(--shop-border)] bg-black/20">
                         <div className="grid gap-2 p-3 sm:grid-cols-[1fr_auto] md:grid-cols-[55px_120px_minmax(0,1fr)_90px_minmax(150px,1fr)] md:items-center">
-                          <span className="text-[10px] text-[#66625C]">Row {row.rowNumber}</span>
-                          <span className="font-mono text-xs text-[#D8D3CB]">{row.product.sku || 'No ID'}</span>
-                          <span className="truncate text-xs text-[#EEEAE2]">{row.product.brand} {row.product.name}</span>
+                          <span className="text-[10px] text-[var(--shop-muted)]">Row {row.rowNumber}</span>
+                          <span className="font-mono text-xs text-[var(--shop-text)]">{row.product.sku || 'No ID'}</span>
+                          <span className="truncate text-xs text-[var(--shop-text)]">{row.product.brand} {row.product.name}</span>
                           <span className="flex items-center gap-1.5 text-[10px] text-[#9B968E]">
-                            <PackageCheck size={13} className="shrink-0 text-[#C8AE7D]" />
+                            <PackageCheck size={13} className="shrink-0 text-[#805d23]" />
                             Stock
                             {row.existingProduct && importMode === 'update' ? (
-                              <strong className="font-mono text-[#EEEAE2]">
+                              <strong className="font-mono text-[var(--shop-text)]">
                                 {existingValue(row.existingProduct, 'availableStock') ?? 0} → {row.product.availableStock ?? 0}
                               </strong>
                             ) : (
-                              <strong className="font-mono text-[#EEEAE2]">{row.product.availableStock ?? 0}</strong>
+                              <strong className="font-mono text-[var(--shop-text)]">{row.product.availableStock ?? 0}</strong>
                             )}
                           </span>
-                          <span className={`flex items-start gap-1.5 text-[10px] ${rowErrors.length ? 'text-amber-200' : (isExistingUpdate && !changes.length ? 'text-[#77736D]' : 'text-emerald-300')}`}>
+                          <span className={`flex items-start gap-1.5 text-[10px] ${rowErrors.length ? 'text-amber-800' : (isExistingUpdate && !changes.length ? 'text-[var(--shop-muted)]' : 'text-emerald-800')}`}>
                             {rowErrors.length ? <AlertTriangle size={13} className="shrink-0" /> : <CheckCircle2 size={13} className="shrink-0" />}
                             {rowErrors.join('; ') || action}
                           </span>
                         </div>
                         {!rowErrors.length && changes.length > 0 && (
-                          <details className="border-t border-white/[0.06]" data-lenis-prevent="true">
-                            <summary className="cursor-pointer list-none px-3 py-2 text-[9px] font-bold uppercase tracking-[0.14em] text-[#B8A77E] hover:bg-white/[0.025] [&::-webkit-details-marker]:hidden">
+                          <details className="border-t border-[var(--shop-border)]" data-lenis-prevent="true">
+                            <summary className="cursor-pointer list-none px-3 py-2 text-[9px] font-bold uppercase tracking-[0.14em] text-[#805d23] hover:bg-[#f2f2f2] [&::-webkit-details-marker]:hidden">
                               Preview {changes.length} {changes.length === 1 ? 'change' : 'changes'}
                             </summary>
-                            <div className="grid gap-px bg-white/[0.05] sm:grid-cols-2">
+                            <div className="grid gap-px bg-[#f2f2f2] sm:grid-cols-2">
                               {changes.map(change => (
-                                <div key={change.key} className="min-w-0 bg-[#0C0C0B] p-3">
-                                  <span className="block text-[8px] font-bold uppercase tracking-[0.14em] text-[#66625C]">{change.label}</span>
+                                <div key={change.key} className="min-w-0 bg-[var(--shop-surface)] p-3">
+                                  <span className="block text-[8px] font-bold uppercase tracking-[0.14em] text-[var(--shop-muted)]">{change.label}</span>
                                   {change.isNew ? (
-                                    <strong className="mt-1 block break-words text-[11px] font-medium text-emerald-200">{change.after}</strong>
+                                    <strong className="mt-1 block break-words text-[11px] font-medium text-emerald-800">{change.after}</strong>
                                   ) : (
                                     <div className="mt-1 grid grid-cols-[1fr_auto_1fr] items-start gap-2 text-[11px]">
-                                      <span className="break-words text-[#77736D] line-through">{change.before || 'Empty'}</span>
-                                      <span className="text-[#5F5A53]">→</span>
-                                      <strong className="break-words font-medium text-[#F1ECE4]">{change.after || 'Empty'}</strong>
+                                      <span className="break-words text-[var(--shop-muted)] line-through">{change.before || 'Empty'}</span>
+                                      <span className="text-[var(--shop-muted)]">→</span>
+                                      <strong className="break-words font-medium text-[var(--shop-text)]">{change.after || 'Empty'}</strong>
                                     </div>
                                   )}
                                 </div>
@@ -431,9 +431,9 @@ export default function AdminCatalogTab({
                       </div>
                     );})}
                   </div>
-                  {importResult && <div className="mt-4 rounded-xl border border-[#C8AE7D]/20 bg-[#C8AE7D]/[0.06] p-4 text-sm text-[#E7E2DA]">Created {importResult.created} and updated {importResult.updated} products. {importResult.failures.length ? `${importResult.failures.length} failed during save.` : 'All valid rows were saved.'}</div>}
+                  {importResult && <div className="mt-4 rounded-xl border border-[#C8AE7D]/20 bg-[#C8AE7D]/[0.06] p-4 text-sm text-[var(--shop-text)]">Created {importResult.created} and updated {importResult.updated} products. {importResult.failures.length ? `${importResult.failures.length} failed during save.` : 'All valid rows were saved.'}</div>}
                 </div>
-                <div className="flex shrink-0 items-center justify-end gap-3 border-t border-white/[0.08] bg-[#11110F] p-4 md:px-6">
+                <div className="flex shrink-0 items-center justify-end gap-3 border-t border-[var(--shop-border)] bg-[var(--shop-surface)] p-4 md:px-6">
                   <button onClick={() => setImportOpen(false)} className="rounded-full px-5 py-2.5 text-[10px] font-bold uppercase tracking-wider text-[#9A958D]">Close</button>
                   <button disabled={transferBusy || importResult || !importRows.some(isRowReady)} onClick={commitImport} className="flex items-center gap-2 rounded-full bg-[#E8E2D8] px-5 py-2.5 text-[10px] font-black uppercase tracking-wider text-[#111] disabled:opacity-40">
                     {transferBusy && <RefreshCw size={13} className="animate-spin" />} Confirm {importRows.filter(isRowReady).length} rows
@@ -446,9 +446,9 @@ export default function AdminCatalogTab({
           {/* Marketplace-style catalog grid */}
           <div className="grid gap-3 md:grid-cols-2 md:gap-4 2xl:grid-cols-3">
             {filteredCars.length === 0 ? (
-              <div className="rounded-2xl border border-dashed border-white/[0.1] bg-[#0A0A09] px-5 py-10 text-center">
-                <p className="text-sm font-semibold text-[#D8D3CB]">No products found</p>
-                <p className="mt-1 text-xs text-[#706C65]">Try another name, product code, or brand.</p>
+              <div className="rounded-2xl border border-dashed border-[var(--shop-border)] bg-[var(--shop-surface)] px-5 py-10 text-center">
+                <p className="text-sm font-semibold text-[var(--shop-text)]">No products found</p>
+                <p className="mt-1 text-xs text-[var(--shop-muted)]">Try another name, product code, or brand.</p>
               </div>
             ) : filteredCars.map(car => {
               const isPoItem = car.isPrebook || car.is_prebook || car.status === 'Pre-Order';
@@ -460,18 +460,18 @@ export default function AdminCatalogTab({
                 <article
                   key={car.id}
                   onClick={() => handleEditProduct(car)}
-                  className="group relative rounded-2xl border border-white/[0.09] bg-[#0A0A09] shadow-[0_14px_40px_rgba(0,0,0,.16)] transition duration-300 hover:-translate-y-0.5 hover:border-[#C8AE7D]/25 hover:shadow-[0_20px_55px_rgba(0,0,0,.3)] active:scale-[0.99]"
+                  className="group relative rounded-2xl border border-[var(--shop-border)] bg-[var(--shop-surface)] shadow-[0_14px_40px_rgba(0,0,0,.16)] transition duration-300 hover:-translate-y-0.5 hover:border-[#C8AE7D]/25 hover:shadow-[0_20px_55px_rgba(0,0,0,.3)] active:scale-[0.99]"
                 >
                   <div className="flex gap-3 p-3.5 md:block md:p-0">
-                    <div className="h-24 w-24 shrink-0 overflow-hidden rounded-xl border border-white/[0.07] bg-[#11110F] md:h-52 md:w-full md:rounded-b-none md:rounded-t-2xl md:border-0 md:border-b">
+                    <div className="h-24 w-24 shrink-0 overflow-hidden rounded-xl border border-[var(--shop-border)] bg-[var(--shop-surface)] md:h-52 md:w-full md:rounded-b-none md:rounded-t-2xl md:border-0 md:border-b">
                       <img src={car.image || '/vault-1.png'} alt="" className="h-full w-full object-contain p-1 md:p-4" />
                     </div>
 
                     <div className="min-w-0 flex-1 py-0.5 md:p-4">
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0">
-                          <p className="truncate text-[10px] font-semibold uppercase tracking-[0.14em] text-[#B8A77E]">{car.brand || 'Unbranded'}</p>
-                          <h4 className="mt-1 line-clamp-2 text-sm font-semibold leading-5 text-[#F4F1EC]">{car.name}</h4>
+                          <p className="truncate text-[10px] font-semibold uppercase tracking-[0.14em] text-[#805d23]">{car.brand || 'Unbranded'}</p>
+                          <h4 className="mt-1 line-clamp-2 text-sm font-semibold leading-5 text-[var(--shop-text)]">{car.name}</h4>
                         </div>
                         <ArrowUpRight size={16} className="mt-0.5 shrink-0 text-[#827D74]" />
                       </div>
@@ -479,65 +479,59 @@ export default function AdminCatalogTab({
                         <span className={`rounded-full border px-2 py-1 text-[8px] font-bold uppercase tracking-[0.12em] ${
                           isPoItem
                             ? 'border-[#C8AE7D]/25 bg-[#C8AE7D]/10 text-[#D7BD85]'
-                            : 'border-emerald-500/20 bg-emerald-500/[0.08] text-emerald-300'
+                            : 'border-emerald-500/20 bg-emerald-500/[0.08] text-emerald-800'
                         }`}>
                           {isPoItem ? 'Pre-booking' : 'In stock'}
                         </span>
                         {(car.isFeatured || car.is_featured) && (
-                          <span className="rounded-full border border-[#E1BD65]/25 bg-[#E1BD65]/10 px-2 py-1 text-[8px] font-bold uppercase tracking-[0.12em] text-[#E1BD65]">Featured</span>
+                          <span className="rounded-full border border-[#E1BD65]/25 bg-[#E1BD65]/10 px-2 py-1 text-[8px] font-bold uppercase tracking-[0.12em] text-[#805d23]">Featured</span>
                         )}
                       </div>
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-3 border-t border-white/[0.07] bg-white/[0.015]">
+                  <div className="grid grid-cols-3 border-t border-[var(--shop-border)] bg-[#f2f2f2]">
                     <div className="min-w-0 px-3 py-2.5">
-                      <span className="block text-[8px] uppercase tracking-[0.14em] text-[#625F59]">Product code</span>
-                      <strong className="mt-1 block truncate font-mono text-[11px] font-medium text-[#C8C3BB]">{car.sku || 'Not set'}</strong>
+                      <span className="block text-[8px] uppercase tracking-[0.14em] text-[var(--shop-muted)]">Product code</span>
+                      <strong className="mt-1 block truncate font-mono text-[11px] font-medium text-[var(--shop-text)]">{car.sku || 'Not set'}</strong>
                     </div>
-                    <div className="min-w-0 border-x border-white/[0.07] px-3 py-2.5">
-                      <span className="block text-[8px] uppercase tracking-[0.14em] text-[#625F59]">Packaging</span>
-                      <strong className="mt-1 block truncate text-[11px] font-medium text-[#C8C3BB]">{casing}</strong>
+                    <div className="min-w-0 border-x border-[var(--shop-border)] px-3 py-2.5">
+                      <span className="block text-[8px] uppercase tracking-[0.14em] text-[var(--shop-muted)]">Packaging</span>
+                      <strong className="mt-1 block truncate text-[11px] font-medium text-[var(--shop-text)]">{casing}</strong>
                     </div>
                     <div className="min-w-0 px-3 py-2.5 text-right">
-                      <span className="block text-[8px] uppercase tracking-[0.14em] text-[#625F59]">Price</span>
-                      <strong className="mt-1 block truncate text-sm font-semibold text-[#F4F1EC]">₹{Number(car.price || 0).toLocaleString('en-IN')}</strong>
+                      <span className="block text-[8px] uppercase tracking-[0.14em] text-[var(--shop-muted)]">Price</span>
+                      <strong className="mt-1 block truncate text-sm font-semibold text-[var(--shop-text)]">₹{Number(car.price || 0).toLocaleString('en-IN')}</strong>
                     </div>
                   </div>
 
-                  <div className="flex items-center justify-between gap-3 border-t border-white/[0.07] p-2.5">
-                    <p className="pl-1 text-[9px] uppercase tracking-[0.12em] text-[#625F59]">Select card to edit</p>
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--shop-border)] p-2.5">
+                    {isPoItem ? <button type="button" className="shop-secondary" disabled={loadingProductId !== null}
+                      onClick={event => { event.stopPropagation(); handleConvertPoToStock(car); }}>
+                      <PackageCheck size={16} aria-hidden="true" /> {loadingProductId === car.id ? 'Marking arrived…' : 'Mark as arrived'}
+                    </button> : <p className="pl-1 text-[9px] uppercase tracking-[0.12em] text-[var(--shop-muted)]">Select card to edit</p>}
                     <details
                       className="group/actions relative"
                       onClick={(event) => event.stopPropagation()}
                     >
-                      <summary className="flex min-h-10 cursor-pointer list-none items-center gap-2 rounded-xl border border-white/[0.1] bg-white/[0.045] px-4 text-[10px] font-bold uppercase tracking-[0.12em] text-[#E7E2DA] transition active:bg-white/[0.08] [&::-webkit-details-marker]:hidden">
+                      <summary className="flex min-h-10 cursor-pointer list-none items-center gap-2 rounded-xl border border-[var(--shop-border)] bg-[#f2f2f2] px-4 text-[10px] font-bold uppercase tracking-[0.12em] text-[var(--shop-text)] transition active:bg-[#f2f2f2] [&::-webkit-details-marker]:hidden">
                         <MoreHorizontal size={15} />
                         Actions
                       </summary>
-                      <div className="absolute bottom-[calc(100%+0.5rem)] right-0 z-20 w-48 overflow-hidden rounded-xl border border-white/[0.11] bg-[#151412] p-1.5 shadow-[0_18px_45px_rgba(0,0,0,.65)]">
+                      <div className="absolute bottom-[calc(100%+0.5rem)] right-0 z-20 w-48 overflow-hidden rounded-xl border border-[var(--shop-border)] bg-[var(--shop-surface)] p-1.5 shadow-[0_18px_45px_rgba(0,0,0,.65)]">
                         <button
                           type="button"
                           onClick={(event) => { event.stopPropagation(); handleEditProduct(car); }}
-                          className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2.5 text-left text-xs font-medium text-[#EEEAE2] transition hover:bg-white/[0.06]"
+                          className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2.5 text-left text-xs font-medium text-[var(--shop-text)] transition hover:bg-[#f2f2f2]"
                         >
-                          <Pencil size={14} className="text-[#C8AE7D]" /> Edit product
+                          <Pencil size={14} className="text-[#805d23]" /> Edit product
                         </button>
-                        {isPoItem && (
-                          <button
-                            type="button"
-                            onClick={(event) => { event.stopPropagation(); handleConvertPoToStock(car.id); }}
-                            className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2.5 text-left text-xs font-medium text-emerald-300 transition hover:bg-emerald-500/[0.08]"
-                          >
-                            <PackageCheck size={14} /> Move to stock
-                          </button>
-                        )}
-                        <div className="my-1 h-px bg-white/[0.07]" />
+                        <div className="my-1 h-px bg-[#f2f2f2]" />
                         <button
                           type="button"
                           onClick={(event) => { event.stopPropagation(); handleDeleteProduct(car.id); }}
                           disabled={loadingProductId !== null || isArchivingProductId !== null}
-                          className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2.5 text-left text-xs font-medium text-red-300 transition hover:bg-red-500/[0.08] disabled:opacity-40"
+                          className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2.5 text-left text-xs font-medium text-red-800 transition hover:bg-red-500/[0.08] disabled:opacity-40"
                         >
                           {isArchivingProductId === car.id ? <RefreshCw className="animate-spin" size={14} /> : <Trash2 size={14} />}
                           Delete product
@@ -550,92 +544,6 @@ export default function AdminCatalogTab({
             })}
           </div>
 
-          {/* Legacy table retained in source for reference; card grid is the active catalog UI. */}
-          <div className="hidden">
-            <table className="w-full text-left border-collapse text-xs">
-              <thead>
-                <tr className="border-b border-white/[0.07] bg-[#11110F] text-[9px] uppercase tracking-widest text-[#77736D]">
-                  <th className="p-4 font-bold">Casting</th>
-                  <th className="p-4 font-bold">SKU</th>
-                  <th className="p-4 font-bold">Type</th>
-                  <th className="p-4 font-bold">Selling Price</th>
-                  <th className="p-4 font-bold text-right">Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                {filteredCars.map(car => {
-                  const isPoItem = car.isPrebook || car.is_prebook || car.status === 'Pre-Order';
-                  return (
-                    <tr 
-                      key={car.id} 
-                      onClick={() => handleEditProduct(car)}
-                      onKeyDown={(event) => {
-                        if (event.key === 'Enter' || event.key === ' ') {
-                          event.preventDefault();
-                          handleEditProduct(car);
-                        }
-                      }}
-                      tabIndex={0}
-                      aria-label={`Edit ${car.name}`}
-                      className="cursor-pointer border-b border-white/5 transition-colors hover:bg-[#C8AE7D]/[0.045] focus-visible:bg-[#C8AE7D]/[0.06] focus-visible:outline-none"
-                    >
-                      <td className="p-4 flex items-center gap-3">
-                        <img src={car.image || '/vault-1.png'} className="w-10 h-8 object-cover rounded border border-white/5" />
-                        <div>
-                          <div className="flex items-center gap-1.5">
-                            <span className="font-bold text-white block">{car.name}</span>
-                            {(car.isFeatured || car.is_featured) && (
-                              <span className="px-1.5 py-0.5 rounded text-[8px] font-black uppercase tracking-wider bg-[#E1BD65]/20 text-[#E1BD65] border border-[#E1BD65]/40 flex items-center gap-0.5" title="Featured on Homepage">
-                                ★ Featured
-                              </span>
-                            )}
-                          </div>
-                          <span className="text-[10px] text-[#888888] uppercase tracking-wider">{car.brand} • {car.category} • {Array.isArray(car.casing_types || car.casingTypes) ? (car.casing_types || car.casingTypes).join(', ') : (car.casing || car.casingType || 'Blister')}</span>
-                        </div>
-                      </td>
-                      <td className="p-4 font-mono text-[#888888]">{car.sku}</td>
-                      <td className="p-4">
-                        {isPoItem ? (
-                          <span className="px-2 py-0.5 rounded text-[9px] font-black uppercase tracking-wider bg-[#ff5500]/15 text-[#ff5500] border border-[#ff5500]/30 shadow-[0_0_10px_rgba(225,6,0,0.15)] animate-pulse">
-                            Pre-booking
-                          </span>
-                        ) : (
-                          <span className="px-2 py-0.5 rounded text-[9px] font-black uppercase tracking-wider bg-green-500/15 text-green-400 border border-green-500/30">
-                            In-Stock
-                          </span>
-                        )}
-                      </td>
-                      <td className="p-4 font-mono">
-                        <div className="text-white font-bold">₹{car.price}</div>
-                      </td>
-                      <td className="p-4 text-right whitespace-nowrap">
-                        <div className="flex items-center justify-end gap-1.5 whitespace-nowrap">
-                          {isPoItem && (
-                            <button
-                              onClick={(event) => { event.stopPropagation(); handleConvertPoToStock(car.id); }}
-                              title="Convert PO to In-Stock"
-                              className="px-2 py-1 rounded bg-green-500/10 hover:bg-green-500/20 text-green-400 font-bold text-[9px] uppercase tracking-wider border border-green-500/30 transition-all cursor-pointer inline-flex items-center gap-1 active:scale-95 whitespace-nowrap"
-                            >
-                              ✓ To Stock
-                            </button>
-                          )}
-                          {loadingProductId === car.id && <RefreshCw className="mr-2 animate-spin text-[#E1BD65]" size={13} />}
-                          <button 
-                            onClick={(event) => { event.stopPropagation(); handleDeleteProduct(car.id); }}
-                            disabled={loadingProductId !== null || isArchivingProductId !== null}
-                            title="Delete Casting"
-                            className="text-red-400 hover:text-red-300 p-1.5 rounded bg-red-500/5 hover:bg-red-500/10 transition-colors border border-red-500/10 cursor-pointer inline-flex disabled:opacity-40 disabled:cursor-not-allowed"
-                          >
-                            {isArchivingProductId === car.id ? <RefreshCw className="animate-spin" size={12} /> : <Trash2 size={12} />}
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
           <Pagination
             currentPage={inventoryPage}
             totalPages={inventoryTotalPages}
@@ -648,7 +556,7 @@ export default function AdminCatalogTab({
 
 
       {catalogSubTab === 'lookups' && (
-        <div className="bg-[#141414] border border-white/5 rounded-2xl p-6">
+        <div className="bg-[var(--shop-surface)] border border-[var(--shop-border)] rounded-2xl p-6">
           <MasterData />
         </div>
       )}
