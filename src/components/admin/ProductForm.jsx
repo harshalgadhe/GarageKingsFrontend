@@ -443,7 +443,7 @@ export default function ProductForm({
                         onClick={() => setSubtags(prev => prev.filter((_, i) => i !== idx))}
                         className="text-[var(--shop-muted)] hover:text-red-400 cursor-pointer text-xs leading-none"
                       >
-                        âœ•
+                        ×
                       </button>
                     </span>
                   ))}
@@ -488,7 +488,7 @@ export default function ProductForm({
             {/* Price */}
             <div>
               <label className="block text-[10px] font-bold text-[var(--shop-muted)] uppercase tracking-widest mb-1">
-                Price (â‚¹) *
+                Price (₹) *
               </label>
               <input
                 type="number"
@@ -521,7 +521,7 @@ export default function ProductForm({
             {isPrebook && (
               <div className="md:col-span-3">
                 <label className="block text-[10px] font-bold text-[#ff5500] uppercase tracking-widest mb-1">
-                  PO Advance Deposit (â‚¹)
+                  PO Advance Deposit (₹)
                 </label>
                 <input
                   type="number"

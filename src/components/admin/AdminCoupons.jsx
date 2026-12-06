@@ -25,7 +25,7 @@ export default function AdminCoupons() {
   const [error, setError] = useState('');
   useEffect(() => { getCoupons().then(setCoupons).catch(err => setError(err.message)); }, []);
   useEffect(() => {
-    if (discountScope !== 'products' || scope !== 'selected') return;
+    if (discountScope !== 'products' || scope === 'all') return;
     let active = true;
     const timer = setTimeout(() => {
       getAdminProducts(1, 12, search).then(data => { if (active) setProducts(data.products || []); })
@@ -39,8 +39,8 @@ export default function AdminCoupons() {
     const form = event.currentTarget;
     const values = new FormData(form);
     const customerEmails = String(values.get('emails') || '').split(/[\n,]+/).map(email => email.trim()).filter(Boolean);
-    if ((discountScope === 'products' && scope === 'selected' && !selected.length) || (audience === 'selected' && !customerEmails.length)) {
-      setError('Add eligible products or customer emails before saving.');
+    if ((discountScope === 'products' && scope !== 'all' && !selected.length) || (audience === 'selected' && !customerEmails.length)) {
+      setError('Select the applicable models or enter eligible customer emails before saving.');
       return;
     }
     setBusy(true); setError(''); setMessage('');
@@ -54,6 +54,7 @@ export default function AdminCoupons() {
         maxUses: values.get('maxUses'), expiresAt, startsAt, oncePerCustomer: values.has('oncePerCustomer'),
         customerEmails: audience === 'selected' ? customerEmails : [],
         productIds: discountScope === 'products' && scope === 'selected' ? selected.map(product => product.id) : [],
+        excludedProductIds: discountScope === 'products' && scope === 'excluded' ? selected.map(product => product.id) : [],
       });
       setCoupons(items => [saved, ...items]);
       setMessage(`Coupon ${saved.id} created.`);
@@ -85,10 +86,11 @@ export default function AdminCoupons() {
           </fieldset>
           <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="oncePerCustomer" defaultChecked /> One use per customer</label>
           <label className="text-sm">Eligible customers<select value={audience} onChange={e => setAudience(e.target.value)} className={input}><option value="all">All customers</option><option value="selected">One or more email addresses</option></select></label>
-          {discountScope === 'products' && <label className="text-sm">Eligible products<select value={scope} onChange={e => setScope(e.target.value)} className={input}><option value="all">All eligible models</option><option value="selected">Selected models</option></select></label>}
+          {discountScope === 'products' && <label className="text-sm">Eligible products<select value={scope} onChange={e => { setScope(e.target.value); setSelected([]); }} className={input}><option value="all">All eligible models</option><option value="selected">Selected models</option><option value="excluded">All except selected models</option></select></label>}
         </div>
         {audience === 'selected' && <label className="block text-sm">Customer emails <span className="text-[var(--shop-muted)]">(comma or line separated)</span><textarea name="emails" rows={3} required className={input} /></label>}
-        {discountScope === 'products' && scope === 'selected' && <div className="space-y-2">
+        {discountScope === 'products' && scope !== 'all' && <div className="space-y-2">
+          {scope === 'excluded' && <p className="text-sm">Select models to exclude from this coupon.</p>}
           <label className="block text-sm">Find models<input value={search} onChange={e => setSearch(e.target.value)} placeholder="Name or SKU" className={input} /></label>
           <div className="max-h-48 overflow-y-auto rounded-lg border border-[var(--shop-border)] p-2">
             {products.map(product => <label key={product.id} className="flex items-center gap-2 p-2 text-sm">
@@ -107,6 +109,7 @@ export default function AdminCoupons() {
         <div><strong>{coupon.id}</strong> · {coupon.type === 'fixed' ? `₹${coupon.value}` : `${coupon.value}%`}
           <p className="mt-1 text-xs text-[var(--shop-muted)]">{coupon.uses}/{coupon.maxUses} used or reserved · Expires {formatDate(coupon.expiresAt)}</p>
           <p className="mt-1 text-xs text-[var(--shop-muted)]">{coupon.customerEmails.length || 'All'} customers · {coupon.scope === 'shipping' ? 'Shipping only' : `${coupon.productIds.length || 'All'} models`}</p>
+          {coupon.excludedProductIds?.length > 0 && <p className="text-xs text-[var(--shop-muted)]">{coupon.excludedProductIds.length} models excluded</p>}
         </div>
         {coupon.active ? <button type="button" disabled={busy} className="shop-secondary text-red-800" onClick={async () => {
           setBusy(true); setError('');

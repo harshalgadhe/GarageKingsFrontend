@@ -15,8 +15,8 @@ export default function AdminSale() {
     let active = true;
     getAdminSale().then(data => {
       if (!active) return;
-      setSale(data);
-      setScope(data.productIds.length ? 'selected' : 'all');
+      setSale({ ...data, excludedProductIds: data.excludedProductIds || [] });
+      setScope(data.productIds.length ? 'selected' : data.excludedProductIds?.length ? 'excluded' : 'all');
     }).catch(failure => { if (active) setError(failure.message); });
     return () => { active = false; };
   }, []);
@@ -36,22 +36,24 @@ export default function AdminSale() {
     setError('');
     setNotice('');
     try {
-      setSale(await saveAdminSale({ ...sale, productIds: scope === 'all' ? [] : sale.productIds }));
+      setSale(await saveAdminSale({ ...sale, productIds: scope === 'selected' ? sale.productIds : [], excludedProductIds: scope === 'excluded' ? sale.excludedProductIds : [] }));
       setNotice('Sale settings saved.');
     } catch (failure) { setError(failure.message); }
     finally { setBusy(false); }
   }
 
+  const listKey = scope === 'excluded' ? 'excludedProductIds' : 'productIds';
+  const selected = sale?.[listKey] || [];
   const toggle = id => setSale(current => ({
     ...current,
-    productIds: current.productIds.includes(id) ? current.productIds.filter(value => value !== id) : [...current.productIds, id],
+    [listKey]: selected.includes(id) ? selected.filter(value => value !== id) : [...selected, id],
   }));
 
   return <section className="max-w-2xl space-y-4">
     <p className="text-sm text-[var(--shop-muted)]">Apply a percentage discount automatically. The catalog price becomes the crossed-out original price.</p>
     {error && <p role="alert" className="text-sm text-red-800">{error}</p>}
     {notice && <p role="status" className="text-sm text-emerald-800">{notice}</p>}
-    {!sale && !error && <p role="status">Loading sale settingsÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¦</p>}
+    {!sale && !error && <p role="status">Loading sale settings…</p>}
     {sale && <>
       <form id="percentage-sale" onSubmit={save} className="shop-panel grid gap-4 p-4">
         <label className="flex min-h-11 items-center gap-2"><input type="checkbox" checked={sale.enabled} onChange={event => setSale({ ...sale, enabled: event.target.checked })} /> Enable sale</label>
@@ -69,28 +71,30 @@ export default function AdminSale() {
           <select value={scope} onChange={event => setScope(event.target.value)} className="shop-field px-3">
             <option value="all">All products</option>
             <option value="selected">Selected products</option>
+            <option value="excluded">All except selected products</option>
           </select>
         </label>
         {scope === 'selected' && <p className="text-sm text-[var(--shop-muted)]">Only selected models that match the inventory type receive the discount.</p>}
       </form>
-      {scope === 'selected' && <>
+      {scope !== 'all' && <>
+        {scope === 'excluded' && <p className="text-sm">Select models to exclude from this sale.</p>}
         <form onSubmit={search} className="flex flex-wrap gap-2">
           <input type="search" aria-label="Find a model" placeholder="Model name or SKU" value={query} onChange={event => setQuery(event.target.value)} className="shop-field min-w-0 flex-1 px-3" />
           <button className="shop-secondary" disabled={!query.trim() || searching}>Search</button>
         </form>
         {matches?.length === 0 && <p>No matching models.</p>}
         {matches?.map(model => <label key={model.id} className="flex min-h-11 items-center gap-2 text-sm">
-          <input type="checkbox" checked={sale.productIds.includes(model.id)} onChange={() => toggle(model.id)} /> <span>{model.name}{model.sku && <span className="ml-2 text-[var(--shop-muted)]">{model.sku}</span>}</span>
+          <input type="checkbox" checked={selected.includes(model.id)} onChange={() => toggle(model.id)} /> <span>{model.name}{model.sku && <span className="ml-2 text-[var(--shop-muted)]">{model.sku}</span>}</span>
         </label>)}
         <details>
-          <summary className="shop-back cursor-pointer">{sale.productIds.length} selected</summary>
-          {sale.productIds.map(id => <div key={id} className="flex flex-wrap items-center justify-between gap-2 text-sm">
+          <summary className="shop-back cursor-pointer">{selected.length} {scope === 'excluded' ? 'excluded' : 'selected'}</summary>
+          {selected.map(id => <div key={id} className="flex flex-wrap items-center justify-between gap-2 text-sm">
             {matches?.find(model => model.id === id)?.name || sale.productNames?.[id] || id}
             <button type="button" className="shop-secondary" onClick={() => toggle(id)}>Remove</button>
           </div>)}
         </details>
       </>}
-      <button type="submit" form="percentage-sale" className="shop-primary" disabled={busy || (scope === 'selected' && !sale.productIds.length)}>{busy ? 'SavingÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¦' : 'Save sale'}</button>
+      <button type="submit" form="percentage-sale" className="shop-primary" disabled={busy || (scope !== 'all' && !selected.length)}>{busy ? 'Saving…' : 'Save sale'}</button>
     </>}
   </section>;
 }
