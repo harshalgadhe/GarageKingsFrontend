@@ -1,4 +1,6 @@
 // Shared receipt renderer for both screen preview and print portal
+const preorderTerms = 'Pre-order deposits are non-refundable unless Garage Kings India cannot fulfill the order.';
+
 export default function ReceiptBody({ r, forPrint = false }) {
   const items    = r.items || [];
   const subtotal = items.reduce((s, it) => s + Number(it.qty) * (Number(it.amount) || 0), 0);
@@ -11,6 +13,11 @@ export default function ReceiptBody({ r, forPrint = false }) {
   const summaryRow = { fontSize:"11px", display:"flex", justifyContent:"space-between", gap:"8px", width:"min(100%, 320px)", color:"#374151", marginBottom:"4px" };
   const total    = r.amountPaid != null ? Number(r.amountPaid) : subtotal + shipping + taxAmt - discount;
   const pending  = r.amountPaid != null || r.formatType === "prebooking" ? Number(r.pendingBalance || 0) : 0;
+  const itemized = ['prebooking', 'mixed'].includes(r.formatType);
+  const quantity = items.reduce((sum, item) => sum + (Number(item.qty) || 0), 0);
+  const columns = itemized ? '2.2em minmax(0, 1fr) repeat(3, 6em)' : '2.2em minmax(0, 1fr) 7em';
+  const row = { display: 'grid', gridTemplateColumns: columns, gap: '5px', padding: '8px 5px', fontSize: '11px' };
+  const money = { textAlign: 'right', fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' };
 
   const wrapStyle = {
     color: "#000",
@@ -47,6 +54,12 @@ export default function ReceiptBody({ r, forPrint = false }) {
           </div>
 
           {/* To */}
+          {r.originalPreorderNumber && (
+            <div style={{ ...summaryRow, display:'grid', marginBottom:'16px' }}>
+              <div><strong>Original pre-order</strong> {r.originalPreorderNumber}</div>
+              {r.depositReceiptNumber && <div><strong>Deposit receipt</strong> {r.depositReceiptNumber}</div>}
+            </div>
+          )}
           <div style={{ marginBottom:"24px" }}>
             <div style={{ fontSize:"11.5px", fontWeight:"bold", backgroundColor:"#2b95c9", color:"#fff", padding:"5px 12px", letterSpacing:"0.05em", borderRadius:"2px", marginBottom:"8px" }}>To</div>
             <div style={{ fontSize:"11px", color:"#1f2937", paddingLeft:"4px" }}>
@@ -60,27 +73,36 @@ export default function ReceiptBody({ r, forPrint = false }) {
 
           {/* Items table */}
           <div style={{ marginBottom:"24px" }}>
-            <div style={{ fontSize:"11.5px", fontWeight:"bold", backgroundColor:"#2b95c9", color:"#fff", padding:"7px 16px", letterSpacing:"0.05em", display:"grid", gridTemplateColumns:"repeat(12,minmax(0,1fr))", gap:"8px", borderRadius:"2px" }}>
-              <div style={{ gridColumn:"span 2", textAlign:"center" }}>Qty</div>
-              <div style={{ gridColumn:"span 7" }}>Description</div>
-              <div style={{ gridColumn:"span 3", textAlign:"right" }}>Amount</div>
+            <div style={{ ...row, fontWeight:"bold", backgroundColor:"#2b95c9", color:"#fff", borderRadius:"2px" }}>
+              <div style={{ textAlign:"center" }}>Qty</div>
+              <div>Description</div>
+              {itemized && <div style={money}>Unit price</div>}
+              <div style={money}>{itemized ? (discount > 0 ? 'Due upfront' : 'Paid') : 'Amount'}</div>
+              {itemized && <div style={money}>Pending</div>}
             </div>
-            <div style={{ borderBottom:"1px solid #e5e7eb", paddingLeft:"4px", paddingRight:"4px" }}>
+            <div style={{ borderBottom:"1px solid #e5e7eb" }}>
               {items.map((it, i) => (
-                <div key={i} data-receipt-page-break style={{ breakInside:"avoid", borderTop: i>0?"1px solid #f3f4f6":"none", display:"grid", gridTemplateColumns:"repeat(12,minmax(0,1fr))", gap:"8px", padding:"8px 0" }}>
-                  <div style={{ gridColumn:"span 2", textAlign:"center", color:"#4b5563" }}>{it.qty}</div>
-                  <div style={{ gridColumn:"span 7", color:"#1f2937" }}>{it.description}</div>
-                  <div style={{ gridColumn:"span 3", textAlign:"right", fontFamily:"monospace", fontWeight:"600", color:"#111827" }}>&#x20B9;{fmt(Number(it.qty)*(Number(it.amount)||0))}</div>
+                <div key={i} data-receipt-page-break style={{ ...row, breakInside:"avoid", borderTop: i>0?"1px solid #f3f4f6":"none" }}>
+                  <div style={{ textAlign:"center", color:"#4b5563" }}>{it.qty}</div>
+                  <div style={{ color:"#1f2937", overflowWrap:"anywhere" }}>
+                    {it.description}
+                    {itemized && it.eta && <div style={{ color:'#9a3412', marginTop:2 }}>ETA {it.eta}</div>}
+                  </div>
+                  {itemized && <div style={money}>{it.unitPrice == null ? '—' : `₹${fmt(it.unitPrice)}`}</div>}
+                  <div style={{ ...money, fontWeight:600 }}>₹{fmt(it.linePaidAmount ?? Number(it.qty) * (Number(it.amount) || 0))}</div>
+                  {itemized && <div style={{ ...money, color:'#b91c1c' }}>{it.pendingBalance == null ? '—' : `₹${fmt(it.pendingBalance)}`}</div>}
                 </div>
               ))}
               {r.includeShipping && (
-                <div data-receipt-page-break style={{ borderTop:"1px solid #f3f4f6", display:"grid", gridTemplateColumns:"repeat(12,minmax(0,1fr))", gap:"8px", padding:"8px 0" }}>
-                  <div style={{ gridColumn:"span 2", textAlign:"center", color:"#4b5563" }}>1</div>
-                  <div style={{ gridColumn:"span 7", color:"#1f2937" }}>Shipping Charges</div>
-                  <div style={{ gridColumn:"span 3", textAlign:"right", fontFamily:"monospace", fontWeight:"600", color:"#111827" }}>&#x20B9;{fmt(shipping)}</div>
+                <div data-receipt-page-break style={{ ...row, borderTop:"1px solid #f3f4f6" }}>
+                  <div style={{ textAlign:"center", color:"#4b5563" }}>1</div>
+                  <div>Shipping charges</div>
+                  {itemized && <div />}
+                  <div style={{ ...money, fontWeight:600 }}>₹{fmt(shipping)}</div>
                 </div>
               )}
             </div>
+            {quantity > 0 && <div data-receipt-page-break style={{ fontSize:'11px', marginTop:'8px' }}>Total quantity <strong>{quantity}</strong></div>}
           </div>
         </div>
 
@@ -117,8 +139,13 @@ export default function ReceiptBody({ r, forPrint = false }) {
               </div>
             )}
           </div>
-          {r.footerNote && (
-            <div data-receipt-page-break style={{ marginTop: forPrint ? "28px" : "40px", fontSize:"11px", textAlign:"center", color:"#374151", lineHeight:"1.5" }}>{r.footerNote}</div>
+          {(r.footerNote || itemized) && (
+            <div data-receipt-page-break style={{ marginTop: forPrint ? "22px" : "24px", fontSize:"11px", textAlign:"center", color:"#374151", lineHeight:"1.5" }}>
+              {r.footerNote || (itemized && <>
+                {pending > 0 && <div>The remaining balance is due when stock arrives.</div>}
+                <div>{preorderTerms}</div>
+              </>)}
+            </div>
           )}
         </div>
       </div>

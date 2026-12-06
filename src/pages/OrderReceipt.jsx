@@ -16,7 +16,7 @@ export default function OrderReceipt() {
   useEffect(() => {
     let active = true;
     getOrderReceipt(id).then(data => {
-      if (active) setResult({ id, receipt: { ...data, dateString: formatReceiptDate(data.receiptDate), footerNote: data.footerNote || 'Thank you for choosing Garage Kings!' } });
+      if (active) setResult({ id, receipt: { ...data, dateString: formatReceiptDate(data.receiptDate) } });
     }).catch(error => {
       if (active) setResult({ id, error: error.message });
     });

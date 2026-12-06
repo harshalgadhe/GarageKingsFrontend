@@ -195,7 +195,6 @@ export default function ProductDetail() {
   const facts = [
     ['Brand', product.brand || 'Not specified'],
     ['Model ID', modelId || 'Not specified'],
-    ['Availability', soldOut ? 'Sold out' : preOrder ? 'Pre-booking' : 'Available'],
   ]
 
   return (
