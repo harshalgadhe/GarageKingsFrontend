@@ -83,7 +83,7 @@ export default function ShopProductCard({ product, className = '', preview = fal
           {preorder && validDeposit && <small>{formatPrice(deposit)} deposit today</small>}
         </div>
         {preview ? <span className={`shop-card__action ${canAdd ? 'shop-card__action--add' : ''}`}>{canAdd ? 'Add to cart' : preorder && inStock ? 'Pre-order details' : 'View details'}</span> : canAdd ? (quantity
-          ? <div className="shop-card__action shop-card-stepper">
+          ? <div className="shop-card__action shop-card-stepper shop-card__stepper-enter">
               <button ref={primaryControl} type="button" onClick={event => changeQuantity(event, -1)} aria-label={`Decrease quantity of ${product.name}`}><Minus size={16} aria-hidden="true" /></button>
               <span key={quantity} className="shop-quantity-value tabular-nums" aria-label={`Quantity of ${product.name}`}>{quantity}</span>
               <button type="button" onClick={event => changeQuantity(event, 1)} disabled={quantity >= limit} aria-label={`Increase quantity of ${product.name}`}><Plus size={16} aria-hidden="true" /></button>

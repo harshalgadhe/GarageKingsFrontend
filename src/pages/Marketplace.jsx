@@ -1,4 +1,5 @@
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect, useRef, useSyncExternalStore } from 'react'
+import { ArrowRight, ShoppingBag } from 'lucide-react'
 import { getCars, getBrands, getCollectorPicks } from '../lib/db'
 import { logError } from '../lib/telemetry'
 import Navigation from '../components/Navigation'
@@ -7,8 +8,10 @@ import Footer from '../components/Footer'
 import { MarketplaceGridSkeleton } from '../components/Skeletons'
 import ShopProductCard from '../components/common/ShopProductCard'
 import CommandBar from '../components/common/CommandBar'
+import { countCartModels, subscribeCart } from '../lib/cart'
 
 export default function Marketplace() {
+  const cartCount = useSyncExternalStore(subscribeCart, countCartModels)
   const [cars, setCars] = useState([])
   const [backendBrands, setBackendBrands] = useState([])
   const [isLoading, setIsLoading] = useState(true)
@@ -211,7 +214,13 @@ export default function Marketplace() {
   return (
     <div className="shop-page garage-storefront shop-floor shop-warm min-h-[100svh] pt-16">
       <Navigation shopFloor />
-      <main ref={catalog} id="catalog" tabIndex={-1} className="scroll-mt-20">
+      <main ref={catalog} id="catalog" tabIndex={-1} className={`scroll-mt-20${cartCount ? ' catalog-cart-visible' : ''}`}>
+        {cartCount > 0 && <Link to="/cart" className="catalog-cart-dock shop-primary lg:hidden">
+          <ShoppingBag size={18} aria-hidden="true" />
+          <span>View cart</span>
+          <span className="ml-auto">{cartCount} {cartCount === 1 ? 'model' : 'models'}</span>
+          <ArrowRight size={16} aria-hidden="true" />
+        </Link>}
         <div className="mx-auto max-w-7xl px-4 pt-5 sm:px-6">
           <h1 className="shop-heading">Diecast models</h1>
         </div>

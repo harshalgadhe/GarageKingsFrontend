@@ -220,9 +220,10 @@ export default function ProductDetail() {
                 className="relative z-10 flex min-h-0 w-full flex-1 touch-pan-y select-none items-center justify-center"
                 onTouchStart={handleGalleryTouchStart}
                 onTouchEnd={handleGalleryTouchEnd}
+                onTouchCancel={() => { galleryTouchStart.current = null }}
               >
                 {activeImage ? (
-                  <div className="flex max-h-full max-w-full overflow-hidden rounded-xl">
+                  <div key={activeImage} className="model-photo-enter flex max-h-full max-w-full overflow-hidden rounded-xl">
                     <img src={activeImage} alt={`${product.brand || ''} ${product.name}`} draggable="false" className="block max-h-full max-w-full object-contain" />
                   </div>
                 ) : (
