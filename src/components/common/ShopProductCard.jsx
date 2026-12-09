@@ -9,7 +9,6 @@ const formatPrice = value => money.format(value).replace(/\.00$/, '');
 
 export default function ShopProductCard({ product, className = '', preview = false, showCollectorNote = false }) {
   const [failedImage, setFailedImage] = useState(null);
-  const [portraitImage, setPortraitImage] = useState(null);
   const [message, setMessage] = useState('');
   const primaryControl = useRef(null);
   const moveFocus = useRef(false);
@@ -63,12 +62,9 @@ export default function ShopProductCard({ product, className = '', preview = fal
 
   return (
     <article className={`shop-card ${className}`}>
-      <Media {...(!preview ? { to: path, 'aria-label': `View ${product.name}` } : {})} className="shop-card__media" data-portrait={Boolean(image && portraitImage === image)}>
+      <Media {...(!preview ? { to: path, 'aria-label': `View ${product.name}` } : {})} className="shop-card__media">
         {image && image !== failedImage
           ? <img src={image} alt="" loading="lazy" decoding="async"
-              onLoad={({ currentTarget }) => {
-                if (currentTarget.naturalHeight >= currentTarget.naturalWidth) setPortraitImage(image);
-              }}
               onError={() => setFailedImage(image)} />
           : <Image size={24} aria-hidden="true" />}
       </Media>
@@ -77,20 +73,26 @@ export default function ShopProductCard({ product, className = '', preview = fal
         <h3>{preview ? <span>{product.name}</span> : <Link to={path} title={product.name}>{product.name}</Link>}</h3>
         <p className="shop-card__availability">{!inStock ? 'Out of stock' : preorder ? 'Pre-order' : 'In stock'}</p>
         {note && <div className="collector-note"><strong>Why we picked it</strong><p>{note}</p></div>}
-        <div className="shop-card__price">
-          {product.originalPrice > price && <del className="mr-2 text-xs font-medium text-[var(--shop-muted)]">{formatPrice(product.originalPrice)}</del>}
-          {priced ? formatPrice(price) : 'Price on enquiry'}
-          {preorder && validDeposit && <small>{formatPrice(deposit)} deposit today</small>}
-        </div>
-        {preview ? <span className={`shop-card__action ${canAdd ? 'shop-card__action--add' : ''}`}>{canAdd ? 'Add to cart' : preorder && inStock ? 'Pre-order details' : 'View details'}</span> : canAdd ? (quantity
+        <div className="shop-card__purchase">
+          <div className="shop-card__price">
+            {preorder && validDeposit ? <>
+              <strong>{formatPrice(deposit)}</strong><small>deposit today</small>
+              <small>{formatPrice(price)} total {product.originalPrice > price && <del>{formatPrice(product.originalPrice)}</del>}</small>
+            </> : <>
+              <strong>{priced ? formatPrice(price) : 'Price on enquiry'}</strong>
+              {product.originalPrice > price && <small><del>{formatPrice(product.originalPrice)}</del></small>}
+            </>}
+          </div>
+          {preview ? <span className={`shop-card__action ${canAdd ? 'shop-card__action--add' : ''}`}>{canAdd ? 'Add' : preorder && inStock ? 'Pre-order details' : 'View details'}{canAdd && <Plus size={14} aria-hidden="true" />}</span> : canAdd ? (quantity
           ? <div className="shop-card__action shop-card-stepper shop-card__stepper-enter">
               <button ref={primaryControl} type="button" onClick={event => changeQuantity(event, -1)} aria-label={`Decrease quantity of ${product.name}`}><Minus size={16} aria-hidden="true" /></button>
               <span key={quantity} className="shop-quantity-value tabular-nums" aria-label={`Quantity of ${product.name}`}>{quantity}</span>
               <button type="button" onClick={event => changeQuantity(event, 1)} disabled={quantity >= limit} aria-label={`Increase quantity of ${product.name}`}><Plus size={16} aria-hidden="true" /></button>
             </div>
           : <button ref={primaryControl} type="button" onClick={add} className="shop-card__action shop-card__action--add"
-              aria-label={`Add ${product.name} to cart`}><Plus size={16} aria-hidden="true" /> Add to cart</button>)
+              aria-label={`Add ${product.name} to cart`}>Add <Plus size={14} aria-hidden="true" /></button>)
           : <Link to={path} className="shop-card__action">{preorder && inStock ? 'Pre-order details' : 'View details'} <ArrowUpRight size={15} aria-hidden="true" /></Link>}
+        </div>
         {message && <p role="status" className={quantity || !message.startsWith('Your cart') ? 'sr-only' : 'shop-card__meta'}>{message}</p>}
       </div>
     </article>
