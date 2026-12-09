@@ -1053,6 +1053,7 @@ h1, h2, h3, h4, h5, h6 {
   .collector-picks .collector-note { padding-block: .4rem; }
 }
 
+.storefront-pick__note-label { display: none; }
 .storefront-pick__note {
   display: -webkit-box;
   overflow: hidden;
@@ -1062,4 +1063,26 @@ h1, h2, h3, h4, h5, h6 {
   color: var(--shop-muted);
   font-size: .75rem;
   line-height: 1.35;
+}
+
+@media (min-width: 1024px) {
+  .storefront-picks {
+    grid-auto-columns: calc((100% - 3rem) / 3);
+    grid-template-rows: auto auto auto;
+    gap: 0 1.5rem;
+    padding-inline: 0;
+  }
+  .storefront-pick {
+    grid-row: span 3;
+    grid-template-rows: subgrid;
+    gap: 0;
+    border: 1px solid #ded4c6;
+    border-radius: .875rem;
+    background: #fffcf6;
+  }
+  .storefront-pick__photo { aspect-ratio: 16 / 10; border-radius: calc(.875rem - 1px) calc(.875rem - 1px) 0 0; background: #ede8df; }
+  .storefront-pick__name { display: block; padding: .85rem 1rem .7rem; color: #2e2722; font-size: 1rem; }
+  .storefront-pick__note-block { display: block; margin: 0 1rem; padding: .6rem 0 1rem; border-top: 1px solid #ded4c6; }
+  .storefront-pick__note-label { display: block; margin-bottom: .25rem; color: #805d23; font-size: .8125rem; font-weight: 700; }
+  .storefront-pick__note { display: block; max-width: 42ch; color: #52463c; white-space: pre-line; font-size: .875rem; line-height: 1.55; }
 }

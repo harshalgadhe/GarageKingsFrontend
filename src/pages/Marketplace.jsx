@@ -303,8 +303,8 @@ export default function Marketplace() {
               {cars.slice(0, firstRowSize).map(car => <ShopProductCard key={car.id} product={car} />)}
               {showPicks && (
                 <section ref={picksSection} className="col-span-full my-2 border-y border-[var(--shop-border)] py-3" aria-labelledby="storefront-picks">
-                  <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-                    <h2 id="storefront-picks" className="text-xl font-semibold">Collector picks</h2>
+                  <div className="mb-3 flex flex-wrap items-center justify-between gap-2 lg:justify-start lg:gap-4">
+                    <h2 id="storefront-picks" className="text-xl font-semibold lg:text-2xl">Collector picks</h2>
                     <Link to="/collections" className="storefront-picks__view-all" aria-label="View all Collector Picks">View all <ArrowRight size={15} aria-hidden="true" /></Link>
                   </div>
                   <div className="storefront-picks" role="group" aria-label="Featured models" tabIndex={0}>
@@ -314,7 +314,10 @@ export default function Marketplace() {
                           {product.image && <img src={product.image} alt="" loading="lazy" decoding="async" />}
                         </span>
                         <span className="storefront-pick__name">{product.name}</span>
-                        {product.collectorNote && <span className="storefront-pick__note">{product.collectorNote}</span>}
+                        {product.collectorNote && <span className="storefront-pick__note-block">
+                          <span className="storefront-pick__note-label">Why we picked it</span>
+                          <span className="storefront-pick__note">{product.collectorNote}</span>
+                        </span>}
                       </Link>
                     ))}
                   </div>
