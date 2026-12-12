@@ -14,6 +14,10 @@ export default function AdminCatalogTab({
   setIsAddingProduct,
   inventorySearchQuery,
   setInventorySearchQuery,
+  missingPrice,
+  missingPhoto,
+  onMissingPriceChange,
+  onMissingPhotoChange,
   filteredCars,
   handleConvertPoToStock,
   handleEditProduct,
@@ -307,7 +311,7 @@ export default function AdminCatalogTab({
                 placeholder="Search castings by name, SKU, brand..."
                 value={inventorySearchQuery}
                 onChange={(e) => setInventorySearchQuery(e.target.value)}
-                className="bg-transparent border-none text-xs text-white placeholder-zinc-600 focus:outline-none w-full"
+                className="w-full border-none bg-transparent text-xs text-[var(--shop-text)] placeholder-zinc-600 focus:outline-none"
               />
             </div>
 
@@ -443,12 +447,24 @@ export default function AdminCatalogTab({
             </div>
           )}
 
+          <fieldset className="flex flex-wrap gap-2">
+            <legend className="sr-only">Missing catalog information</legend>
+            <label className="flex min-h-10 cursor-pointer items-center gap-2 rounded-lg border border-[var(--shop-border)] bg-[var(--shop-surface)] px-3 text-sm text-[var(--shop-text)]">
+              <input type="checkbox" checked={missingPrice} onChange={event => onMissingPriceChange(event.target.checked)} className="size-4 accent-[#b4242c]" />
+              Missing price
+            </label>
+            <label className="flex min-h-10 cursor-pointer items-center gap-2 rounded-lg border border-[var(--shop-border)] bg-[var(--shop-surface)] px-3 text-sm text-[var(--shop-text)]">
+              <input type="checkbox" checked={missingPhoto} onChange={event => onMissingPhotoChange(event.target.checked)} className="size-4 accent-[#b4242c]" />
+              Missing photo
+            </label>
+          </fieldset>
+
           {/* Marketplace-style catalog grid */}
           <div className="grid gap-3 md:grid-cols-2 md:gap-4 2xl:grid-cols-3">
             {filteredCars.length === 0 ? (
               <div className="rounded-2xl border border-dashed border-[var(--shop-border)] bg-[var(--shop-surface)] px-5 py-10 text-center">
                 <p className="text-sm font-semibold text-[var(--shop-text)]">No products found</p>
-                <p className="mt-1 text-xs text-[var(--shop-muted)]">Try another name, product code, or brand.</p>
+                <p className="mt-1 text-xs text-[var(--shop-muted)]">Change the filters or search by another name, product code, or brand.</p>
               </div>
             ) : filteredCars.map(car => {
               const isPoItem = car.isPrebook || car.is_prebook || car.status === 'Pre-Order';

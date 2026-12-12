@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { CalendarDays } from 'lucide-react';
 import { createCoupon, disableCoupon, getAdminProducts, getCoupons } from '../../lib/db';
 
-const input = 'mt-1 min-h-11 w-full rounded-lg border border-[var(--shop-border)] bg-black px-3 text-base text-white';
+const input = 'mt-1 min-h-11 w-full min-w-0 rounded-lg border border-[#b8afa4] bg-[var(--shop-surface)] px-3 text-base text-[var(--shop-text)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#a5252e]';
 const formatDate = value => new Date(value).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', dateStyle: 'medium', timeStyle: 'short' });
 function couponDate(values, key, fallbackTime) {
   const day = values.get(`${key}Date`);
@@ -64,7 +64,7 @@ export default function AdminCoupons() {
   };
 
   return (
-    <section className="max-w-3xl space-y-4 rounded-2xl border border-[var(--shop-border)] bg-[var(--shop-surface)] p-5" aria-label="Coupons">
+    <section className="max-w-3xl space-y-4 rounded-2xl border border-[var(--shop-border)] bg-[var(--shop-surface)] p-5 [color-scheme:light]" aria-label="Coupons">
       <h2 className="text-xl font-semibold">Coupons</h2>
       {message && <p role="status" className="text-sm text-emerald-800">{message}</p>}
       {error && <p role="alert" className="text-sm text-red-800">{error}</p>}
@@ -84,7 +84,7 @@ export default function AdminCoupons() {
             <label className="text-sm">Expiry date<input type="date" name="endDate" required className={input} /></label>
             <label className="text-sm">Expiry time<input type="time" name="endTime" defaultValue="23:59" className={input} /></label>
           </fieldset>
-          <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="oncePerCustomer" defaultChecked /> One use per customer</label>
+          <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="oncePerCustomer" defaultChecked className="accent-[#a5252e]" /> One use per customer</label>
           <label className="text-sm">Eligible customers<select value={audience} onChange={e => setAudience(e.target.value)} className={input}><option value="all">All customers</option><option value="selected">One or more email addresses</option></select></label>
           {discountScope === 'products' && <label className="text-sm">Eligible products<select value={scope} onChange={e => { setScope(e.target.value); setSelected([]); }} className={input}><option value="all">All eligible models</option><option value="selected">Selected models</option><option value="excluded">All except selected models</option></select></label>}
         </div>
@@ -103,7 +103,7 @@ export default function AdminCoupons() {
             onClick={() => setSelected(items => items.filter(product => product.id !== item.id))}>{item.name} ×</button>)}
         </div>}
         <p className="text-xs text-[var(--shop-muted)]">One code per order. Product coupons exclude shipping and pre-order deposits. Shipping coupons discount delivery only.</p>
-        <button disabled={busy} className="min-h-11 rounded-xl bg-[#E6C879] px-4 text-sm font-semibold text-black disabled:opacity-50">Create coupon</button>
+        <button disabled={busy} className="min-h-11 rounded-xl bg-[#a5252e] px-4 text-sm font-semibold text-[#fff] hover:bg-[#8d1d26] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#a5252e] disabled:opacity-50">Create coupon</button>
       </form>
       {coupons.map(coupon => <article key={coupon.id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[var(--shop-border)] p-3 text-sm">
         <div><strong>{coupon.id}</strong> · {coupon.type === 'fixed' ? `₹${coupon.value}` : `${coupon.value}%`}

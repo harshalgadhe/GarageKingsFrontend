@@ -315,19 +315,19 @@ export default function AdminReceiptsTab({
   }, [activeReceiptPreview, setActiveReceiptPreview]);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 [color-scheme:light]">
 
 
       {/* TOP BAR */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[var(--shop-border)] pb-4">
         <div>
-          <h3 className="text-base font-black uppercase tracking-wider text-white">Billing &amp; Receipts</h3>
-          <p className="text-[10px] text-zinc-400 mt-0.5">Generate, issue, and manage official customer billing receipts</p>
+          <h3 className="text-base font-black uppercase tracking-wider text-[var(--shop-text)]">Billing &amp; Receipts</h3>
+          <p className="text-[10px] text-[var(--shop-muted)] mt-0.5">Generate, issue, and manage official customer billing receipts</p>
         </div>
         <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto sm:gap-3">
           <input ref={importInputRef} type="file" accept=".xlsx" onChange={handleReceiptImportFile} className="hidden" />
           <DebouncedSearchBar
-            className="w-full sm:w-64"
+            className="admin-receipts-search w-full sm:w-64"
             value={receiptSearch}
             placeholder="Search by customer, receipt or phone"
             onChange={value => {
@@ -342,11 +342,11 @@ export default function AdminReceiptsTab({
             <div className="absolute right-0 top-[calc(100%+0.5rem)] z-40 w-72 overflow-hidden rounded-xl border border-[var(--shop-border)] bg-[var(--shop-surface)] p-2 shadow-[0_18px_45px_rgba(0,0,0,.65)]">
               <div className="space-y-2 border-b border-[var(--shop-border)] p-2 pb-3">
                 <label className="block text-[9px] font-bold uppercase tracking-wider text-[var(--shop-muted)]">Receipt format</label>
-                <select aria-label="Receipt export format" value={exportFormat} onChange={event => setExportFormat(event.target.value)} className="w-full rounded-lg border border-[var(--shop-border)] bg-[var(--shop-surface)] px-3 py-2 text-xs text-[#DDD8CF] outline-none focus:border-[#C8AE7D]/40">
+                <select aria-label="Receipt export format" value={exportFormat} onChange={event => setExportFormat(event.target.value)} className="w-full rounded-lg border border-[var(--shop-border)] bg-[var(--shop-surface)] px-3 py-2 text-xs text-[var(--shop-muted)] outline-none focus:border-[#C8AE7D]/40">
                   <option value="all">All formats</option><option value="standard">Standard</option><option value="prebooking">Pre-Order</option>
                 </select>
                 <label className="block pt-1 text-[9px] font-bold uppercase tracking-wider text-[var(--shop-muted)]">Workbook layout</label>
-                <select aria-label="Group exported receipts" value={exportGroup} onChange={event => setExportGroup(event.target.value)} className="w-full rounded-lg border border-[var(--shop-border)] bg-[var(--shop-surface)] px-3 py-2 text-xs text-[#DDD8CF] outline-none focus:border-[#C8AE7D]/40">
+                <select aria-label="Group exported receipts" value={exportGroup} onChange={event => setExportGroup(event.target.value)} className="w-full rounded-lg border border-[var(--shop-border)] bg-[var(--shop-surface)] px-3 py-2 text-xs text-[var(--shop-muted)] outline-none focus:border-[#C8AE7D]/40">
                   <option value="none">One sheet</option><option value="format">Group by format</option><option value="month">Group by month</option>
                 </select>
               </div>
@@ -384,10 +384,10 @@ export default function AdminReceiptsTab({
             <div className="bg-[#f2f2f2] border border-[var(--shop-border)] rounded-2xl p-3.5 sm:p-6 md:p-8">
 
               <div className="flex justify-between items-center mb-6">
-                <h2 className="text-xl font-bold text-white">
+                <h2 className="text-xl font-bold text-[var(--shop-text)]">
                   {editingReceiptId ? `Edit Receipt (${receiptForm.receiptNumber})` : "Create New Receipt"}
                 </h2>
-                <button onClick={() => { setIsAddingReceipt(false); setEditingReceiptId(null); }} className="text-[var(--shop-muted)] hover:text-white cursor-pointer">
+                <button onClick={() => { setIsAddingReceipt(false); setEditingReceiptId(null); }} className="text-[var(--shop-muted)] hover:text-[var(--shop-text)] cursor-pointer">
                   <X size={20} />
                 </button>
               </div>
@@ -402,35 +402,35 @@ export default function AdminReceiptsTab({
                     <div>
                       <label className="block text-xs font-semibold text-[var(--shop-muted)] uppercase tracking-wider mb-2">Receipt Number *</label>
                       <input type="text" value={receiptForm.receiptNumber} onChange={e => setReceiptForm(p => ({ ...p, receiptNumber: e.target.value }))}
-                        className="w-full bg-black/50 border border-[var(--shop-border)] rounded-lg px-4 py-3 text-white focus:outline-none focus:border-blue-500" />
+                        className="w-full bg-[var(--shop-surface)] border border-[var(--shop-border)] rounded-lg px-4 py-3 text-[var(--shop-text)] focus:outline-none focus:border-[#a5252e]" />
                     </div>
                     <div>
                       <label className="block text-xs font-semibold text-[var(--shop-muted)] uppercase tracking-wider mb-2">Date &amp; Time *</label>
                       <input type="datetime-local" required value={receiptForm.receiptDate || ""} onChange={e => setReceiptForm(p => ({ ...p, receiptDate: e.target.value, dateString: formatReceiptDate(e.target.value) }))}
-                        className="w-full bg-black/50 border border-[var(--shop-border)] rounded-lg px-4 py-3 text-white focus:outline-none focus:border-blue-500" />
+                        className="w-full bg-[var(--shop-surface)] border border-[var(--shop-border)] rounded-lg px-4 py-3 text-[var(--shop-text)] focus:outline-none focus:border-[#a5252e]" />
                     </div>
                   </div>
 
                   {/* Company */}
-                  <div className="bg-black/20 p-4 border border-[var(--shop-border)] rounded-xl space-y-4">
-                    <h3 className="text-xs font-black uppercase text-blue-400 tracking-wider">Company Details</h3>
+                  <div className="bg-[#f5f3ef] p-4 border border-[var(--shop-border)] rounded-xl space-y-4">
+                    <h3 className="text-xs font-black uppercase text-blue-700 tracking-wider">Company Details</h3>
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                       <div>
                         <label className="block text-xs font-semibold text-[var(--shop-muted)] uppercase tracking-wider mb-2">Company Name *</label>
                         <input type="text" placeholder="e.g. Garage Kings India" value={receiptForm.companyName} onChange={e => setReceiptForm(p => ({ ...p, companyName: e.target.value }))}
-                          className="w-full bg-black/50 border border-[var(--shop-border)] rounded-lg px-4 py-3 text-white focus:outline-none focus:border-blue-500" />
+                          className="w-full bg-[var(--shop-surface)] border border-[var(--shop-border)] rounded-lg px-4 py-3 text-[var(--shop-text)] focus:outline-none focus:border-[#a5252e]" />
                       </div>
                       <div>
                         <label className="block text-xs font-semibold text-[var(--shop-muted)] uppercase tracking-wider mb-2">Location / City *</label>
                         <input type="text" placeholder="e.g. Delhi" value={receiptForm.companyLocation} onChange={e => setReceiptForm(p => ({ ...p, companyLocation: e.target.value }))}
-                          className="w-full bg-black/50 border border-[var(--shop-border)] rounded-lg px-4 py-3 text-white focus:outline-none focus:border-blue-500" />
+                          className="w-full bg-[var(--shop-surface)] border border-[var(--shop-border)] rounded-lg px-4 py-3 text-[var(--shop-text)] focus:outline-none focus:border-[#a5252e]" />
                       </div>
                     </div>
                   </div>
 
                   {/* Customer */}
-                  <div className="bg-black/20 p-4 border border-[var(--shop-border)] rounded-xl space-y-4">
-                    <h3 className="text-xs font-black uppercase text-blue-400 tracking-wider">Customer Details</h3>
+                  <div className="bg-[#f5f3ef] p-4 border border-[var(--shop-border)] rounded-xl space-y-4">
+                    <h3 className="text-xs font-black uppercase text-blue-700 tracking-wider">Customer Details</h3>
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                       <div className="relative">
                         <label className="block text-xs font-semibold text-[var(--shop-muted)] uppercase tracking-wider mb-2">Customer Name *</label>
@@ -443,18 +443,18 @@ export default function AdminReceiptsTab({
                             setReceiptForm(p => ({ ...p, customerName: e.target.value }));
                             setShowCustomerDropdown(true);
                           }}
-                          className="w-full bg-black/50 border border-[var(--shop-border)] rounded-lg px-4 py-3 text-white focus:outline-none focus:border-blue-500"
+                          className="w-full bg-[var(--shop-surface)] border border-[var(--shop-border)] rounded-lg px-4 py-3 text-[var(--shop-text)] focus:outline-none focus:border-[#a5252e]"
                         />
                         {showCustomerDropdown && customerQuery.length >= 3 && (
                           <div className="absolute left-0 right-0 top-full mt-1 z-50 bg-[var(--shop-surface)] border border-[var(--shop-border)] rounded-xl shadow-2xl overflow-hidden max-h-56 overflow-y-auto">
-                            <div className="px-3 py-1.5 text-[9px] font-bold text-zinc-400 uppercase tracking-wider bg-black/40 border-b border-[var(--shop-border)] flex items-center justify-between">
+                            <div className="px-3 py-1.5 text-[9px] font-bold text-[var(--shop-muted)] uppercase tracking-wider bg-[#f5f3ef] border-b border-[var(--shop-border)] flex items-center justify-between">
                               <span>Suggested Customers (Autofill)</span>
-                              {isCustomerLoading && <span className="text-blue-400 font-mono animate-pulse">Searching DB...</span>}
+                              {isCustomerLoading && <span className="text-blue-700 font-mono animate-pulse">Searching DB...</span>}
                             </div>
                             {isCustomerLoading && customerSuggestions.length === 0 ? (
-                              <div className="p-3 text-center text-xs text-zinc-400 font-mono">Searching customer records...</div>
+                              <div className="p-3 text-center text-xs text-[var(--shop-muted)] font-mono">Searching customer records...</div>
                             ) : customerSuggestions.length === 0 ? (
-                              <div className="p-3 text-center text-xs text-zinc-500">No matching customer found.</div>
+                              <div className="p-3 text-center text-xs text-[var(--shop-muted)]">No matching customer found.</div>
                             ) : (
                               customerSuggestions.map((c, idx) => (
                                 <button
@@ -464,12 +464,12 @@ export default function AdminReceiptsTab({
                                     e.preventDefault();
                                     handleSelectCustomerSuggestion(c);
                                   }}
-                                  className="w-full text-left px-3.5 py-2.5 hover:bg-blue-500/20 hover:text-white border-b border-[var(--shop-border)] last:border-0 transition-colors flex items-center justify-between text-xs cursor-pointer group"
+                                  className="w-full text-left px-3.5 py-2.5 hover:bg-[#a5252e]/20 hover:text-[var(--shop-text)] border-b border-[var(--shop-border)] last:border-0 transition-colors flex items-center justify-between text-xs cursor-pointer group"
                                 >
-                                  <span className="font-bold text-white group-hover:text-blue-800">
-                                    {c.name} {c.phone ? <span className="text-zinc-400 font-mono font-normal"> - {c.phone}</span> : ""}
+                                  <span className="font-bold text-[var(--shop-text)] group-hover:text-blue-800">
+                                    {c.name} {c.phone ? <span className="text-[var(--shop-muted)] font-mono font-normal"> - {c.phone}</span> : ""}
                                   </span>
-                                  <span className="text-[9px] font-bold uppercase tracking-wider text-blue-400 bg-blue-500/10 px-2 py-0.5 rounded border border-blue-500/20">
+                                  <span className="text-[9px] font-bold uppercase tracking-wider text-blue-700 bg-[#a5252e]/10 px-2 py-0.5 rounded border border-blue-500/20">
                                     Autofill
                                   </span>
                                 </button>
@@ -481,30 +481,30 @@ export default function AdminReceiptsTab({
                       <div>
                         <label className="block text-xs font-semibold text-[var(--shop-muted)] uppercase tracking-wider mb-2">Phone Number *</label>
                         <input type="number" placeholder="e.g. 9876543210" value={receiptForm.customerPhone} onChange={e => setReceiptForm(p => ({ ...p, customerPhone: e.target.value }))}
-                          className="w-full bg-black/50 border border-[var(--shop-border)] rounded-lg px-4 py-3 text-white focus:outline-none focus:border-blue-500" />
+                          className="w-full bg-[var(--shop-surface)] border border-[var(--shop-border)] rounded-lg px-4 py-3 text-[var(--shop-text)] focus:outline-none focus:border-[#a5252e]" />
                       </div>
                       <div>
                         <label className="block text-xs font-semibold text-[var(--shop-muted)] uppercase tracking-wider mb-2">Email (Optional)</label>
                         <input type="email" placeholder="e.g. customer@example.com" value={receiptForm.customerEmail} onChange={e => setReceiptForm(p => ({ ...p, customerEmail: e.target.value }))}
-                          className="w-full bg-black/50 border border-[var(--shop-border)] rounded-lg px-4 py-3 text-white focus:outline-none focus:border-blue-500" />
+                          className="w-full bg-[var(--shop-surface)] border border-[var(--shop-border)] rounded-lg px-4 py-3 text-[var(--shop-text)] focus:outline-none focus:border-[#a5252e]" />
                       </div>
                       <div>
                         <label className="block text-xs font-semibold text-[var(--shop-muted)] uppercase tracking-wider mb-2">Instagram Handle (Optional)</label>
                         <input type="text" placeholder="e.g. @diecast_collector" value={receiptForm.customerInsta} onChange={e => setReceiptForm(p => ({ ...p, customerInsta: e.target.value }))}
-                          className="w-full bg-black/50 border border-[var(--shop-border)] rounded-lg px-4 py-3 text-white focus:outline-none focus:border-blue-500" />
+                          className="w-full bg-[var(--shop-surface)] border border-[var(--shop-border)] rounded-lg px-4 py-3 text-[var(--shop-text)] focus:outline-none focus:border-[#a5252e]" />
                       </div>
                     </div>
                     <div>
                       <label className="block text-xs font-semibold text-[var(--shop-muted)] uppercase tracking-wider mb-2">Customer Address (Optional)</label>
                       <textarea rows={3} placeholder="Full shipping address..." value={receiptForm.customerAddress} onChange={e => setReceiptForm(p => ({ ...p, customerAddress: e.target.value }))}
-                        className="w-full bg-black/50 border border-[var(--shop-border)] rounded-lg px-4 py-3 text-white focus:outline-none focus:border-blue-500" />
+                        className="w-full bg-[var(--shop-surface)] border border-[var(--shop-border)] rounded-lg px-4 py-3 text-[var(--shop-text)] focus:outline-none focus:border-[#a5252e]" />
                     </div>
                   </div>
 
                   {/* Line Items */}
-                  <div className="bg-black/20 p-3 sm:p-4 border border-[var(--shop-border)] rounded-xl space-y-4 w-full min-w-0 max-w-full overflow-hidden">
+                  <div className="bg-[#f5f3ef] p-3 sm:p-4 border border-[var(--shop-border)] rounded-xl space-y-4 w-full min-w-0 max-w-full overflow-hidden">
                     <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-2">
-                      <h3 className="text-xs font-black uppercase text-blue-400 tracking-wider">Line Items *</h3>
+                      <h3 className="text-xs font-black uppercase text-blue-700 tracking-wider">Line Items *</h3>
                       <ProductTypeahead
                         onSelectProduct={car => {
                           const desc = `${car.brand || ''} ${car.name || ''}${car.grade ? ' - ' + car.grade : ''}`.trim();
@@ -520,24 +520,24 @@ export default function AdminReceiptsTab({
                     </div>
 
                     {receiptForm.items.map((item, index) => (
-                      <div key={index} className="grid grid-cols-12 gap-2 items-center bg-black/40 p-2 sm:p-3 border border-[var(--shop-border)] rounded-xl w-full min-w-0 max-w-full">
+                      <div key={index} className="grid grid-cols-12 gap-2 items-center bg-[#f5f3ef] p-2 sm:p-3 border border-[var(--shop-border)] rounded-xl w-full min-w-0 max-w-full">
                         <div className="col-span-3 sm:col-span-2">
                           <label className="block text-[9px] sm:text-[10px] font-semibold text-[var(--shop-muted)] uppercase mb-1">Qty</label>
                           <input type="number" min="1" value={item.qty}
                             onChange={e => { const ni = [...receiptForm.items]; ni[index].qty = Math.max(1, parseInt(e.target.value)||1); setReceiptForm(p => ({ ...p, items: ni })); }}
-                            className="w-full bg-black/60 border border-[var(--shop-border)] rounded-lg px-2 py-1.5 text-center text-xs sm:text-sm text-white focus:outline-none" />
+                            className="w-full bg-[var(--shop-surface)] border border-[var(--shop-border)] rounded-lg px-2 py-1.5 text-center text-xs sm:text-sm text-[var(--shop-text)] focus:outline-none" />
                         </div>
                         <div className="col-span-9 sm:col-span-6">
                           <label className="block text-[9px] sm:text-[10px] font-semibold text-[var(--shop-muted)] uppercase mb-1">Description *</label>
                           <input type="text" placeholder="e.g. Mini GT F1" value={item.description}
                             onChange={e => { const ni = [...receiptForm.items]; ni[index].description = e.target.value; setReceiptForm(p => ({ ...p, items: ni })); }}
-                            className="w-full bg-black/60 border border-[var(--shop-border)] rounded-lg px-2.5 py-1.5 text-xs sm:text-sm text-white focus:outline-none focus:border-blue-500" />
+                            className="w-full bg-[var(--shop-surface)] border border-[var(--shop-border)] rounded-lg px-2.5 py-1.5 text-xs sm:text-sm text-[var(--shop-text)] focus:outline-none focus:border-[#a5252e]" />
                         </div>
                         <div className="col-span-9 sm:col-span-3">
                           <label className="block text-[9px] sm:text-[10px] font-semibold text-[var(--shop-muted)] uppercase mb-1">Amount (₹) *</label>
                           <input type="number" placeholder="2000" value={item.amount}
                             onChange={e => { const ni = [...receiptForm.items]; ni[index].amount = e.target.value; setReceiptForm(p => ({ ...p, items: ni })); }}
-                            className="w-full bg-black/60 border border-[var(--shop-border)] rounded-lg px-2.5 py-1.5 text-right text-xs sm:text-sm text-white focus:outline-none focus:border-blue-500" />
+                            className="w-full bg-[var(--shop-surface)] border border-[var(--shop-border)] rounded-lg px-2.5 py-1.5 text-right text-xs sm:text-sm text-[var(--shop-text)] focus:outline-none focus:border-[#a5252e]" />
                         </div>
                         {receiptForm.items.length > 1 ? (
                           <div className="col-span-3 sm:col-span-1 flex justify-end">
@@ -553,33 +553,33 @@ export default function AdminReceiptsTab({
                     ))}
 
                     <button onClick={() => setReceiptForm(p => ({ ...p, items: [...p.items, { qty:1, description:"", amount:"" }] }))}
-                      className="px-3 py-2 rounded-lg bg-[#f2f2f2] border border-dashed border-[var(--shop-border)] text-xs font-semibold text-[var(--shop-muted)] hover:text-white hover:bg-[#f2f2f2] transition-colors w-full flex items-center justify-center gap-1.5 cursor-pointer">
+                      className="px-3 py-2 rounded-lg bg-[#f2f2f2] border border-dashed border-[var(--shop-border)] text-xs font-semibold text-[var(--shop-muted)] hover:text-[var(--shop-text)] hover:bg-[#f2f2f2] transition-colors w-full flex items-center justify-center gap-1.5 cursor-pointer">
                       <Plus size={14} /> Add Item
                     </button>
                   </div>
 
                   {/* Shipping / Tax / Format */}
-                  <div className="grid grid-cols-1 md:grid-cols-4 gap-4 bg-black/20 p-4 border border-[var(--shop-border)] rounded-xl">
+                  <div className="grid grid-cols-1 md:grid-cols-4 gap-4 bg-[#f5f3ef] p-4 border border-[var(--shop-border)] rounded-xl">
                     <div className="flex flex-col justify-center">
                       <label className="flex items-center gap-2.5 cursor-pointer group">
-                        <div className={`w-4 h-4 rounded border flex items-center justify-center transition-colors ${receiptForm.includeShipping ? "bg-blue-500 border-blue-500 text-white" : "border-[var(--shop-border)] bg-black group-hover:border-[var(--shop-border)]"}`}>
+                        <div className={`w-4 h-4 rounded border flex items-center justify-center transition-colors ${receiptForm.includeShipping ? "bg-[#a5252e] border-[#a5252e] text-[#fff]" : "border-[var(--shop-border)] bg-[var(--shop-surface)] group-hover:border-[var(--shop-border)]"}`}>
                           {receiptForm.includeShipping && <svg viewBox="0 0 14 14" fill="none" className="w-2.5 h-2.5"><path d="M3 7.5L5.5 10L11 4" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/></svg>}
                         </div>
                         <input type="checkbox" className="hidden" checked={receiptForm.includeShipping} onChange={e => setReceiptForm(p => ({ ...p, includeShipping: e.target.checked }))} />
-                        <span className="text-xs font-semibold text-[var(--shop-muted)] group-hover:text-white transition-colors">Include Shipping</span>
+                        <span className="text-xs font-semibold text-[var(--shop-muted)] group-hover:text-[var(--shop-text)] transition-colors">Include Shipping</span>
                       </label>
                     </div>
                     <div>
                       <label className="block text-xs font-semibold text-[var(--shop-muted)] uppercase tracking-wider mb-2">Shipping Fee (&#x20B9;)</label>
                       <input type="number" min="0" disabled={!receiptForm.includeShipping} value={receiptForm.shippingCharges}
                         onChange={e => setReceiptForm(p => ({ ...p, shippingCharges: Math.max(0, parseFloat(e.target.value)||0) }))}
-                        className="w-full bg-black/50 border border-[var(--shop-border)] rounded-lg px-4 py-2.5 text-white focus:outline-none disabled:opacity-30 disabled:cursor-not-allowed" />
+                        className="w-full bg-[var(--shop-surface)] border border-[var(--shop-border)] rounded-lg px-4 py-2.5 text-[var(--shop-text)] focus:outline-none disabled:opacity-30 disabled:cursor-not-allowed" />
                     </div>
                     <div>
                       <label className="block text-xs font-semibold text-[var(--shop-muted)] uppercase tracking-wider mb-2">Tax Rate (%)</label>
                       <input type="number" min="0" value={receiptForm.taxPercent}
                         onChange={e => setReceiptForm(p => ({ ...p, taxPercent: Math.max(0, parseFloat(e.target.value)||0) }))}
-                        className="w-full bg-black/50 border border-[var(--shop-border)] rounded-lg px-4 py-2.5 text-white focus:outline-none" />
+                        className="w-full bg-[var(--shop-surface)] border border-[var(--shop-border)] rounded-lg px-4 py-2.5 text-[var(--shop-text)] focus:outline-none" />
                     </div>
                     <div>
                       <SearchableSelect
@@ -594,20 +594,20 @@ export default function AdminReceiptsTab({
                     </div>
                     {receiptForm.formatType === "prebooking" && (
                       <div className="md:col-span-4 border-t border-[var(--shop-border)] pt-4 mt-2">
-                        <label className="block text-xs font-semibold text-blue-400 uppercase tracking-wider mb-2">Pending Balance / Remaining Amount (&#x20B9;)</label>
+                        <label className="block text-xs font-semibold text-blue-700 uppercase tracking-wider mb-2">Pending Balance / Remaining Amount (&#x20B9;)</label>
                         <input type="number" min="0" placeholder="Enter remaining balance before delivery..."
                           value={receiptForm.pendingBalance} onChange={e => setReceiptForm(p => ({ ...p, pendingBalance: e.target.value }))}
-                          className="w-full bg-black/55 border border-[var(--shop-border)] rounded-lg px-4 py-2.5 text-white focus:outline-none focus:border-blue-500 font-semibold" />
+                          className="w-full bg-[var(--shop-surface)] border border-[var(--shop-border)] rounded-lg px-4 py-2.5 text-[var(--shop-text)] focus:outline-none focus:border-[#a5252e] font-semibold" />
                       </div>
                     )}
                   </div>
 
                   {/* Footer Note */}
-                  <div className="bg-black/20 p-4 border border-[var(--shop-border)] rounded-xl">
+                  <div className="bg-[#f5f3ef] p-4 border border-[var(--shop-border)] rounded-xl">
                     <label className="block text-xs font-semibold text-[var(--shop-muted)] uppercase tracking-wider mb-2">Footer Refund / Payment Note</label>
                     <textarea rows={2} value={receiptForm.footerNote} onChange={e => setReceiptForm(p => ({ ...p, footerNote: e.target.value }))}
                       placeholder="Custom note to appear at the bottom of the receipt..."
-                      className="w-full bg-black/50 border border-[var(--shop-border)] rounded-lg px-4 py-3 text-white focus:outline-none focus:border-blue-500" />
+                      className="w-full bg-[var(--shop-surface)] border border-[var(--shop-border)] rounded-lg px-4 py-3 text-[var(--shop-text)] focus:outline-none focus:border-[#a5252e]" />
                   </div>
 
                   {/* Actions */}
@@ -615,7 +615,7 @@ export default function AdminReceiptsTab({
                     <button onClick={() => { setIsAddingReceipt(false); setEditingReceiptId(null); }}
                       className="w-full sm:w-auto px-6 py-3 rounded-lg border border-[var(--shop-border)] hover:bg-[#f2f2f2] text-sm font-semibold transition-colors cursor-pointer text-[var(--shop-muted)]">Cancel</button>
                     <button onClick={handleSaveReceipt}
-                      className="w-full sm:w-auto px-8 py-3 bg-blue-500 hover:bg-blue-600 text-white rounded-lg font-bold flex items-center justify-center gap-2 transition-colors cursor-pointer">
+                      className="w-full sm:w-auto px-8 py-3 bg-[#a5252e] hover:bg-[#8d1d26] text-[#fff] rounded-lg font-bold flex items-center justify-center gap-2 transition-colors cursor-pointer">
                       <FileText size={18} /> {editingReceiptId ? "Update Receipt" : "Save Receipt"}
                     </button>
                   </div>
@@ -638,7 +638,7 @@ export default function AdminReceiptsTab({
       <div className="hidden sm:block overflow-x-auto border border-[var(--shop-border)] rounded-2xl bg-[var(--shop-surface)]">
         <table className="w-full text-left border-collapse text-xs">
           <thead>
-            <tr className="bg-black/40 border-b border-[var(--shop-border)] text-zinc-500 uppercase tracking-widest text-[9px]">
+            <tr className="bg-[#f5f3ef] border-b border-[var(--shop-border)] text-[var(--shop-muted)] uppercase tracking-widest text-[9px]">
               <th className="p-4 font-bold">Receipt #</th>
               <th className="p-4 font-bold">Date</th>
               <th className="p-4 font-bold">Customer</th>
@@ -663,30 +663,30 @@ export default function AdminReceiptsTab({
                 </tr>
               ))
             ) : paginated.length === 0 ? (
-              <tr><td colSpan="6" className="p-8 text-center text-zinc-500 font-mono">No receipts found.</td></tr>
+              <tr><td colSpan="6" className="p-8 text-center text-[var(--shop-muted)] font-mono">No receipts found.</td></tr>
             ) : paginated.map(r => (
-              <tr key={r.id} tabIndex={0} role="button" onClick={() => setOpenedReceipt(r)} onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') setOpenedReceipt(r); }} className={`cursor-pointer border-b border-[var(--shop-border)] transition hover:bg-[#f2f2f2] focus-visible:outline focus-visible:outline-1 focus-visible:outline-[#ff5500]/60 ${r.status === 'Voided' ? 'opacity-55' : ''}`}>
+              <tr key={r.id} tabIndex={0} role="button" onClick={() => setOpenedReceipt(r)} onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') setOpenedReceipt(r); }} className={`cursor-pointer border-b border-[var(--shop-border)] transition hover:bg-[#f2f2f2] focus-visible:outline focus-visible:outline-1 focus-visible:outline-[#ff5500]/60 ${r.status === 'Voided' ? 'bg-[#f5f3ef]' : ''}`}>
                 <td className="p-4 font-mono font-bold text-[#ff5500]">{r.receiptNumber}</td>
-                <td className="p-4 text-zinc-400 text-[10px] font-mono">{r.dateString || new Date(r.createdAt || r.created_at).toLocaleDateString("en-IN")}</td>
+                <td className="p-4 text-[var(--shop-muted)] text-[10px] font-mono">{r.dateString || new Date(r.createdAt || r.created_at).toLocaleDateString("en-IN")}</td>
                 <td className="p-4">
-                  <span className="font-bold text-white block">{r.customerName}</span>
-                  {r.customerPhone && <span className="text-[10px] text-zinc-500 font-mono block">{r.customerPhone}</span>}
+                  <span className="font-bold text-[var(--shop-text)] block">{r.customerName}</span>
+                  {r.customerPhone && <span className="text-[10px] text-[var(--shop-muted)] font-mono block">{r.customerPhone}</span>}
                   {Array.isArray(r.items) && r.items.length > 0 && (
-                    <span className="text-[10px] text-[#ff5500]/70 font-mono block max-w-xs truncate mt-0.5" title={r.items.map(it => it.description).filter(Boolean).join(", ")}>
+                    <span className="text-[10px] text-[var(--shop-muted)] font-mono block max-w-xs truncate mt-0.5" title={r.items.map(it => it.description).filter(Boolean).join(", ")}>
                       {r.items.map(it => it.description).filter(Boolean).join(", ")}
                     </span>
                   )}
                 </td>
                 <td className="p-4">
                   {r.status === 'Voided' ? (
-                    <span className="text-[8px] font-black uppercase px-2 py-0.5 rounded bg-[#f2f2f2] border border-[var(--shop-border)] text-zinc-400">Voided</span>
+                    <span className="text-[8px] font-black uppercase px-2 py-0.5 rounded bg-[#f2f2f2] border border-[var(--shop-border)] text-[var(--shop-muted)]">Voided</span>
                   ) : (
-                    <span className={`text-[8px] font-black uppercase px-2 py-0.5 rounded ${r.formatType === "prebooking" ? "bg-amber-500/10 border border-amber-500/20 text-amber-400" : "bg-emerald-500/10 border border-emerald-500/20 text-emerald-400"}`}>{r.formatType === "prebooking" ? "Prebooking / PO" : "Standard Sale"}</span>
+                    <span className={`text-[8px] font-black uppercase px-2 py-0.5 rounded ${r.formatType === "prebooking" ? "bg-amber-500/10 border border-amber-500/20 text-amber-900" : "bg-emerald-500/10 border border-emerald-500/20 text-emerald-800"}`}>{r.formatType === "prebooking" ? "Prebooking / PO" : "Standard Sale"}</span>
                   )}
                 </td>
-                <td className="p-4 text-right font-mono font-bold text-white">&#x20B9;{Number(r.totalAmount || 0).toLocaleString("en-IN", { minimumFractionDigits:2 })}</td>
+                <td className="p-4 text-right font-mono font-bold text-[var(--shop-text)]">&#x20B9;{Number(r.totalAmount || 0).toLocaleString("en-IN", { minimumFractionDigits:2 })}</td>
                 <td className="p-4 text-center">
-                  <button onClick={event => { event.stopPropagation(); setActionReceipt(r); }} className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--shop-border)] bg-[#f2f2f2] px-3 py-2 text-[9px] font-bold uppercase tracking-wider text-zinc-300 transition hover:border-[var(--shop-border)] hover:bg-[#f2f2f2] hover:text-white">
+                  <button onClick={event => { event.stopPropagation(); setActionReceipt(r); }} className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--shop-border)] bg-[#f2f2f2] px-3 py-2 text-[9px] font-bold uppercase tracking-wider text-[var(--shop-text)] transition hover:border-[var(--shop-border)] hover:bg-[#f2f2f2] hover:text-[var(--shop-text)]">
                     Actions <MoreHorizontal size={14} />
                   </button>
                 </td>
@@ -707,24 +707,24 @@ export default function AdminReceiptsTab({
             </div>
           ))
         ) : paginated.length === 0 ? (
-          <div className="p-8 text-center text-zinc-500 font-mono bg-[var(--shop-surface)] border border-[var(--shop-border)] rounded-2xl">No receipts found.</div>
+          <div className="p-8 text-center text-[var(--shop-muted)] font-mono bg-[var(--shop-surface)] border border-[var(--shop-border)] rounded-2xl">No receipts found.</div>
         ) : paginated.map(r => (
-          <article key={r.id} tabIndex={0} role="button" onClick={() => setOpenedReceipt(r)} onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') setOpenedReceipt(r); }} className={`cursor-pointer bg-[var(--shop-surface)] border border-[var(--shop-border)] rounded-2xl p-4 space-y-3 transition active:scale-[0.995] focus-visible:outline focus-visible:outline-1 focus-visible:outline-[#ff5500]/60 ${r.status === 'Voided' ? 'opacity-55' : ''}`}>
+          <article key={r.id} tabIndex={0} role="button" onClick={() => setOpenedReceipt(r)} onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') setOpenedReceipt(r); }} className={`cursor-pointer bg-[var(--shop-surface)] border border-[var(--shop-border)] rounded-2xl p-4 space-y-3 transition active:scale-[0.995] focus-visible:outline focus-visible:outline-1 focus-visible:outline-[#ff5500]/60 ${r.status === 'Voided' ? 'bg-[#f5f3ef]' : ''}`}>
             <div className="flex justify-between items-start">
               <div>
                 <span className="font-mono font-bold text-[#ff5500] text-sm block">{r.receiptNumber}</span>
-                <span className="text-[10px] text-zinc-400 font-mono mt-0.5 block">{r.dateString || new Date(r.createdAt || r.created_at).toLocaleDateString("en-IN")}</span>
+                <span className="text-[10px] text-[var(--shop-muted)] font-mono mt-0.5 block">{r.dateString || new Date(r.createdAt || r.created_at).toLocaleDateString("en-IN")}</span>
               </div>
-              <span className={`text-[8px] font-black uppercase px-2 py-0.5 rounded ${r.status === 'Voided' ? 'bg-[#f2f2f2] border border-[var(--shop-border)] text-zinc-400' : r.formatType === "prebooking" ? "bg-amber-500/10 border border-amber-500/20 text-amber-400" : "bg-emerald-500/10 border border-emerald-500/20 text-emerald-400"}`}>{r.status === 'Voided' ? 'Voided' : r.formatType === "prebooking" ? "Prebooking / PO" : "Standard Sale"}</span>
+              <span className={`text-[8px] font-black uppercase px-2 py-0.5 rounded ${r.status === 'Voided' ? 'bg-[#f2f2f2] border border-[var(--shop-border)] text-[var(--shop-muted)]' : r.formatType === "prebooking" ? "bg-amber-500/10 border border-amber-500/20 text-amber-900" : "bg-emerald-500/10 border border-emerald-500/20 text-emerald-800"}`}>{r.status === 'Voided' ? 'Voided' : r.formatType === "prebooking" ? "Prebooking / PO" : "Standard Sale"}</span>
             </div>
 
             <div className="border-t border-b border-[var(--shop-border)] py-2.5 space-y-1">
-              <div className="text-xs font-bold text-white">{r.customerName}</div>
-              {r.customerPhone && <div className="text-xs text-zinc-400 font-mono">{r.customerPhone}</div>}
-              {r.customerEmail && <div className="text-[11px] text-zinc-500 truncate">{r.customerEmail}</div>}
+              <div className="text-xs font-bold text-[var(--shop-text)]">{r.customerName}</div>
+              {r.customerPhone && <div className="text-xs text-[var(--shop-muted)] font-mono">{r.customerPhone}</div>}
+              {r.customerEmail && <div className="text-[11px] text-[var(--shop-muted)] truncate">{r.customerEmail}</div>}
               {Array.isArray(r.items) && r.items.length > 0 && (
-                <div className="text-[11px] text-[#ff5500]/80 font-mono mt-1 pt-1.5 border-t border-[var(--shop-border)]">
-                  <span className="text-zinc-500 uppercase text-[9px] block mb-0.5">Line Items ({r.items.length}):</span>
+                <div className="text-[11px] text-[var(--shop-muted)] font-mono mt-1 pt-1.5 border-t border-[var(--shop-border)]">
+                  <span className="text-[var(--shop-muted)] uppercase text-[9px] block mb-0.5">Line Items ({r.items.length}):</span>
                   {r.items.map(it => `${it.qty}x ${it.description} (₹${it.amount})`).join(", ")}
                 </div>
               )}
@@ -732,11 +732,11 @@ export default function AdminReceiptsTab({
 
             <div className="flex justify-between items-center pt-1">
               <div>
-                <span className="text-[9px] uppercase font-bold text-zinc-500 block">Total Amount</span>
-                <span className="text-base font-mono font-black text-white">₹{Number(r.totalAmount || 0).toLocaleString("en-IN", { minimumFractionDigits: 2 })}</span>
+                <span className="text-[9px] uppercase font-bold text-[var(--shop-muted)] block">Total Amount</span>
+                <span className="text-base font-mono font-black text-[var(--shop-text)]">₹{Number(r.totalAmount || 0).toLocaleString("en-IN", { minimumFractionDigits: 2 })}</span>
               </div>
 
-              <button onClick={event => { event.stopPropagation(); setActionReceipt(r); }} className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--shop-border)] bg-[#f2f2f2] px-3 py-2 text-[10px] font-bold uppercase tracking-wider text-zinc-200">
+              <button onClick={event => { event.stopPropagation(); setActionReceipt(r); }} className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--shop-border)] bg-[#f2f2f2] px-3 py-2 text-[10px] font-bold uppercase tracking-wider text-[var(--shop-text)]">
                 Actions <MoreHorizontal size={15} />
               </button>
             </div>
@@ -753,13 +753,13 @@ export default function AdminReceiptsTab({
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-[170] flex items-end justify-center bg-black/75 p-3 backdrop-blur-sm sm:items-center" onClick={() => setActionReceipt(null)}>
             <motion.div initial={{ opacity: 0, y: 24, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 24, scale: 0.98 }} className="w-full max-w-sm rounded-2xl border border-[var(--shop-border)] bg-[var(--shop-surface)] p-3 shadow-2xl" onClick={event => event.stopPropagation()}>
               <div className="flex items-center justify-between border-b border-[var(--shop-border)] px-2 pb-3 pt-1">
-                <div><div className="text-xs font-bold text-white">{actionReceipt.receiptNumber}</div><div className="mt-0.5 text-[10px] text-zinc-500">Choose an action</div></div>
-                <button onClick={() => setActionReceipt(null)} className="rounded-lg p-2 text-zinc-500 hover:bg-[#f2f2f2] hover:text-white"><X size={16} /></button>
+                <div><div className="text-xs font-bold text-[var(--shop-text)]">{actionReceipt.receiptNumber}</div><div className="mt-0.5 text-[10px] text-[var(--shop-muted)]">Choose an action</div></div>
+                <button onClick={() => setActionReceipt(null)} className="rounded-lg p-2 text-[var(--shop-muted)] hover:bg-[#f2f2f2] hover:text-[var(--shop-text)]"><X size={16} /></button>
               </div>
               <div className="mt-2 grid gap-1">
-                <button onClick={() => { setOpenedReceipt(actionReceipt); setActionReceipt(null); }} className="flex items-center gap-3 rounded-xl px-3 py-3 text-left text-sm font-semibold text-zinc-200 hover:bg-[#f2f2f2]"><Eye size={17} className="text-[#ff5500]" /> Open receipt</button>
-                <button onClick={() => requestPrint(actionReceipt)} className="flex items-center gap-3 rounded-xl px-3 py-3 text-left text-sm font-semibold text-zinc-200 hover:bg-[#f2f2f2]"><FileText size={17} className="text-blue-400" /> Print or save PDF</button>
-                {actionReceipt.status !== 'Voided' && <button onClick={() => { handleEditReceipt(actionReceipt); setActionReceipt(null); }} className="flex items-center gap-3 rounded-xl px-3 py-3 text-left text-sm font-semibold text-zinc-200 hover:bg-[#f2f2f2]"><Edit2 size={17} /> Edit receipt</button>}
+                <button onClick={() => { setOpenedReceipt(actionReceipt); setActionReceipt(null); }} className="flex items-center gap-3 rounded-xl px-3 py-3 text-left text-sm font-semibold text-[var(--shop-text)] hover:bg-[#f2f2f2]"><Eye size={17} className="text-[#ff5500]" /> Open receipt</button>
+                <button onClick={() => requestPrint(actionReceipt)} className="flex items-center gap-3 rounded-xl px-3 py-3 text-left text-sm font-semibold text-[var(--shop-text)] hover:bg-[#f2f2f2]"><FileText size={17} className="text-blue-700" /> Print or save PDF</button>
+                {actionReceipt.status !== 'Voided' && <button onClick={() => { handleEditReceipt(actionReceipt); setActionReceipt(null); }} className="flex items-center gap-3 rounded-xl px-3 py-3 text-left text-sm font-semibold text-[var(--shop-text)] hover:bg-[#f2f2f2]"><Edit2 size={17} /> Edit receipt</button>}
                 <button onClick={() => { setDeleteTarget(actionReceipt); setActionReceipt(null); }} className="flex items-center gap-3 rounded-xl px-3 py-3 text-left text-sm font-semibold text-rose-800 hover:bg-rose-500/[0.08]"><Trash2 size={17} /> Delete receipt</button>
               </div>
             </motion.div>
@@ -772,13 +772,13 @@ export default function AdminReceiptsTab({
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-[165] flex items-center justify-center bg-black/85 p-3 backdrop-blur-sm" onClick={() => setOpenedReceipt(null)}>
             <motion.div initial={{ opacity: 0, y: 16, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 16, scale: 0.98 }} className="flex max-h-[92dvh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-[var(--shop-border)] bg-[var(--shop-surface)] shadow-2xl" onClick={event => event.stopPropagation()}>
               <div className="flex items-center justify-between border-b border-[var(--shop-border)] px-4 py-3 sm:px-5">
-                <div><h3 className="text-sm font-bold text-white">Receipt {openedReceipt.receiptNumber}</h3><p className="mt-0.5 text-[10px] text-zinc-500">Click Print when you need a PDF or paper copy.</p></div>
-                <button onClick={() => setOpenedReceipt(null)} className="rounded-lg p-2 text-zinc-400 hover:bg-[#f2f2f2] hover:text-white"><X size={18} /></button>
+                <div><h3 className="text-sm font-bold text-[var(--shop-text)]">Receipt {openedReceipt.receiptNumber}</h3><p className="mt-0.5 text-[10px] text-[var(--shop-muted)]">Click Print when you need a PDF or paper copy.</p></div>
+                <button onClick={() => setOpenedReceipt(null)} className="rounded-lg p-2 text-[var(--shop-muted)] hover:bg-[#f2f2f2] hover:text-[var(--shop-text)]"><X size={18} /></button>
               </div>
               <div className="min-h-0 flex-1 overflow-y-auto bg-zinc-900 p-2 sm:p-4"><div className="overflow-hidden rounded-xl"><ReceiptBody r={openedReceipt} /></div></div>
               <div className="flex flex-wrap justify-end gap-2 border-t border-[var(--shop-border)] p-3 sm:p-4">
-                {openedReceipt.status !== 'Voided' && <button onClick={() => { handleEditReceipt(openedReceipt); setOpenedReceipt(null); }} className="rounded-xl border border-[var(--shop-border)] px-4 py-2.5 text-xs font-bold text-zinc-200 hover:bg-[#f2f2f2]">Edit</button>}
-                <button onClick={() => requestPrint(openedReceipt)} className="inline-flex items-center gap-2 rounded-xl bg-blue-500 px-4 py-2.5 text-xs font-bold text-white hover:bg-blue-600"><FileText size={15} /> Print / Save PDF</button>
+                {openedReceipt.status !== 'Voided' && <button onClick={() => { handleEditReceipt(openedReceipt); setOpenedReceipt(null); }} className="rounded-xl border border-[var(--shop-border)] px-4 py-2.5 text-xs font-bold text-[var(--shop-text)] hover:bg-[#f2f2f2]">Edit</button>}
+                <button onClick={() => requestPrint(openedReceipt)} className="inline-flex items-center gap-2 rounded-xl bg-[#a5252e] px-4 py-2.5 text-xs font-bold text-[#fff] hover:bg-[#8d1d26]"><FileText size={15} /> Print / Save PDF</button>
               </div>
             </motion.div>
           </motion.div>
@@ -790,20 +790,20 @@ export default function AdminReceiptsTab({
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-[180] flex items-center justify-center bg-black/85 p-3 backdrop-blur-sm" onClick={() => !isImporting && setIsImportReviewOpen(false)}>
             <motion.div initial={{ opacity: 0, y: 18, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 18, scale: 0.98 }} className="flex h-[calc(100dvh-1.5rem)] w-full max-w-5xl flex-col overflow-hidden rounded-3xl border border-[var(--shop-border)] bg-[var(--shop-surface)] shadow-2xl md:h-[min(88vh,780px)]" onClick={event => event.stopPropagation()}>
               <div className="flex shrink-0 items-start justify-between gap-4 border-b border-[var(--shop-border)] p-4 sm:p-5">
-                <div><p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#ff6a2b]">Receipt import</p><h3 className="mt-1 text-xl font-semibold text-white">Review receipt changes</h3><p className="mt-1 text-xs leading-5 text-zinc-400">Nothing is saved until you confirm. Choose whether matching receipt numbers should be skipped or updated.</p></div>
-                <button onClick={() => setIsImportReviewOpen(false)} disabled={isImporting} className="rounded-lg p-2 text-zinc-400 hover:bg-[#f2f2f2] hover:text-white"><X size={18} /></button>
+                <div><p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#94212b]">Receipt import</p><h3 className="mt-1 text-xl font-semibold text-[var(--shop-text)]">Review receipt changes</h3><p className="mt-1 text-xs leading-5 text-[var(--shop-muted)]">Nothing is saved until you confirm. Choose whether matching receipt numbers should be skipped or updated.</p></div>
+                <button onClick={() => setIsImportReviewOpen(false)} disabled={isImporting} className="rounded-lg p-2 text-[var(--shop-muted)] hover:bg-[#f2f2f2] hover:text-[var(--shop-text)]"><X size={18} /></button>
               </div>
-              <div className="grid shrink-0 grid-cols-4 border-b border-[var(--shop-border)] bg-black/25 text-center">
-                <div className="p-3"><div className="text-lg font-bold text-white">{importRows.length}</div><div className="text-[9px] uppercase tracking-wider text-zinc-500">Receipts</div></div>
-                <div className="border-l border-[var(--shop-border)] p-3"><div className="text-lg font-bold text-emerald-400">{readyImportRows.length}</div><div className="text-[9px] uppercase tracking-wider text-zinc-500">Ready</div></div>
-                <div className="border-l border-[var(--shop-border)] p-3"><div className="text-lg font-bold text-amber-800">{importSkippedCount}</div><div className="text-[9px] uppercase tracking-wider text-zinc-500">Skipped</div></div>
-                <div className="border-l border-[var(--shop-border)] p-3"><div className="text-lg font-bold text-rose-800">{importFailedCount}</div><div className="text-[9px] uppercase tracking-wider text-zinc-500">Failed</div></div>
+              <div className="grid shrink-0 grid-cols-4 border-b border-[var(--shop-border)] bg-[#f5f3ef] text-center">
+                <div className="p-3"><div className="text-lg font-bold text-[var(--shop-text)]">{importRows.length}</div><div className="text-[9px] uppercase tracking-wider text-[var(--shop-muted)]">Receipts</div></div>
+                <div className="border-l border-[var(--shop-border)] p-3"><div className="text-lg font-bold text-emerald-800">{readyImportRows.length}</div><div className="text-[9px] uppercase tracking-wider text-[var(--shop-muted)]">Ready</div></div>
+                <div className="border-l border-[var(--shop-border)] p-3"><div className="text-lg font-bold text-amber-800">{importSkippedCount}</div><div className="text-[9px] uppercase tracking-wider text-[var(--shop-muted)]">Skipped</div></div>
+                <div className="border-l border-[var(--shop-border)] p-3"><div className="text-lg font-bold text-rose-800">{importFailedCount}</div><div className="text-[9px] uppercase tracking-wider text-[var(--shop-muted)]">Failed</div></div>
               </div>
-              <div className="grid shrink-0 gap-2 border-b border-[var(--shop-border)] bg-black/15 p-3 sm:grid-cols-2 sm:px-5">
-                <button type="button" onClick={() => setImportMode('create')} className={`rounded-xl border p-3 text-left transition ${importMode === 'create' ? 'border-[#ff6a2b]/50 bg-[#ff6a2b]/10 text-white' : 'border-[var(--shop-border)] text-zinc-400 hover:border-[var(--shop-border)]'}`}>
+              <div className="grid shrink-0 gap-2 border-b border-[var(--shop-border)] bg-[#f5f3ef] p-3 sm:grid-cols-2 sm:px-5">
+                <button type="button" onClick={() => setImportMode('create')} className={`rounded-xl border p-3 text-left transition ${importMode === 'create' ? 'border-[#ff6a2b]/50 bg-[#ff6a2b]/10 text-[var(--shop-text)]' : 'border-[var(--shop-border)] text-[var(--shop-muted)] hover:border-[var(--shop-border)]'}`}>
                   <strong className="block text-xs">Add new receipts only</strong><span className="mt-1 block text-[10px] opacity-70">Existing receipt numbers are skipped.</span>
                 </button>
-                <button type="button" onClick={() => setImportMode('update')} className={`rounded-xl border p-3 text-left transition ${importMode === 'update' ? 'border-[#ff6a2b]/50 bg-[#ff6a2b]/10 text-white' : 'border-[var(--shop-border)] text-zinc-400 hover:border-[var(--shop-border)]'}`}>
+                <button type="button" onClick={() => setImportMode('update')} className={`rounded-xl border p-3 text-left transition ${importMode === 'update' ? 'border-[#ff6a2b]/50 bg-[#ff6a2b]/10 text-[var(--shop-text)]' : 'border-[var(--shop-border)] text-[var(--shop-muted)] hover:border-[var(--shop-border)]'}`}>
                   <strong className="block text-xs">Add new and update existing</strong><span className="mt-1 block text-[10px] opacity-70">Matches by receipt number and keeps the existing receipt ID.</span>
                 </button>
               </div>
@@ -814,7 +814,7 @@ export default function AdminReceiptsTab({
                   const blockingErrors = rowBlockingErrors(row);
                   const noChanges = isNoChangeRow(row);
                   return <div key={`${receipt.receiptNumber}-${index}`} className={`overflow-hidden rounded-xl border ${blockingErrors.length ? 'border-rose-400/20 bg-rose-500/[0.05]' : 'border-[var(--shop-border)] bg-[#f2f2f2]'}`}>
-                    <div className="flex flex-wrap items-start justify-between gap-3 p-4"><div><div className="font-mono text-xs font-bold text-[#ff6a2b]">{receipt.receiptNumber || `Row ${row.rowNumber}`}</div><div className="mt-1 text-sm font-semibold text-white">{receipt.customerName || 'Customer missing'}</div><div className="mt-1 text-[11px] text-zinc-500">{receipt.items?.length || 0} item{receipt.items?.length === 1 ? '' : 's'} · ₹{Number(receipt.totalAmount || 0).toLocaleString('en-IN', { minimumFractionDigits: 2 })}</div></div><span className={`rounded-full px-2.5 py-1 text-[9px] font-bold uppercase ${blockingErrors.length ? 'bg-rose-400/10 text-rose-800' : (noChanges || row.existingReceipt && importMode === 'create') ? 'bg-amber-400/10 text-amber-800' : 'bg-emerald-400/10 text-emerald-800'}`}>{blockingErrors.length ? 'Failed' : noChanges ? 'No changes' : row.existingReceipt && importMode === 'create' ? 'Skipped' : row.existingReceipt ? 'Update' : 'New'}</span></div>
+                    <div className="flex flex-wrap items-start justify-between gap-3 p-4"><div><div className="font-mono text-xs font-bold text-[#94212b]">{receipt.receiptNumber || `Row ${row.rowNumber}`}</div><div className="mt-1 text-sm font-semibold text-[var(--shop-text)]">{receipt.customerName || 'Customer missing'}</div><div className="mt-1 text-[11px] text-[var(--shop-muted)]">{receipt.items?.length || 0} item{receipt.items?.length === 1 ? '' : 's'} · ₹{Number(receipt.totalAmount || 0).toLocaleString('en-IN', { minimumFractionDigits: 2 })}</div></div><span className={`rounded-full px-2.5 py-1 text-[9px] font-bold uppercase ${blockingErrors.length ? 'bg-rose-400/10 text-rose-800' : (noChanges || row.existingReceipt && importMode === 'create') ? 'bg-amber-400/10 text-amber-800' : 'bg-emerald-400/10 text-emerald-800'}`}>{blockingErrors.length ? 'Failed' : noChanges ? 'No changes' : row.existingReceipt && importMode === 'create' ? 'Skipped' : row.existingReceipt ? 'Update' : 'New'}</span></div>
                     {blockingErrors.length > 0 && <ul className="mt-3 space-y-1 border-t border-rose-400/10 pt-3 text-[11px] text-rose-800">{blockingErrors.map(error => <li key={error}>{error}</li>)}</ul>}
                     {changes.length > 0 && <details className="border-t border-[var(--shop-border)]" data-lenis-prevent="true">
                       <summary className="cursor-pointer list-none px-4 py-3 text-[9px] font-bold uppercase tracking-[0.14em] text-[#805d23] hover:bg-[#f2f2f2] [&::-webkit-details-marker]:hidden">Preview {changes.length} {changes.length === 1 ? 'change' : 'changes'}</summary>
@@ -835,8 +835,8 @@ export default function AdminReceiptsTab({
                 </div>}
               </div>
               <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-t border-[var(--shop-border)] bg-[var(--shop-surface)] p-4 sm:px-5">
-                <button onClick={downloadReceiptImportTemplate} className="text-[10px] font-bold uppercase tracking-wider text-zinc-400 hover:text-white">Download template</button>
-                <div className="flex gap-2"><button onClick={() => setIsImportReviewOpen(false)} disabled={isImporting} className="rounded-xl border border-[var(--shop-border)] px-4 py-2.5 text-xs font-bold text-zinc-300">Cancel</button><button onClick={confirmReceiptImport} disabled={isImporting || !readyImportRows.length} className="rounded-xl bg-[#ff5500] px-4 py-2.5 text-xs font-bold text-white disabled:cursor-not-allowed disabled:opacity-40">{isImporting ? 'Importing...' : `Import ${readyImportRows.length}`}</button></div>
+                <button onClick={downloadReceiptImportTemplate} className="text-[10px] font-bold uppercase tracking-wider text-[var(--shop-muted)] hover:text-[var(--shop-text)]">Download template</button>
+                <div className="flex gap-2"><button onClick={() => setIsImportReviewOpen(false)} disabled={isImporting} className="rounded-xl border border-[var(--shop-border)] px-4 py-2.5 text-xs font-bold text-[var(--shop-text)]">Cancel</button><button onClick={confirmReceiptImport} disabled={isImporting || !readyImportRows.length} className="rounded-xl bg-[#a5252e] px-4 py-2.5 text-xs font-bold text-[#fff] disabled:cursor-not-allowed disabled:opacity-40">{isImporting ? 'Importing...' : `Import ${readyImportRows.length}`}</button></div>
               </div>
             </motion.div>
           </motion.div>
@@ -850,13 +850,13 @@ export default function AdminReceiptsTab({
               <div className="flex items-start justify-between gap-4">
                 <div>
                   <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-rose-800">Permanent removal</p>
-                  <h3 className="mt-2 text-xl font-semibold text-white">Delete {deleteTarget.receiptNumber}?</h3>
-                  <p className="mt-2 text-sm leading-6 text-zinc-400">This receipt and its generated receipt files will be removed permanently. The related sale and inventory record will remain unchanged.</p>
+                  <h3 className="mt-2 text-xl font-semibold text-[var(--shop-text)]">Delete {deleteTarget.receiptNumber}?</h3>
+                  <p className="mt-2 text-sm leading-6 text-[var(--shop-muted)]">This receipt and its generated receipt files will be removed permanently. The related sale and inventory record will remain unchanged.</p>
                 </div>
-                <button type="button" onClick={() => setDeleteTarget(null)} disabled={isDeleting} className="rounded-lg border border-[var(--shop-border)] p-2 text-zinc-400 hover:text-white"><X size={16} /></button>
+                <button type="button" onClick={() => setDeleteTarget(null)} disabled={isDeleting} className="rounded-lg border border-[var(--shop-border)] p-2 text-[var(--shop-muted)] hover:text-[var(--shop-text)]"><X size={16} /></button>
               </div>
               <div className="mt-5 flex justify-end gap-3">
-                <button type="button" onClick={() => setDeleteTarget(null)} disabled={isDeleting} className="rounded-xl border border-[var(--shop-border)] px-4 py-2.5 text-xs font-bold text-zinc-300">Keep receipt</button>
+                <button type="button" onClick={() => setDeleteTarget(null)} disabled={isDeleting} className="rounded-xl border border-[var(--shop-border)] px-4 py-2.5 text-xs font-bold text-[var(--shop-text)]">Keep receipt</button>
                 <button type="button" onClick={confirmDelete} disabled={isDeleting} className="rounded-xl border border-rose-400/30 bg-rose-400/10 px-4 py-2.5 text-xs font-bold text-rose-800 disabled:opacity-40">{isDeleting ? 'Deleting...' : 'Delete permanently'}</button>
               </div>
             </motion.div>
@@ -875,19 +875,19 @@ export default function AdminReceiptsTab({
               onClick={e => e.stopPropagation()}>
               <div className="flex justify-between items-center pb-3 border-b border-[var(--shop-border)]">
                 <div>
-                  <h3 className="text-base sm:text-lg font-bold text-white">Receipt Preview</h3>
-                  <p className="text-xs text-zinc-400 mt-0.5 font-mono">Ref: {activeReceiptPreview.receiptNumber}</p>
+                  <h3 className="text-base sm:text-lg font-bold text-[var(--shop-text)]">Receipt Preview</h3>
+                  <p className="text-xs text-[var(--shop-muted)] mt-0.5 font-mono">Ref: {activeReceiptPreview.receiptNumber}</p>
                 </div>
-                <button onClick={() => setActiveReceiptPreview(null)} className="text-zinc-400 hover:text-white cursor-pointer"><X size={20} /></button>
+                <button onClick={() => setActiveReceiptPreview(null)} className="text-[var(--shop-muted)] hover:text-[var(--shop-text)] cursor-pointer"><X size={20} /></button>
               </div>
               <div className="rounded-xl shadow-inner overflow-x-auto">
                 <ReceiptBody r={activeReceiptPreview} />
               </div>
               <div className="flex justify-end gap-3 pt-2">
                 <button onClick={() => setActiveReceiptPreview(null)}
-                  className="px-5 sm:px-6 py-2.5 rounded-lg bg-[#f2f2f2] border border-[var(--shop-border)] hover:bg-[#f2f2f2] text-white font-semibold text-xs sm:text-sm cursor-pointer transition-colors">Close</button>
+                  className="px-5 sm:px-6 py-2.5 rounded-lg bg-[#f2f2f2] border border-[var(--shop-border)] hover:bg-[#f2f2f2] text-[var(--shop-text)] font-semibold text-xs sm:text-sm cursor-pointer transition-colors">Close</button>
                 <button onClick={() => { window.print(); setTimeout(() => setActiveReceiptPreview(null), 250); }}
-                  className="px-5 sm:px-6 py-2.5 rounded-lg bg-blue-500 hover:bg-blue-600 text-white font-bold flex items-center gap-2 text-xs sm:text-sm cursor-pointer transition-colors">
+                  className="px-5 sm:px-6 py-2.5 rounded-lg bg-[#a5252e] hover:bg-[#8d1d26] text-[#fff] font-bold flex items-center gap-2 text-xs sm:text-sm cursor-pointer transition-colors">
                   <FileText size={16} /> Print / Save PDF
                 </button>
               </div>

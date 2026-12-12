@@ -401,6 +401,8 @@ export default function Admin() {
   const [shippingForm, setShippingForm] = useState({ courierPartner: 'Delhivery', trackingNumber: '', shippingCost: 0, packagingCost: 0, dispatchDate: new Date().toISOString().split('T')[0] });
   const [orderFilter, setOrderFilter] = useState('all'); // 'all' | 'Verification Pending' | 'Confirmed' | 'Shipped' | 'Delivered' | 'Cancelled'
   const [inventorySearchQuery, setInventorySearchQuery] = useState('');
+  const [missingCatalogPrice, setMissingCatalogPrice] = useState(false);
+  const [missingCatalogPhoto, setMissingCatalogPhoto] = useState(false);
   const [orderSearchQuery, setOrderSearchQuery] = useState('');
   const [orderSource, setOrderSource] = useState('online');
   const [receiptOrderId, setReceiptOrderId] = useState(null); // open ReceiptModal for this orderId
@@ -978,17 +980,6 @@ export default function Admin() {
     return Object.values(groups);
   }, [orders]);
 
-  const filteredCars = useMemo(() => {
-    if (inventorySearchQuery.trim() === '') return cars;
-    const q = inventorySearchQuery.toLowerCase();
-    return cars.filter(car => 
-      (car.name && car.name.toLowerCase().includes(q)) ||
-      (car.sku && car.sku.toLowerCase().includes(q)) ||
-      (car.brand && car.brand.toLowerCase().includes(q)) ||
-      (car.category && car.category.toLowerCase().includes(q))
-    );
-  }, [cars, inventorySearchQuery]);
-
   const filteredGroupedOrders = useMemo(() => {
     let result = groupedOrders;
     if (orderFilter !== 'all') {
@@ -1223,6 +1214,7 @@ export default function Admin() {
   };
 
   const fetchCacheRef = useRef({});
+  const inventoryRequest = useRef(null);
 
   const isDuplicateCall = (key) => {
     const now = Date.now();
@@ -1234,11 +1226,20 @@ export default function Admin() {
   };
 
   const fetchInventory = async (page, search) => {
-    if (isDuplicateCall(`inventory-${page}-${search}`)) return;
+    const params = new URLSearchParams({ page: String(page), limit: '10', search });
+    if (adminTab === 'catalog') {
+      if (missingCatalogPrice) params.set('missingPrice', 'true');
+      if (missingCatalogPhoto) params.set('missingPhoto', 'true');
+    }
+    const key = params.toString();
+    if (inventoryRequest.current?.key === key && Date.now() - inventoryRequest.current.startedAt < 300) return;
+    const request = { key, startedAt: Date.now() };
+    inventoryRequest.current = request;
     try {
-      const res = await fetch(`${API_BASE_URL}/admin/products?page=${page}&limit=10&search=${encodeURIComponent(search)}`, { credentials: 'include' });
+      const res = await fetch(`${API_BASE_URL}/admin/products?${params}`, { credentials: 'include' });
       if (res.ok) {
         const data = await res.json();
+        if (request !== inventoryRequest.current) return;
         setCars(data.products || []);
         setInventoryTotalPages(data.totalPages || 1);
         setInventoryTotal(data.total || 0);
@@ -1525,7 +1526,8 @@ export default function Admin() {
       if (isAuthenticated && isAdmin) {
         if (adminTab === 'catalog') {
           if (catalogSubTab === 'products') {
-            fetchInventory(1, inventorySearchQuery);
+            if (inventoryPage === 1) fetchInventory(1, inventorySearchQuery);
+            else setInventoryPage(1);
           } else if (catalogSubTab === 'variants') {
             fetchVariants(1, variantsSearchQuery);
           }
@@ -1556,7 +1558,7 @@ export default function Admin() {
     if (isAuthenticated && isAdmin) {
       triggerTabFetch(adminTab);
     }
-  }, [isAuthenticated, isAdmin, adminTab, catalogSubTab, inventorySubTab, ordersSubTab, inventoryPage, variantsPage, ordersPage, orderFilter, orderSource, receiptsPage, customersPage]);
+  }, [isAuthenticated, isAdmin, adminTab, catalogSubTab, inventorySubTab, ordersSubTab, inventoryPage, missingCatalogPrice, missingCatalogPhoto, variantsPage, ordersPage, orderFilter, orderSource, receiptsPage, customersPage]);
 
 
   const handleViewReceipt = (dbReceipt) => {
@@ -2040,7 +2042,11 @@ export default function Admin() {
               setIsAddingProduct={setIsAddingProduct}
               inventorySearchQuery={inventorySearchQuery}
               setInventorySearchQuery={setInventorySearchQuery}
-              filteredCars={filteredCars}
+              missingPrice={missingCatalogPrice}
+              missingPhoto={missingCatalogPhoto}
+              onMissingPriceChange={value => { setInventoryPage(1); setMissingCatalogPrice(value); }}
+              onMissingPhotoChange={value => { setInventoryPage(1); setMissingCatalogPhoto(value); }}
+              filteredCars={cars}
               handleConvertPoToStock={product => { setArrivalError(''); setArrivalProduct(product); }}
               handleEditProduct={handleEditProduct}
               handleDeleteProduct={handleDeleteProduct}

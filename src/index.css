@@ -144,6 +144,19 @@ h1, h2, h3, h4, h5, h6 {
   accent-color: #bd2630 !important;
 }
 
+.gk-admin-shell .admin-receipts-search input {
+  min-height: 40px;
+  border-color: #b8afa4;
+  background: var(--shop-surface);
+  color: var(--shop-text);
+}
+
+.gk-admin-shell .admin-receipts-search input:focus {
+  border-color: #a5252e;
+  outline: 2px solid #a5252e;
+  outline-offset: 2px;
+}
+
 .gk-vault-card::before {
   content: '';
   position: absolute;
