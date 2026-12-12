@@ -7,6 +7,7 @@ import {
 
 export const ADMIN_TABS = [
   { id: 'dashboard', label: 'Dashboard', icon: TrendingUp },
+  { id: 'analytics', label: 'Analytics', icon: BarChart3 },
   { id: 'catalog', label: 'Catalog', icon: FolderOpen },
   { id: 'collector-picks', label: 'Collector Picks', icon: Package },
   { id: 'orders', label: 'Orders', icon: ShoppingBag },

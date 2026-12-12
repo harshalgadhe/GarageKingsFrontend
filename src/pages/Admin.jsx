@@ -2012,9 +2012,8 @@ export default function Admin() {
               </h1>
             </div>
           </div>          {/* 1. DASHBOARD TAB */}
+          {adminTab === 'analytics' && <StorefrontFunnel />}
           {adminTab === 'dashboard' && (
-            <>
-            <StorefrontFunnel />
             <AdminDashboardTab
               dashboardStats={dashboardAggregates?.receiptStats || dashboardStats}
               chartData={dashboardAggregates?.receiptCharts?.[chartTimeframe] || chartData}
@@ -2028,7 +2027,6 @@ export default function Admin() {
               telemetrySummary={telemetrySummary}
               onNewReceiptClick={() => { setAdminTab('receipts'); setEditingReceiptId(null); setIsAddingReceipt(true); }}
             />
-            </>
           )}
 
           {/* 2. CATALOG TAB */}
