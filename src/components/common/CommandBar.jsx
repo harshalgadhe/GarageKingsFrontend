@@ -11,14 +11,16 @@ const sortOptions = [
 
 export default function CommandBar({
   searchQuery, setSearchQuery, brandFilter, setBrandFilter, scaleFilter, setScaleFilter,
-  availability, setAvailability, sort, setSort, backendBrands, totalItems, updatingResults, onResetFilters, onOpenBrands,
+  availability, setAvailability, orderType, setOrderType, sort, setSort,
+  backendBrands, totalItems, updatingResults, onResetFilters, onOpenBrands,
 }) {
   const [expanded, setExpanded] = useState(false);
-  const filterCount = Number(scaleFilter !== 'All') + Number(sort !== 'newest');
-  const hasFilters = searchQuery || brandFilter !== 'All' || filterCount > 0 || availability !== 'all';
+  const filterCount = Number(scaleFilter !== 'All') + Number(sort !== 'newest')
+    + Number(availability !== 'available') + Number(orderType !== 'all') + Number(brandFilter !== 'All');
+  const hasFilters = searchQuery || filterCount > 0;
   return (
     <section aria-label="Product filters" className="mx-auto max-w-7xl space-y-4 px-4 pt-5 sm:px-6">
-      <div className="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-3 sm:grid-cols-[minmax(0,3fr)_minmax(0,1fr)_minmax(0,1.5fr)]">
+      <div className="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-3 sm:grid-cols-3 lg:grid-cols-[minmax(0,2fr)_repeat(5,minmax(0,1fr))]">
         <label className="min-w-0 text-sm text-white/70">
           Search
           <span className="relative mt-1 block">
@@ -35,31 +37,25 @@ export default function CommandBar({
           <SlidersHorizontal size={16} aria-hidden="true" /> Filters
           {filterCount > 0 && <span className="shop-filter-count text-[#E6C879]">{filterCount}</span>}
         </button>
-        <div id="garage-more-filters" className={`${expanded ? 'grid' : 'hidden'} col-span-2 grid-cols-2 gap-3 sm:contents`}>
+        <div id="garage-more-filters" className={`${expanded ? 'grid' : 'hidden'} col-span-full grid-cols-2 gap-3 sm:contents`}>
+          <ShopSelect label="Availability" value={availability} onChange={setAvailability}
+            options={[{ value: 'available', label: 'Available' }, { value: 'sold-out', label: 'Sold out' }]} />
+          <ShopSelect label="Order type" value={orderType} onChange={setOrderType}
+            options={[{ value: 'all', label: 'All models' }, { value: 'in-stock', label: 'In stock' }, { value: 'pre-order', label: 'Pre-order' }]} />
           <ShopSelect label="Scale" value={scaleFilter} onChange={setScaleFilter}
             options={[{ value: 'All', label: 'All scales' }, ...scales]} />
           <ShopSelect label="Sort by" value={sort} onChange={setSort} options={sortOptions} />
-        </div>
-      </div>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Browse models">
-          {[['all', 'All models'], ['in-stock', 'In stock'], ['pre-order', 'Pre-order'], ['sold-out', 'Sold out']].map(([value, label]) => (
-            <button key={value} type="button" aria-pressed={availability === value} onClick={() => setAvailability(value)}
-              className="shop-availability min-h-11 rounded-full border px-3 text-sm">
-              {label}
-            </button>
-          ))}
-          <ShopSelect compact label="Brands" value={brandFilter} onChange={setBrandFilter} onOpen={onOpenBrands}
+          <ShopSelect label="Brand" value={brandFilter} onChange={setBrandFilter} onOpen={onOpenBrands}
             options={[
               { value: 'All', label: 'All brands' },
               ...(!backendBrands.some(brand => brand.name === brandFilter) && brandFilter !== 'All' ? [{ value: brandFilter, label: brandFilter }] : []),
               ...backendBrands.map(({ name }) => ({ value: name, label: name })),
             ]} />
         </div>
-        <div className="flex items-center gap-3 text-sm text-white/60">
-          <span role="status">{updatingResults ? 'Updating results…' : `${totalItems} ${totalItems === 1 ? 'model' : 'models'}`}</span>
-          {hasFilters && <button type="button" onClick={onResetFilters} className="shop-secondary">Clear filters</button>}
-        </div>
+      </div>
+      <div className="flex flex-wrap items-center justify-between gap-3 text-sm text-white/60">
+        <span role="status">{updatingResults ? 'Updating results…' : `${totalItems} ${totalItems === 1 ? 'model' : 'models'}`}</span>
+        {hasFilters && <button type="button" onClick={onResetFilters} className="shop-secondary">Clear filters</button>}
       </div>
     </section>
   );

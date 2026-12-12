@@ -64,8 +64,11 @@ export default function ShopProductCard({ product, className = '', preview = fal
     <article className={`shop-card ${className}`}>
       <Media {...(!preview ? { to: path, 'aria-label': `View ${product.name}` } : {})} className="shop-card__media">
         {image && image !== failedImage
-          ? <img src={image} alt="" loading="lazy" decoding="async"
-              onError={() => setFailedImage(image)} />
+          ? <>
+              <img className="shop-photo-fill" src={image} alt="" aria-hidden="true" loading="lazy" decoding="async" />
+              <img className="shop-photo-image" src={image} alt="" loading="lazy" decoding="async"
+                onError={() => setFailedImage(image)} />
+            </>
           : <Image size={24} aria-hidden="true" />}
       </Media>
       <div className="shop-card__body">

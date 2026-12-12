@@ -10,6 +10,11 @@ import ShopProductCard from '../components/common/ShopProductCard'
 import CommandBar from '../components/common/CommandBar'
 import { countCartModels, subscribeCart } from '../lib/cart'
 
+function catalogOrderType(params) {
+  const value = params.get('orderType') || params.get('availability')
+  return value === 'in-stock' || value === 'pre-order' ? value : 'all'
+}
+
 export default function Marketplace() {
   const cartCount = useSyncExternalStore(subscribeCart, countCartModels)
   const [cars, setCars] = useState([])
@@ -31,7 +36,8 @@ export default function Marketplace() {
     return params.get('brand') || 'All';
   })
   const [scaleFilter, setScaleFilter] = useState(() => new URLSearchParams(window.location.search).get('scale') || 'All')
-  const [availability, setAvailability] = useState(() => new URLSearchParams(window.location.search).get('availability') || 'all')
+  const [availability, setAvailability] = useState(() => new URLSearchParams(window.location.search).get('availability') === 'sold-out' ? 'sold-out' : 'available')
+  const [orderType, setOrderType] = useState(() => catalogOrderType(new URLSearchParams(window.location.search)))
   const [sort, setSort] = useState('newest')
 
   const brandsRequest = useRef(null)
@@ -51,7 +57,7 @@ export default function Marketplace() {
     return () => media.removeEventListener('change', update)
   }, [desktopGrid])
   const [collectorPicks, setCollectorPicks] = useState([])
-  const browsingAll = !searchQuery.trim() && brandFilter === 'All' && scaleFilter === 'All' && availability === 'all' && sort === 'newest'
+  const browsingAll = !searchQuery.trim() && brandFilter === 'All' && scaleFilter === 'All' && availability === 'available' && orderType === 'all' && sort === 'newest'
 
   const updatingResults = (page === 1 && isLoading) || searchQuery.trim() !== debouncedSearch
   // Mobile appends results, so the first page stays mounted when more models load.
@@ -118,7 +124,8 @@ export default function Marketplace() {
     setDebouncedSearch(nextSearch)
     setBrandFilter(params.get('brand') || 'All')
     setScaleFilter(params.get('scale') || 'All')
-    setAvailability(params.get('availability') || 'all')
+    setAvailability(params.get('availability') === 'sold-out' ? 'sold-out' : 'available')
+    setOrderType(catalogOrderType(params))
     setSort('newest')
     setPage(1)
   }, [location.search])
@@ -156,8 +163,8 @@ export default function Marketplace() {
           brand: brandFilter !== 'All' ? brandFilter : undefined,
           scale: scaleFilter !== 'All' ? scaleFilter : undefined,
           search: debouncedSearch || undefined,
-          inStock: availability === 'in-stock' ? true : undefined,
-          preBooking: availability === 'pre-order' ? true : undefined,
+          inStock: orderType === 'in-stock' ? true : undefined,
+          preBooking: orderType === 'pre-order' ? true : undefined,
           soldOut: availability === 'sold-out' ? true : undefined,
           sort: sort === 'newest' ? undefined : sort,
           signal: controller.signal
@@ -192,7 +199,7 @@ export default function Marketplace() {
     }
     load()
     return () => controller.abort()
-  }, [page, brandFilter, scaleFilter, debouncedSearch, availability, sort, isMobile, retry])
+  }, [page, brandFilter, scaleFilter, debouncedSearch, availability, orderType, sort, isMobile, retry])
 
   useEffect(() => {
     if (!isMobile || isLoading || error || page >= totalPages || !sentinel.current || !('IntersectionObserver' in window)) return
@@ -212,7 +219,8 @@ export default function Marketplace() {
   const handleResetFilters = () => {
     setBrandFilter('All');
     setScaleFilter('All');
-    setAvailability('all');
+    setAvailability('available');
+    setOrderType('all');
     setSort('newest');
     setSearchQuery('');
     setDebouncedSearch('');
@@ -241,6 +249,8 @@ export default function Marketplace() {
         setScaleFilter={value => { setPage(1); setScaleFilter(value) }}
         availability={availability}
         setAvailability={value => { setPage(1); setAvailability(value) }}
+        orderType={orderType}
+        setOrderType={value => { setPage(1); setOrderType(value) }}
         sort={sort}
         setSort={value => { setPage(1); setSort(value) }}
         backendBrands={backendBrands}
@@ -291,7 +301,10 @@ export default function Marketplace() {
                     {collectorPicks.map(product => (
                       <Link key={product.id} to={`/product/${encodeURIComponent(product.id)}`} className="storefront-pick">
                         <span className="storefront-pick__photo">
-                          {product.image && <img src={product.image} alt="" loading="lazy" decoding="async" />}
+                          {product.image && <>
+                            <img className="shop-photo-fill" src={product.image} alt="" aria-hidden="true" loading="lazy" decoding="async" />
+                            <img className="shop-photo-image" src={product.image} alt="" loading="lazy" decoding="async" />
+                          </>}
                         </span>
                         <span className="storefront-pick__name">{product.name}</span>
                         {product.collectorNote && <span className="storefront-pick__note-block">
