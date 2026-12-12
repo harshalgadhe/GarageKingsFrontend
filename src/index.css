@@ -933,6 +933,7 @@ h1, h2, h3, h4, h5, h6 {
 @media (max-width: 1023px) {
   .catalog-cart-visible { padding-bottom: 3.75rem; }
   html:has(.catalog-cart-visible) { scroll-padding-bottom: calc(132px + env(safe-area-inset-bottom)); }
+  html:has(.catalog-cart-visible) .gk-consent-banner { bottom: calc(132px + env(safe-area-inset-bottom)); }
   .catalog-cart-dock.shop-primary {
     position: fixed;
     z-index: 85;
