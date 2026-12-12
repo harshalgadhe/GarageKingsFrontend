@@ -33,10 +33,10 @@ export default function StorefrontAnalytics() {
 
   return (
     <aside aria-label="Analytics preferences" className="gk-consent-banner fixed inset-x-3 bottom-[calc(72px+env(safe-area-inset-bottom))] z-[70] flex max-w-md flex-wrap items-center justify-between gap-x-4 gap-y-1 rounded-xl border border-[#ded4c6] bg-[#fffcf6] px-3 py-2 text-[#2e2722] lg:inset-x-auto lg:bottom-5 lg:right-5">
-      <p className="text-sm">Allow Google Analytics to help us improve your shopping experience.</p>
+      <p className="text-sm">Allow analytics to help us understand how shoppers use the store and improve your experience.</p>
       <div className="flex flex-wrap gap-2">
         <button type="button" onClick={() => choose('declined')} className="min-h-11 rounded-lg border border-[#b8afa4] px-3 text-sm font-semibold">Decline</button>
-        <button type="button" onClick={() => choose('allowed')} className="min-h-11 rounded-lg border border-[#b8afa4] px-3 text-sm font-semibold">Allow analytics</button>
+        <button type="button" onClick={() => choose('allowed')} className="shop-purchase min-h-11 rounded-lg px-3 text-sm font-semibold">Allow analytics</button>
       </div>
     </aside>
   )
