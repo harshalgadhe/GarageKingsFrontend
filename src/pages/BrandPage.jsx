@@ -5,6 +5,7 @@ import Navigation from '../components/Navigation'
 import Footer from '../components/Footer'
 import ShopProductCard from '../components/common/ShopProductCard'
 import { MarketplaceGridSkeleton } from '../components/Skeletons'
+import PageLoader from '../components/PageLoader'
 import { getBrands, getCars } from '../lib/db'
 import { buildBrandTheme } from '../data/brandThemes'
 
@@ -14,6 +15,7 @@ export default function BrandPage() {
   const [brandLoading, setBrandLoading] = useState(true)
   const [products, setProducts] = useState([])
   const [loading, setLoading] = useState(true)
+  const [loadedFilters, setLoadedFilters] = useState(null)
   const [searchQuery, setSearchQuery] = useState('')
   const [debouncedSearch, setDebouncedSearch] = useState('')
   const [availability, setAvailability] = useState('all')
@@ -23,6 +25,8 @@ export default function BrandPage() {
   const [brandError, setBrandError] = useState(false)
   const [productsError, setProductsError] = useState(false)
   const [retry, setRetry] = useState(0)
+  const filtersKey = JSON.stringify([slug, debouncedSearch, availability])
+  const filterLoading = loadedFilters?.slug === slug && (loadedFilters.key !== filtersKey || searchQuery.trim() !== debouncedSearch)
 
   useEffect(() => {
     let active = true
@@ -71,9 +75,13 @@ export default function BrandPage() {
         setTotalPages(result?.totalPages || 1)
       })
       .catch(() => { if (!controller.signal.aborted) setProductsError(true) })
-      .finally(() => { if (!controller.signal.aborted) setLoading(false) })
+      .finally(() => {
+        if (controller.signal.aborted) return
+        setLoadedFilters({ slug, key: filtersKey })
+        setLoading(false)
+      })
     return () => controller.abort()
-  }, [theme, brandLoading, brandError, debouncedSearch, availability, page])
+  }, [theme, brandLoading, brandError, debouncedSearch, availability, page, slug, filtersKey])
 
   const changeAvailability = (value) => {
     setAvailability(value)
@@ -86,7 +94,7 @@ export default function BrandPage() {
       <Navigation shopFloor />
       <main className="shop-wrap flex-1 pb-12">
         <Link to="/brands" className="shop-back mb-3"><ArrowLeft size={16} aria-hidden="true" /> All brands</Link>
-        {brandLoading ? <p role="status">Loading brand…</p> : brandError ? (
+        {brandLoading ? <PageLoader label="Loading brand…" /> : brandError ? (
           <section><h1 className="shop-heading">Could not load brand</h1>{retryAction}</section>
         ) : !theme ? (
           <section><h1 className="shop-heading">Brand unavailable</h1><p className="mt-3 text-[var(--shop-muted)]">Browse all brands to find another collection.</p></section>
@@ -110,8 +118,8 @@ export default function BrandPage() {
               ))}
             </div>
           </div>
-          <div aria-busy={loading}>
-            {loading ? <MarketplaceGridSkeleton count={6} /> : productsError ? (
+          <div aria-busy={loading || filterLoading}>
+            {filterLoading ? <MarketplaceGridSkeleton count={6} /> : loading || loadedFilters?.slug !== slug ? <PageLoader label="Loading models…" /> : productsError ? (
               <div><p role="alert">Could not load models. Try again.</p>{retryAction}</div>
             ) : products.length ? <>
               <p className="mb-3 text-sm text-[var(--shop-muted)]">{total} {total === 1 ? 'model' : 'models'}</p>

@@ -6,7 +6,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import Navigation from '../components/Navigation'
 import Footer from '../components/Footer'
 import ShopProductCard from '../components/common/ShopProductCard'
-import { ProductDetailSkeleton } from '../components/Skeletons'
+import PageLoader from '../components/PageLoader'
 import { CONTACT, createProductEnquiryUrl } from '../data/content'
 import { getCars, getProduct } from '../lib/db'
 import ProductPhotoPlaceholder from '../components/common/ProductPhotoPlaceholder'
@@ -147,7 +147,7 @@ export default function ProductDetail() {
   }
 
   if (loading) {
-    return <div className="shop-page shop-floor shop-warm flex min-h-[100svh] flex-col justify-between pt-16"><Navigation shopFloor activeSection="vault" /><ProductDetailSkeleton /><Footer /></div>
+    return <div className="shop-page shop-floor shop-warm flex min-h-[100svh] flex-col justify-between pt-16"><Navigation shopFloor activeSection="vault" /><PageLoader label="Loading model…" className="flex-1" /><Footer /></div>
   }
 
   if (error || !product) {

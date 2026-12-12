@@ -9,7 +9,7 @@ import Garage from '../components/account/Garage';
 import AddressBook from '../components/account/AddressBook';
 import OrderHistory from '../components/account/OrderHistory';
 import { User, LogOut, AlertCircle, Shield } from 'lucide-react';
-import { ProfileSkeleton, OrderSkeleton } from '../components/Skeletons';
+import PageLoader from '../components/PageLoader';
 import { SiInstagram, SiWhatsapp } from 'react-icons/si';
 
 const accountSections = [
@@ -206,14 +206,7 @@ export default function Account() {
       <Navigation shopFloor activeSection="account" />
 
       {loading ? (
-        <div className="flex-1 max-w-6xl w-full mx-auto px-4 md:px-8 py-24 md:py-32">
-          <ProfileSkeleton />
-          <div className="mt-8 space-y-4">
-            <OrderSkeleton />
-            <OrderSkeleton />
-            <OrderSkeleton />
-          </div>
-        </div>
+        <PageLoader label="Loading your account…" className="flex-1" />
       ) : (
         <main className="shop-wrap dock-aware-content flex-1 pb-6 lg:pb-12">
           <header className="account-heading shop-stage-enter mb-6 border-b border-[var(--shop-border)] pb-5">

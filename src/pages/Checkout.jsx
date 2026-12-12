@@ -3,6 +3,7 @@ import { ArrowLeft, CheckCircle2, LockKeyhole } from 'lucide-react'
 import { Link, useNavigate } from 'react-router-dom'
 import Navigation from '../components/Navigation'
 import Footer from '../components/Footer'
+import PageLoader from '../components/PageLoader'
 import PaymentInstructions from '../components/checkout/PaymentInstructions'
 import ScreenshotUploader from '../components/checkout/ScreenshotUploader'
 import ShippingAddress, { useDeliveryAddress } from '../components/checkout/ShippingAddress'
@@ -142,7 +143,7 @@ export default function Checkout() {
             <CancelUnpaidOrder order={order} className="mt-3" />
           )}
           {error && <div role="alert" className="mt-4 rounded-xl border border-red-400/20 bg-red-400/[.06] p-4 text-sm text-red-800">{error}</div>}
-          {loading ? <div className="mt-10 text-sm text-[#77736C]">Loading checkout...</div> : complete ? <div className="mt-8 rounded-3xl border border-emerald-400/20 bg-emerald-400/[.05] p-8"><CheckCircle2 className="text-emerald-800" /><h2 className="mt-4 text-2xl font-semibold">Payment sent for review</h2><p className="mt-2 text-sm text-[var(--shop-muted)]">Order {order?.orderNumber} is now in your order history. We’ll update the status after verifying payment.</p><button onClick={() => navigate('/account')} className="mt-6 rounded-full bg-white px-6 py-3 text-xs font-bold text-black">View account</button></div> : paymentExpired ? <div role="status" className="mt-8 space-y-3 rounded-2xl border border-amber-400/25 p-5"><h2 className="text-lg font-semibold">Payment window expired</h2><p className="text-sm text-[var(--shop-muted)]">If you already paid, report the transfer for order {order.orderNumber} below.</p><ReportLatePayment orderId={order.id} /><Link to="/marketplace" className="shop-secondary">Back to shop</Link></div> : order ? (
+          {loading ? <PageLoader label="Loading checkout…" /> : complete ? <div className="mt-8 rounded-3xl border border-emerald-400/20 bg-emerald-400/[.05] p-8"><CheckCircle2 className="text-emerald-800" /><h2 className="mt-4 text-2xl font-semibold">Payment sent for review</h2><p className="mt-2 text-sm text-[var(--shop-muted)]">Order {order?.orderNumber} is now in your order history. We’ll update the status after verifying payment.</p><button onClick={() => navigate('/account')} className="mt-6 rounded-full bg-white px-6 py-3 text-xs font-bold text-black">View account</button></div> : paymentExpired ? <div role="status" className="mt-8 space-y-3 rounded-2xl border border-amber-400/25 p-5"><h2 className="text-lg font-semibold">Payment window expired</h2><p className="text-sm text-[var(--shop-muted)]">If you already paid, report the transfer for order {order.orderNumber} below.</p><ReportLatePayment orderId={order.id} /><Link to="/marketplace" className="shop-secondary">Back to shop</Link></div> : order ? (
             <div className="shop-stage-enter mt-5 grid max-w-4xl items-start gap-4 sm:grid-cols-2">
               <PaymentInstructions upiId={order.paymentUpiId} price={order.amountDue} orderNumber={order.orderNumber} />
               <section className="shop-panel p-4 sm:p-5" aria-labelledby="proof-heading">

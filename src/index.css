@@ -1004,7 +1004,7 @@ h1, h2, h3, h4, h5, h6 {
   color: #575757;
   font-size: .875rem;
 }
-.shop-loading__spinner { width: 1.5rem; height: 1.5rem; border: 2px solid #dfdfdf; border-top-color: #bd2630; border-radius: 50%; }
+.shop-loading__spinner { width: 1.5rem; height: 1.5rem; flex: none; border: 2px solid #e0d7cb; border-top-color: #bd2630; border-radius: 50%; }
 @media (prefers-reduced-motion: no-preference) {
   .shop-loading__spinner { animation: shop-loading-spin .8s linear infinite; }
   @keyframes shop-loading-spin { to { transform: rotate(360deg); } }

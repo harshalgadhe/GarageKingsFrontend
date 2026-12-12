@@ -8,6 +8,7 @@ import Marketplace from './pages/Marketplace'
 import BrandsIndex from './pages/BrandsIndex'
 import PreviewSignIn from './pages/PreviewSignIn'
 import StorefrontAnalytics from './components/StorefrontAnalytics'
+import PageLoader from './components/PageLoader'
 import { analyticsEnabled } from './lib/analytics'
 
 const STALE_CHUNK_RELOAD_KEY = 'gk-stale-chunk-reload'
@@ -51,13 +52,6 @@ const Policies   = lazyWithDeploymentRecovery(() => import('./pages/Policies'))
 const BrandPage  = lazyWithDeploymentRecovery(() => import('./pages/BrandPage'))
 const NotFound   = lazyWithDeploymentRecovery(() => import('./pages/NotFound'))
 
-function PageFallback() {
-  return <div className="shop-loading min-h-[100dvh]" role="status">
-    <span className="shop-loading__spinner" aria-hidden="true" />
-        <span>Loading Garage Kings…</span>
-  </div>
-}
-
 function LegacyHashRedirect() {
   const location = useLocation()
   const navigate = useNavigate()
@@ -79,7 +73,7 @@ export default function App() {
       <SmoothScrollProvider>
         <LoadingProvider>
           {/* Suspense must be inside LoadingProvider so lazy pages can call useLoading() */}
-          <Suspense fallback={<PageFallback />}>
+          <Suspense fallback={<PageLoader className="h-[100dvh]" />}>
             <Routes>
               <Route path="/"            element={<Marketplace />} />
               <Route path="/about"       element={<About />} />

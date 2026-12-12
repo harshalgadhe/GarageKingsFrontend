@@ -3,6 +3,7 @@ import { ArrowRight, Search } from 'lucide-react'
 import { Link, useNavigate } from 'react-router-dom'
 import Navigation from '../components/Navigation'
 import Footer from '../components/Footer'
+import PageLoader from '../components/PageLoader'
 import { buildBrandTheme } from '../data/brandThemes'
 import { getBrands } from '../lib/db'
 
@@ -50,7 +51,7 @@ export default function BrandsIndex() {
             </label>
           </form>
         </header>
-        {loading && <p role="status">Loading brands…</p>}
+        {loading && <PageLoader label="Loading brands…" />}
         {!loading && !visibleBrands.length && <p role="status" className="text-[var(--shop-muted)]">{loadError ? 'Brands could not be loaded. Try refreshing the page.' : 'No brands match your search.'}</p>}
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
           {visibleBrands.map(brand => <Link key={brand.slug} to={`/brands/${brand.slug}`} className="brand-tile" data-analytics-action="brand">

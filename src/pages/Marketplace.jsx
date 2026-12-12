@@ -6,6 +6,7 @@ import Navigation from '../components/Navigation'
 import { Link, useLocation } from 'react-router-dom'
 import Footer from '../components/Footer'
 import { MarketplaceGridSkeleton } from '../components/Skeletons'
+import PageLoader from '../components/PageLoader'
 import ShopProductCard from '../components/common/ShopProductCard'
 import CommandBar from '../components/common/CommandBar'
 import { countCartModels, subscribeCart } from '../lib/cart'
@@ -20,6 +21,7 @@ export default function Marketplace() {
   const [cars, setCars] = useState([])
   const [backendBrands, setBackendBrands] = useState([])
   const [isLoading, setIsLoading] = useState(true)
+  const [loadedFilters, setLoadedFilters] = useState(null)
   const [error, setError] = useState('')
   const initialSearch = new URLSearchParams(window.location.search).get('search') || ''
   const [searchQuery, setSearchQuery] = useState(initialSearch)
@@ -60,7 +62,10 @@ export default function Marketplace() {
   const [collectorPicks, setCollectorPicks] = useState([])
   const browsingAll = !searchQuery.trim() && brandFilter === 'All' && scaleFilter === 'All' && availability === 'available' && orderType === 'all' && sort === 'newest'
 
-  const updatingResults = (page === 1 && isLoading) || searchQuery.trim() !== debouncedSearch
+  const filtersKey = JSON.stringify([brandFilter, scaleFilter, debouncedSearch, availability, orderType, sort])
+  const filterLoading = loadedFilters !== null && (loadedFilters !== filtersKey || searchQuery.trim() !== debouncedSearch)
+  const pageLoading = isLoading && (!isMobile || page === 1)
+  const updatingResults = pageLoading || filterLoading
   // Mobile appends results, so the first page stays mounted when more models load.
   const showPicks = (page === 1 || isMobile) && browsingAll && !updatingResults && collectorPicks.length > 0
   useEffect(() => {
@@ -194,13 +199,14 @@ export default function Marketplace() {
         logError(err.message || 'Catalog Load Failed', err.stack);
       } finally {
         if (!controller.signal.aborted) {
+          setLoadedFilters(filtersKey)
           setIsLoading(false)
         }
       }
     }
     load()
     return () => controller.abort()
-  }, [page, brandFilter, scaleFilter, debouncedSearch, availability, orderType, sort, isMobile, retry])
+  }, [page, brandFilter, scaleFilter, debouncedSearch, availability, orderType, sort, isMobile, retry, filtersKey])
 
   useEffect(() => {
     if (!isMobile || isLoading || error || page >= totalPages || !sentinel.current || !('IntersectionObserver' in window)) return
@@ -273,8 +279,10 @@ export default function Marketplace() {
               </button>
             </div>
           </div>
-        ) : updatingResults ? (
+        ) : filterLoading ? (
           <MarketplaceGridSkeleton />
+        ) : pageLoading ? (
+          <PageLoader label="Loading models…" />
         ) : cars.length === 0 ? (
           <div className="garage-empty mx-auto max-w-xl space-y-4 rounded-xl p-8 text-center">
             <h3 className="font-semibold">No models found</h3>
@@ -324,10 +332,10 @@ export default function Marketplace() {
             {isMobile && (page < totalPages || isLoading || error) && (
               <div ref={sentinel} className="mt-6 flex flex-col items-center gap-2 text-sm">
                 {error && <p role="status">More models could not be loaded.</p>}
-                <button type="button" className="shop-field px-4 disabled:opacity-60" disabled={isLoading}
+                {isLoading ? <div className="flex min-h-11 items-center gap-2" role="status"><span className="shop-loading__spinner" aria-hidden="true" /> Loading more models…</div> : <button type="button" className="shop-field px-4"
                   onClick={() => error ? setRetry(value => value + 1) : setPage(current => current === page ? current + 1 : current)}>
-                  {isLoading ? 'Loading more models…' : error ? 'Retry loading models' : 'Load more models'}
-                </button>
+                  {error ? 'Retry loading models' : 'Load more models'}
+                </button>}
               </div>
             )}
             {!isMobile && totalPages > 1 && (

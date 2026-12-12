@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ArrowUpRight, Image } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import Footer from '../components/Footer';
+import PageLoader from '../components/PageLoader';
 import Navigation from '../components/Navigation';
 import { getCollectorPicks } from '../lib/db';
 
@@ -41,7 +42,7 @@ export default function Collections() {
       <header className="mb-4 border-b border-[var(--shop-border)] pb-4 sm:mb-6">
         <h1 className="shop-heading">Collector picks</h1>
       </header>
-      {error ? <p role="alert">Collector picks could not be loaded.</p> : models === null ? <p role="status">Loading collector picks…</p> : models.length ? (
+      {error ? <p role="alert">Collector picks could not be loaded.</p> : models === null ? <PageLoader label="Loading collector picks…" /> : models.length ? (
         <>
           <div ref={rail} onScroll={updateActivePick} className="collector-showcase" data-single={models.length === 1}>
             {models.map(product => <article key={product.id} className="collector-showcase__card">
