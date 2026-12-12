@@ -12,6 +12,7 @@ import CancelUnpaidOrder from '../components/checkout/CancelUnpaidOrder'
 import { getCurrentUser } from '../lib/auth'
 import { createOrderFromCart, getCustomerProfile, prepareCheckout, quoteCoupon, trackStorefront } from '../lib/db'
 import { clearCart } from '../lib/cart'
+import { trackProductAnalytics } from '../lib/analytics'
 
 const money = value => `₹${Number(value || 0).toLocaleString('en-IN')}`
 
@@ -66,12 +67,18 @@ export default function Checkout() {
 
   useEffect(() => {
     if (!getCurrentUser()) { navigate('/account?returnTo=%2Fcheckout', { replace: true }); return }
+    let active = true
     prepareCheckout().then(cartData => {
+      if (!active) return
       if (cartData.order) setOrder(cartData.order)
-      else if (cartData.items?.length) trackStorefront('checkout_visits')
+      else if (cartData.items?.length) {
+        trackStorefront('checkout_visits')
+        trackProductAnalytics('begin_checkout', cartData.items)
+      }
       setCart(cartData.items || [])
       setShippingFee(cartData.shippingFee ?? null)
-    }).catch(err => setError(err.message)).finally(() => setLoading(false))
+    }).catch(err => { if (active) setError(err.message) }).finally(() => { if (active) setLoading(false) })
+    return () => { active = false }
   }, [navigate])
 
   const totals = useMemo(() => cart.reduce((value, item) => {

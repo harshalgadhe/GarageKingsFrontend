@@ -231,7 +231,7 @@ export default function Marketplace() {
     <div className="shop-page garage-storefront shop-floor shop-warm min-h-[100svh] pt-16">
       <Navigation shopFloor />
       <main ref={catalog} id="catalog" tabIndex={-1} className={`scroll-mt-20${cartCount ? ' catalog-cart-visible' : ''}`}>
-        {cartCount > 0 && <Link ref={cartDock} to="/cart" data-over-picks={showPicks && dockOverlapsPicks} className="catalog-cart-dock shop-primary lg:hidden">
+        {cartCount > 0 && <Link ref={cartDock} to="/cart" data-analytics-action="view_cart" data-over-picks={showPicks && dockOverlapsPicks} className="catalog-cart-dock shop-primary lg:hidden">
           <ShoppingBag size={18} aria-hidden="true" />
           <span>View cart</span>
           <span className="ml-auto">{cartCount} {cartCount === 1 ? 'model' : 'models'}</span>
@@ -295,11 +295,11 @@ export default function Marketplace() {
                 <section ref={picksSection} className="col-span-full my-2 border-y border-[var(--shop-border)] py-3" aria-labelledby="storefront-picks">
                   <div className="mb-3 flex flex-wrap items-center justify-between gap-2 lg:justify-start lg:gap-4">
                     <h2 id="storefront-picks" className="text-xl font-semibold lg:text-2xl">Collector picks</h2>
-                    <Link to="/collections" className="storefront-picks__view-all" aria-label="View all Collector Picks">View all <ArrowRight size={15} aria-hidden="true" /></Link>
+                    <Link to="/collections" className="storefront-picks__view-all" aria-label="View all Collector Picks" data-analytics-action="all_collector_picks">View all <ArrowRight size={15} aria-hidden="true" /></Link>
                   </div>
                   <div className="storefront-picks" role="group" aria-label="Featured models" tabIndex={0}>
                     {collectorPicks.map(product => (
-                      <Link key={product.id} to={`/product/${encodeURIComponent(product.id)}`} className="storefront-pick">
+                      <Link key={product.id} to={`/product/${encodeURIComponent(product.id)}`} className="storefront-pick" data-analytics-action="collector_pick">
                         <span className="storefront-pick__photo">
                           {product.image && <>
                             <img className="shop-photo-fill" src={product.image} alt="" aria-hidden="true" loading="lazy" decoding="async" />

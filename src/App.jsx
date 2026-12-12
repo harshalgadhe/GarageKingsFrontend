@@ -7,6 +7,8 @@ import { LoadingProvider } from './providers/LoadingProvider'
 import Marketplace from './pages/Marketplace'
 import BrandsIndex from './pages/BrandsIndex'
 import PreviewSignIn from './pages/PreviewSignIn'
+import StorefrontAnalytics from './components/StorefrontAnalytics'
+import { analyticsEnabled } from './lib/analytics'
 
 const STALE_CHUNK_RELOAD_KEY = 'gk-stale-chunk-reload'
 
@@ -73,6 +75,7 @@ export default function App() {
   return (
     <Router>
       <LegacyHashRedirect />
+      {analyticsEnabled && <StorefrontAnalytics />}
       <SmoothScrollProvider>
         <LoadingProvider>
           {/* Suspense must be inside LoadingProvider so lazy pages can call useLoading() */}

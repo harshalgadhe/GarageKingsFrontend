@@ -53,7 +53,7 @@ export default function BrandsIndex() {
         {loading && <p role="status">Loading brands…</p>}
         {!loading && !visibleBrands.length && <p role="status" className="text-[var(--shop-muted)]">{loadError ? 'Brands could not be loaded. Try refreshing the page.' : 'No brands match your search.'}</p>}
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-          {visibleBrands.map(brand => <Link key={brand.slug} to={`/brands/${brand.slug}`} className="brand-tile">
+          {visibleBrands.map(brand => <Link key={brand.slug} to={`/brands/${brand.slug}`} className="brand-tile" data-analytics-action="brand">
             <div className="brand-tile__image">
               {brand.logo ? <img src={brand.logo} alt="" loading="lazy" />
                 : brand.coverImage ? <img src={brand.coverImage} alt="" loading="lazy" className="brand-tile__cover" />

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowUpRight, Minus, Plus } from 'lucide-react';
 import ProductPhotoPlaceholder from './ProductPhotoPlaceholder';
+import { trackProductAnalytics } from '../../lib/analytics';
 import { addModelToCart, readCart, subscribeCart, writeCart } from '../../lib/cart';
 import { trackStorefront } from '../../lib/db';
 
@@ -42,6 +43,7 @@ export default function ShopProductCard({ product, className = '', preview = fal
     const result = addModelToCart({ ...product, price });
     if (result === 'added') {
       trackStorefront('cart_adds');
+      trackProductAnalytics('add_to_cart', [product]);
       setMessage(`${product.name} added to cart.`);
     } else {
       moveFocus.current = false;

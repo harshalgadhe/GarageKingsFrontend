@@ -10,6 +10,7 @@ import { ProductDetailSkeleton } from '../components/Skeletons'
 import { CONTACT, createProductEnquiryUrl } from '../data/content'
 import { getCars, getProduct, trackStorefront } from '../lib/db'
 import ProductPhotoPlaceholder from '../components/common/ProductPhotoPlaceholder'
+import { trackProductAnalytics } from '../lib/analytics'
 import { addModelToCart, readCart, subscribeCart } from '../lib/cart'
 import { logError } from '../lib/telemetry'
 
@@ -78,6 +79,7 @@ export default function ProductDetail() {
         }
         setProduct(productData)
         trackStorefront('product_views')
+        trackProductAnalytics('view_item', [productData])
         setSelectedVariantIndex(0)
         const others = (cars?.products || [])
           .filter((car) => car.id !== id)
@@ -302,7 +304,10 @@ export default function ProductDetail() {
               </div>}
               {canPurchase && <Link to="/cart" onClick={event => {
                 const result = addModelToCart({ ...product, image: images[0], price: total }, preOrder ? quantity : 1)
-                if (result === 'added') trackStorefront('cart_adds')
+                if (result === 'added') {
+                  trackStorefront('cart_adds')
+                  trackProductAnalytics('add_to_cart', [{ ...product, quantity: preOrder ? quantity : 1 }])
+                }
                 if (result === 'full') {
                   event.preventDefault()
                   setCartMessage('Your cart is full. Remove a model to add another.')

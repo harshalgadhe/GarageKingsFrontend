@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import { SiInstagram, SiWhatsapp } from 'react-icons/si';
 import { BRAND, CONTACT, WHATSAPP_URL } from '../data/content';
 import BrandWordmark from './common/BrandWordmark';
+import { analyticsEnabled, analyticsPreferencesEvent } from '../lib/analytics';
 
 export default function Footer() {
   return (
@@ -23,13 +24,14 @@ export default function Footer() {
           <Link to="/account#website-orders">Your orders</Link>
           <Link to="/help">Help &amp; FAQ</Link>
           <Link to="/policies">Terms &amp; privacy</Link>
+          {analyticsEnabled && <button type="button" className="w-fit text-left" onClick={() => window.dispatchEvent(new Event(analyticsPreferencesEvent))}>Analytics preferences</button>}
         </nav>
         <nav className="shop-footer__community" aria-label="Footer Garage Kings links">
           <h2>Garage Kings</h2>
           <div className="shop-footer__community-links">
             <Link to="/about">About us</Link>
-            <a href={WHATSAPP_URL} target="_blank" rel="noopener noreferrer"><SiWhatsapp size={16} aria-hidden="true" /> WhatsApp</a>
-            <a href={CONTACT.instagramUrl} target="_blank" rel="noopener noreferrer"><SiInstagram size={16} aria-hidden="true" /> Instagram</a>
+            <a href={WHATSAPP_URL} target="_blank" rel="noopener noreferrer" data-analytics-action="whatsapp"><SiWhatsapp size={16} aria-hidden="true" /> WhatsApp</a>
+            <a href={CONTACT.instagramUrl} target="_blank" rel="noopener noreferrer" data-analytics-action="instagram"><SiInstagram size={16} aria-hidden="true" /> Instagram</a>
           </div>
         </nav>
       </div>

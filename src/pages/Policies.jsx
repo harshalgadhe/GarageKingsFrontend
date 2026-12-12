@@ -3,6 +3,7 @@ import { Shield, FileText, Scale, AlertCircle, ArrowLeft } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import Navigation from '../components/Navigation';
 import Footer from '../components/Footer';
+import { analyticsEnabled } from '../lib/analytics';
 
 export default function Policies() {
   const [activeTab, setActiveTab] = useState('terms'); // 'terms' or 'privacy'
@@ -172,6 +173,7 @@ export default function Policies() {
                   <p>
                     We use necessary cookies to maintain secure authentication sessions. We do not use those session cookies to build cross-site advertising profiles.
                   </p>
+                  {analyticsEnabled && <p>With your permission, Google Analytics measures storefront page views and shopping interactions. You can change your choice under Analytics preferences in the footer.</p>}
                 </section>
 
                 <section className="space-y-2">
