@@ -4,7 +4,6 @@ import { ArrowUpRight, Minus, Plus } from 'lucide-react';
 import ProductPhotoPlaceholder from './ProductPhotoPlaceholder';
 import { trackProductAnalytics } from '../../lib/analytics';
 import { addModelToCart, readCart, subscribeCart, writeCart } from '../../lib/cart';
-import { trackStorefront } from '../../lib/db';
 
 const money = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 2 });
 const formatPrice = value => money.format(value).replace(/\.00$/, '');
@@ -42,7 +41,6 @@ export default function ShopProductCard({ product, className = '', preview = fal
     moveFocus.current = event.detail === 0;
     const result = addModelToCart({ ...product, price });
     if (result === 'added') {
-      trackStorefront('cart_adds');
       trackProductAnalytics('add_to_cart', [product]);
       setMessage(`${product.name} added to cart.`);
     } else {

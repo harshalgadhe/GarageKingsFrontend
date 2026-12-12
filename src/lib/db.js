@@ -217,27 +217,7 @@ export const saveAdminCollectorPicks = config => orderRequest('/admin/collector-
   method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(config),
 });
 export const getCoupons = () => orderRequest('/admin/coupons');
-export const storefrontFunnel = () => orderRequest('/admin/storefront/funnel');
-const pendingActivity = new Map();
-let activityTimer;
-function flushStorefrontActivity() {
-  clearTimeout(activityTimer);
-  activityTimer = undefined;
-  if (!pendingActivity.size) return;
-  const counts = Object.fromEntries(pendingActivity);
-  pendingActivity.clear();
-  void orderRequest('/storefront/activity', {
-    method: 'POST', credentials: 'omit', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ counts }), keepalive: true,
-  }).catch(() => {});
-}
-if (typeof window !== 'undefined') window.addEventListener('pagehide', flushStorefrontActivity);
-export function trackStorefront(step) {
-  const count = (pendingActivity.get(step) || 0) + 1;
-  pendingActivity.set(step, count);
-  if (count === 20) flushStorefrontActivity();
-  else activityTimer ??= setTimeout(flushStorefrontActivity, 5000);
-}
+export const getStorefrontAnalytics = () => orderRequest('/admin/storefront/funnel');
 export function quoteCoupon(code, options) {
   return orderRequest('/cart/coupon-quote', {
     method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code, ...options }),

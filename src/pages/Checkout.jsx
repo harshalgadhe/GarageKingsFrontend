@@ -10,7 +10,7 @@ import CouponEntry from '../components/checkout/CouponEntry'
 import ReportLatePayment from '../components/checkout/ReportLatePayment'
 import CancelUnpaidOrder from '../components/checkout/CancelUnpaidOrder'
 import { getCurrentUser } from '../lib/auth'
-import { createOrderFromCart, getCustomerProfile, prepareCheckout, quoteCoupon, trackStorefront } from '../lib/db'
+import { createOrderFromCart, getCustomerProfile, prepareCheckout, quoteCoupon } from '../lib/db'
 import { clearCart } from '../lib/cart'
 import { trackProductAnalytics } from '../lib/analytics'
 
@@ -72,7 +72,6 @@ export default function Checkout() {
       if (!active) return
       if (cartData.order) setOrder(cartData.order)
       else if (cartData.items?.length) {
-        trackStorefront('checkout_visits')
         trackProductAnalytics('begin_checkout', cartData.items)
       }
       setCart(cartData.items || [])
