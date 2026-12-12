@@ -1,12 +1,14 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { getStorefrontAnalytics } from '../../lib/db';
 
 export default function StorefrontFunnel() {
   const [data, setData] = useState(null);
   const [error, setError] = useState('');
+  const reportRequest = useRef(null);
   useEffect(() => {
     let active = true;
-    getStorefrontAnalytics().then(report => { if (active) setData(report); })
+    reportRequest.current ??= getStorefrontAnalytics();
+    reportRequest.current.then(report => { if (active) setData(report); })
       .catch(err => { if (active) setError(err.message); });
     return () => { active = false; };
   }, []);
