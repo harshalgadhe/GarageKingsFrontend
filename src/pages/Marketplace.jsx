@@ -31,8 +31,8 @@ export default function Marketplace() {
     return params.get('brand') || 'All';
   })
   const [scaleFilter, setScaleFilter] = useState(() => new URLSearchParams(window.location.search).get('scale') || 'All')
-  const [inStockOnly, setInStockOnly] = useState(() => new URLSearchParams(window.location.search).get('availability') === 'in-stock')
-  const [preBookingOnly, setPreBookingOnly] = useState(() => new URLSearchParams(window.location.search).get('availability') === 'pre-order')
+  const [availability, setAvailability] = useState(() => new URLSearchParams(window.location.search).get('availability') || 'all')
+  const [sort, setSort] = useState('newest')
 
   const brandsRequest = useRef(null)
   const catalog = useRef(null)
@@ -51,10 +51,11 @@ export default function Marketplace() {
     return () => media.removeEventListener('change', update)
   }, [desktopGrid])
   const [collectorPicks, setCollectorPicks] = useState([])
-  const browsingAll = !searchQuery.trim() && brandFilter === 'All' && scaleFilter === 'All' && !inStockOnly && !preBookingOnly
+  const browsingAll = !searchQuery.trim() && brandFilter === 'All' && scaleFilter === 'All' && availability === 'all' && sort === 'newest'
 
   const updatingResults = (page === 1 && isLoading) || searchQuery.trim() !== debouncedSearch
-  const showPicks = browsingAll && !updatingResults && collectorPicks.length > 0
+  // Mobile appends results, so the first page stays mounted when more models load.
+  const showPicks = (page === 1 || isMobile) && browsingAll && !updatingResults && collectorPicks.length > 0
   useEffect(() => {
     const section = picksSection.current
     const dock = cartDock.current
@@ -117,8 +118,8 @@ export default function Marketplace() {
     setDebouncedSearch(nextSearch)
     setBrandFilter(params.get('brand') || 'All')
     setScaleFilter(params.get('scale') || 'All')
-    setInStockOnly(params.get('availability') === 'in-stock')
-    setPreBookingOnly(params.get('availability') === 'pre-order')
+    setAvailability(params.get('availability') || 'all')
+    setSort('newest')
     setPage(1)
   }, [location.search])
 
@@ -155,8 +156,10 @@ export default function Marketplace() {
           brand: brandFilter !== 'All' ? brandFilter : undefined,
           scale: scaleFilter !== 'All' ? scaleFilter : undefined,
           search: debouncedSearch || undefined,
-          inStock: inStockOnly ? true : undefined,
-          preBooking: preBookingOnly ? true : undefined,
+          inStock: availability === 'in-stock' ? true : undefined,
+          preBooking: availability === 'pre-order' ? true : undefined,
+          soldOut: availability === 'sold-out' ? true : undefined,
+          sort: sort === 'newest' ? undefined : sort,
           signal: controller.signal
         }
         const carData = await getCars(params)
@@ -169,34 +172,10 @@ export default function Marketplace() {
           lane: p.lane ?? p.grade ?? p.manufacturer,
         }))
 
-        // Helper to push sold out items to the end of the list
-        const sortSoldOutLast = (list) => {
-          return list.slice().sort((a, b) => {
-            const soldOut = (product) => {
-              const state = String(product.availabilityState || '').trim().toUpperCase();
-              const explicitlySoldOut = product.isSoldOut === true || String(product.isSoldOut).toLowerCase() === 'true';
-              const hasStockFigure = product.availableStock != null || product.stock != null || product.totalStock != null;
-              const available = product.availableStock != null
-                ? Number(product.availableStock)
-                : product.stock != null
-                  ? Number(product.stock)
-                  : Number(product.totalStock || 0) - Number(product.soldStock || 0) - Number(product.lockedStock || 0);
-              return state === 'OUT_OF_STOCK' || state === 'SOLD_OUT' || explicitlySoldOut || (hasStockFigure && available <= 0);
-            };
-            const aSoldOut = soldOut(a);
-            const bSoldOut = soldOut(b);
-
-            if (aSoldOut && !bSoldOut) return 1;
-            if (!aSoldOut && bSoldOut) return -1;
-            return 0;
-          });
-        };
-
-        const nextProducts = sortSoldOutLast(rawProducts)
         setCars(previous => {
-          if (!isMobile || page === 1) return nextProducts
+          if (!isMobile || page === 1) return rawProducts
           const loaded = new Set(previous.map(product => product.id))
-          return [...previous, ...nextProducts.filter(product => !loaded.has(product.id))]
+          return [...previous, ...rawProducts.filter(product => !loaded.has(product.id))]
         })
 
         setTotalPages(carData.totalPages || 1)
@@ -213,7 +192,7 @@ export default function Marketplace() {
     }
     load()
     return () => controller.abort()
-  }, [page, brandFilter, scaleFilter, debouncedSearch, inStockOnly, preBookingOnly, isMobile, retry])
+  }, [page, brandFilter, scaleFilter, debouncedSearch, availability, sort, isMobile, retry])
 
   useEffect(() => {
     if (!isMobile || isLoading || error || page >= totalPages || !sentinel.current || !('IntersectionObserver' in window)) return
@@ -233,8 +212,8 @@ export default function Marketplace() {
   const handleResetFilters = () => {
     setBrandFilter('All');
     setScaleFilter('All');
-    setInStockOnly(false);
-    setPreBookingOnly(false);
+    setAvailability('all');
+    setSort('newest');
     setSearchQuery('');
     setDebouncedSearch('');
     setPage(1);
@@ -260,9 +239,10 @@ export default function Marketplace() {
         setBrandFilter={value => { setPage(1); setBrandFilter(value) }}
         scaleFilter={scaleFilter}
         setScaleFilter={value => { setPage(1); setScaleFilter(value) }}
-        inStockOnly={inStockOnly}
-        preBookingOnly={preBookingOnly}
-        setAvailability={value => { setPage(1); setInStockOnly(value === 'stock'); setPreBookingOnly(value === 'preorder') }}
+        availability={availability}
+        setAvailability={value => { setPage(1); setAvailability(value) }}
+        sort={sort}
+        setSort={value => { setPage(1); setSort(value) }}
         backendBrands={backendBrands}
         onOpenBrands={loadBrands}
         totalItems={totalItems}

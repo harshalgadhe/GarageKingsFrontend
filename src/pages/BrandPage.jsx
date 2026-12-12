@@ -20,19 +20,23 @@ export default function BrandPage() {
   const [page, setPage] = useState(1)
   const [total, setTotal] = useState(0)
   const [totalPages, setTotalPages] = useState(1)
+  const [brandError, setBrandError] = useState(false)
+  const [productsError, setProductsError] = useState(false)
+  const [retry, setRetry] = useState(0)
 
   useEffect(() => {
     let active = true
     setBrandLoading(true)
+    setBrandError(false)
     getBrands()
       .then((records) => {
         const record = (Array.isArray(records) ? records : []).find((brand) => brand.slug === slug)
         if (active) setTheme(buildBrandTheme(record))
       })
-      .catch(() => active && setTheme(null))
+      .catch(() => { if (active) setBrandError(true) })
       .finally(() => active && setBrandLoading(false))
     return () => { active = false }
-  }, [slug])
+  }, [slug, retry])
 
   useEffect(() => {
     const trimmed = searchQuery.trim()
@@ -45,14 +49,16 @@ export default function BrandPage() {
   }, [searchQuery, debouncedSearch])
 
   useEffect(() => {
-    if (!theme) return
+    if (!theme || brandLoading || brandError) return
     const controller = new AbortController()
     setLoading(true)
+    setProductsError(false)
     getCars({
       signal: controller.signal,
       page,
       limit: 24,
       paginated: true,
+      throwOnError: true,
       brand: theme.catalogBrand || theme.name,
       search: debouncedSearch || undefined,
       inStock: availability === 'stock' ? true : undefined,
@@ -64,22 +70,25 @@ export default function BrandPage() {
         setTotal(result?.total || 0)
         setTotalPages(result?.totalPages || 1)
       })
-      .catch(() => { if (!controller.signal.aborted) setProducts([]) })
+      .catch(() => { if (!controller.signal.aborted) setProductsError(true) })
       .finally(() => { if (!controller.signal.aborted) setLoading(false) })
     return () => controller.abort()
-  }, [theme, debouncedSearch, availability, page])
+  }, [theme, brandLoading, brandError, debouncedSearch, availability, page])
 
   const changeAvailability = (value) => {
     setAvailability(value)
     setPage(1)
   }
+  const retryAction = <button type="button" className="shop-secondary mt-3" onClick={() => setRetry(value => value + 1)}>Retry</button>
 
   return (
     <div className="shop-page shop-floor shop-warm flex min-h-screen flex-col pt-16">
       <Navigation shopFloor />
       <main className="shop-wrap flex-1 pb-12">
         <Link to="/brands" className="shop-back mb-3"><ArrowLeft size={16} aria-hidden="true" /> All brands</Link>
-        {brandLoading ? <p role="status">Loading brand…</p> : !theme ? (
+        {brandLoading ? <p role="status">Loading brand…</p> : brandError ? (
+          <section><h1 className="shop-heading">Could not load brand</h1>{retryAction}</section>
+        ) : !theme ? (
           <section><h1 className="shop-heading">Brand unavailable</h1><p className="mt-3 text-[var(--shop-muted)]">Browse all brands to find another collection.</p></section>
         ) : <>
           <header className="mb-6 flex items-center gap-4 border-b border-[var(--shop-border)] pb-5 sm:gap-6">
@@ -102,12 +111,14 @@ export default function BrandPage() {
             </div>
           </div>
           <div aria-busy={loading}>
-            {loading ? <MarketplaceGridSkeleton count={6} /> : products.length ? <>
+            {loading ? <MarketplaceGridSkeleton count={6} /> : productsError ? (
+              <div><p role="alert">Could not load models. Try again.</p>{retryAction}</div>
+            ) : products.length ? <>
               <p className="mb-3 text-sm text-[var(--shop-muted)]">{total} {total === 1 ? 'model' : 'models'}</p>
               <div className="shop-grid shop-brand-grid" data-four-columns={products.length >= 4 && products.length % 4 === 0}>{products.map(product => <ShopProductCard key={product.id} product={product} />)}</div>
             </> : <p role="status" className="text-[var(--shop-muted)]">No models match these filters.</p>}
           </div>
-          {totalPages > 1 && <nav aria-label="Collection pages" className="mt-8 flex items-center justify-center gap-4">
+          {!productsError && totalPages > 1 && <nav aria-label="Collection pages" className="mt-8 flex items-center justify-center gap-4">
             <button type="button" disabled={loading || page <= 1} onClick={() => setPage(page - 1)} className="shop-field px-3 disabled:opacity-50">Previous</button>
             <span className="text-sm">Page {page} of {totalPages}</span>
             <button type="button" disabled={loading || page >= totalPages} onClick={() => setPage(page + 1)} className="shop-field px-3 disabled:opacity-50">Next</button>

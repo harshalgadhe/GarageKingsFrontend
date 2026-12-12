@@ -52,7 +52,7 @@ const NotFound   = lazyWithDeploymentRecovery(() => import('./pages/NotFound'))
 function PageFallback() {
   return <div className="shop-loading min-h-[100dvh]" role="status">
     <span className="shop-loading__spinner" aria-hidden="true" />
-    <span>Loading Garage Kingsâ€¦</span>
+        <span>Loading Garage Kings…</span>
   </div>
 }
 

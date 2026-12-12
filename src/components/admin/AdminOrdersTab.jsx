@@ -104,6 +104,7 @@ function DispatchForm({ disabled, onDispatch }) {
 export default function AdminOrdersTab({
   groupedOrders,
   ordersLoading,
+  ordersError,
   ordersPage,
   ordersTotalPages,
   ordersTotal,
@@ -113,6 +114,8 @@ export default function AdminOrdersTab({
   setOrderSearchQuery,
   orderFilter,
   setOrderFilter,
+  orderSource,
+  setOrderSource,
   setActiveScreenshotOrder,
   handleConfirmOrder,
   handleCancelOrder,
@@ -150,7 +153,7 @@ export default function AdminOrdersTab({
     <div className="space-y-6">
       {reviewError && <p role="alert" className="text-sm text-red-800">{reviewError}</p>}
       {/* ── PENDING APPROVALS BANNER ────────── */}
-      {groupedOrders.filter(o => o.status === 'Verification Pending').length > 0 && (
+      {!ordersLoading && !ordersError && groupedOrders.some(o => o.status === 'Verification Pending') && (
         <div className="bg-amber-500/5 border border-amber-500/30 rounded-2xl p-5 space-y-3">
           <div className="flex items-center gap-2">
             <span className="w-2 h-2 rounded-full bg-amber-400 animate-pulse flex-shrink-0" />
@@ -199,6 +202,15 @@ export default function AdminOrdersTab({
 
       {/* ── ORDERS FILTER & SEARCH HEADER ────────── */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-[var(--shop-surface)] border border-[var(--shop-border)] rounded-2xl p-4">
+        <label className="block w-full text-sm sm:w-auto">
+          Order source
+          <select value={orderSource} disabled={reviewing}
+            onChange={event => { setOrderSource(event.target.value); setOrdersPage(1); }} className="shop-field mt-1 block w-full px-3">
+            <option value="online">Online orders</option>
+            <option value="legacy">Legacy orders</option>
+            <option value="all">All sources</option>
+          </select>
+        </label>
         {/* Status Filter Tabs */}
         <label className="block w-full text-sm sm:w-auto">
           Order status
@@ -226,7 +238,12 @@ export default function AdminOrdersTab({
       {/* ── ORDERS LIST ────────── */}
       <div className="space-y-4">
         {ordersLoading ? (
-          <div className="py-12 text-center text-xs text-zinc-500 font-mono">Loading orders dataset...</div>
+          <div role="status" className="py-12 text-center text-sm text-[var(--shop-muted)]">Loading orders…</div>
+        ) : ordersError ? (
+          <div className="space-y-3 py-12 text-center">
+            <p role="alert" className="text-sm text-red-800">{ordersError}</p>
+            <button type="button" className="shop-secondary" onClick={() => fetchOrders(ordersPage, orderSearchQuery, orderFilter)}>Retry</button>
+          </div>
         ) : groupedOrders.length === 0 ? (
           <div className="py-12 text-center text-xs text-zinc-500 font-mono">No orders found.</div>
         ) : (

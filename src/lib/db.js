@@ -310,6 +310,8 @@ export async function getCars(params = {}) {
     if (queryOptions.search) queryParams.append('search', queryOptions.search);
     if (queryOptions.inStock !== undefined) queryParams.append('inStock', queryOptions.inStock);
     if (queryOptions.preBooking !== undefined) queryParams.append('preBooking', queryOptions.preBooking);
+    if (queryOptions.soldOut) queryParams.append('soldOut', 'true');
+    if (queryOptions.sort) queryParams.append('sort', queryOptions.sort);
     if (queryOptions.featured !== undefined) queryParams.append('featured', queryOptions.featured);
 
     const queryString = queryParams.toString() ? `?${queryParams.toString()}` : '';

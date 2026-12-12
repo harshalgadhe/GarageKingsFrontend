@@ -280,7 +280,7 @@ export default function Account() {
                       <div className="space-y-1">
                         <label htmlFor="profile-phone" className="flex items-center gap-2 text-sm text-[var(--shop-muted)]"><SiWhatsapp size={13} className="text-[#25D366]" /> Phone / WhatsApp</label>
                         <input id="profile-phone" inputMode="tel" autoComplete="tel"
-                          type="tel" 
+                          type="tel"
                           value={profile.phone} 
                           onChange={(e) => setProfile(prev => ({ ...prev, phone: e.target.value }))}
                           placeholder="For delivery updates"

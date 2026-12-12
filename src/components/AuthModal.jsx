@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { motion } from 'framer-motion'
 import { CheckCircle2, Loader2, ShieldAlert, X } from 'lucide-react'
 import { signInWithGoogleProfile } from '../lib/auth'
@@ -10,12 +10,17 @@ export default function AuthModal({ isOpen, onClose, onAuthSuccess }) {
   const clientId = import.meta.env.VITE_GOOGLE_CLIENT_ID
   const isGoogleAvailable = Boolean(clientId && !clientId.includes('dummy'))
   const isWifiPreview = import.meta.env.VITE_WIFI_PREVIEW === 'true'
+  const dialog = useRef(null)
+  const titleId = useId()
 
   useEffect(() => {
     if (!isOpen) return
+    const element = dialog.current
+    if (element && !element.open) element.showModal()
     setError('')
     setLoading(false)
     setSuccessMessage('')
+    return () => { if (element?.open) element.close() }
   }, [isOpen])
 
   const googleButton = useRef(null)
@@ -71,15 +76,13 @@ export default function AuthModal({ isOpen, onClose, onAuthSuccess }) {
   if (!isOpen) return null
 
   return (
-    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-      className="fixed inset-0 z-[110] flex items-center justify-center bg-black/85 p-4 backdrop-blur-md" onClick={onClose}>
-      <motion.div initial={{ scale: 0.96, y: 12 }} animate={{ scale: 1, y: 0 }} exit={{ scale: 0.96, y: 12 }}
-        transition={{ type: 'spring', damping: 26, stiffness: 350 }}
-        className="relative w-full max-w-md overflow-hidden rounded-2xl border border-[var(--shop-border)] bg-[var(--shop-surface)] p-7 shadow-[0_28px_80px_rgba(0,0,0,0.75)] sm:p-9"
-        onClick={(event) => event.stopPropagation()}>
+    <dialog ref={dialog} aria-labelledby={titleId}
+      onCancel={event => { event.preventDefault(); onClose() }}
+      className="fixed inset-0 m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-md overflow-y-auto rounded-2xl border border-[var(--shop-border)] bg-[var(--shop-surface)] text-[var(--shop-text)] shadow-xl backdrop:bg-black/80">
+      <div className="relative p-5 sm:p-9">
         <div className="absolute inset-x-12 top-0 h-px bg-gradient-to-r from-transparent via-[#C8AE7D]/80 to-transparent" />
-        <button type="button" onClick={onClose} aria-label="Close sign-in"
-          className="absolute right-4 top-4 flex h-8 w-8 items-center justify-center rounded-full bg-[var(--shop-surface)] text-[var(--shop-muted)] transition-colors hover:text-[var(--shop-text)]">
+        <button type="button" autoFocus onClick={onClose} aria-label="Close sign-in"
+          className="absolute right-3 top-3 flex size-11 items-center justify-center rounded-full bg-[var(--shop-surface)] text-[var(--shop-muted)] transition-colors hover:text-[var(--shop-text)]">
           <X size={16} />
         </button>
 
@@ -89,20 +92,20 @@ export default function AuthModal({ isOpen, onClose, onAuthSuccess }) {
               className="mx-auto mb-6 flex h-16 w-16 items-center justify-center rounded-full border border-emerald-500/30 bg-emerald-500/10">
               <CheckCircle2 size={32} className="text-emerald-400" />
             </motion.div>
-            <h3 className="mb-2 text-xl font-semibold text-[var(--shop-text)]">Welcome back</h3>
+            <h2 id={titleId} className="mb-2 text-xl font-semibold text-[var(--shop-text)]">Welcome back</h2>
             <p className="text-sm text-[var(--shop-muted)]">{successMessage}</p>
           </div>
         ) : (
           <>
             <div className="mb-8 pr-8">
               <p className="mb-3 text-[10px] font-semibold uppercase tracking-[0.2em] text-[#805d23]">GarageKings account</p>
-              <h3 className="font-grotesk text-3xl font-semibold leading-tight tracking-[-0.04em] text-[var(--shop-text)]">Continue with Google</h3>
+              <h2 id={titleId} className="font-grotesk text-3xl font-semibold leading-tight tracking-[-0.04em] text-[var(--shop-text)]">Continue with Google</h2>
               <p className="mt-3 text-sm font-medium leading-relaxed text-[var(--shop-muted)]">
                 One secure sign-in for your profile, contact information and delivery details. No password to remember.
               </p>
             </div>
 
-            {error && <div className="mb-5 flex items-start gap-2 rounded-xl border border-red-500/20 bg-red-500/10 p-3.5 text-xs text-red-800">
+            {error && <div role="alert" className="mb-5 flex items-start gap-2 rounded-xl border border-red-500/20 bg-red-500/10 p-3.5 text-xs text-red-800">
               <ShieldAlert size={16} className="mt-0.5 shrink-0 text-red-400" /><span>{error}</span>
             </div>}
 
@@ -119,7 +122,7 @@ export default function AuthModal({ isOpen, onClose, onAuthSuccess }) {
             </p>
           </>
         )}
-      </motion.div>
-    </motion.div>
+      </div>
+    </dialog>
   )
 }

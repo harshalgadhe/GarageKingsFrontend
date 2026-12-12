@@ -3,18 +3,22 @@ import { Search, SlidersHorizontal, X } from 'lucide-react';
 import ShopSelect from './ShopSelect';
 
 const scales = ['1:64', '1:43', '1:32', '1:24', '1:18'].map(value => ({ value, label: value }));
+const sortOptions = [
+  { value: 'newest', label: 'Recently added' },
+  { value: 'price-asc', label: 'Price: low to high' },
+  { value: 'price-desc', label: 'Price: high to low' },
+];
 
 export default function CommandBar({
   searchQuery, setSearchQuery, brandFilter, setBrandFilter, scaleFilter, setScaleFilter,
-  inStockOnly, preBookingOnly, setAvailability, backendBrands, totalItems, updatingResults, onResetFilters, onOpenBrands,
+  availability, setAvailability, sort, setSort, backendBrands, totalItems, updatingResults, onResetFilters, onOpenBrands,
 }) {
-  const active = inStockOnly ? 'stock' : preBookingOnly ? 'preorder' : 'all';
   const [expanded, setExpanded] = useState(false);
-  const filterCount = Number(brandFilter !== 'All') + Number(scaleFilter !== 'All');
-  const hasFilters = searchQuery || brandFilter !== 'All' || scaleFilter !== 'All' || active !== 'all';
+  const filterCount = Number(scaleFilter !== 'All') + Number(sort !== 'newest');
+  const hasFilters = searchQuery || brandFilter !== 'All' || filterCount > 0 || availability !== 'all';
   return (
     <section aria-label="Product filters" className="mx-auto max-w-7xl space-y-4 px-4 pt-5 sm:px-6">
-      <div className="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-3 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)]">
+      <div className="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-3 sm:grid-cols-[minmax(0,3fr)_minmax(0,1fr)_minmax(0,1.5fr)]">
         <label className="min-w-0 text-sm text-white/70">
           Search
           <span className="relative mt-1 block">
@@ -32,24 +36,25 @@ export default function CommandBar({
           {filterCount > 0 && <span className="shop-filter-count text-[#E6C879]">{filterCount}</span>}
         </button>
         <div id="garage-more-filters" className={`${expanded ? 'grid' : 'hidden'} col-span-2 grid-cols-2 gap-3 sm:contents`}>
-          <ShopSelect label="Brand" value={brandFilter} onChange={setBrandFilter} onOpen={onOpenBrands}
+          <ShopSelect label="Scale" value={scaleFilter} onChange={setScaleFilter}
+            options={[{ value: 'All', label: 'All scales' }, ...scales]} />
+          <ShopSelect label="Sort by" value={sort} onChange={setSort} options={sortOptions} />
+        </div>
+      </div>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Browse models">
+          {[['all', 'All models'], ['in-stock', 'In stock'], ['pre-order', 'Pre-order'], ['sold-out', 'Sold out']].map(([value, label]) => (
+            <button key={value} type="button" aria-pressed={availability === value} onClick={() => setAvailability(value)}
+              className="shop-availability min-h-11 rounded-full border px-3 text-sm">
+              {label}
+            </button>
+          ))}
+          <ShopSelect compact label="Brands" value={brandFilter} onChange={setBrandFilter} onOpen={onOpenBrands}
             options={[
               { value: 'All', label: 'All brands' },
               ...(!backendBrands.some(brand => brand.name === brandFilter) && brandFilter !== 'All' ? [{ value: brandFilter, label: brandFilter }] : []),
               ...backendBrands.map(({ name }) => ({ value: name, label: name })),
             ]} />
-          <ShopSelect label="Scale" value={scaleFilter} onChange={setScaleFilter}
-            options={[{ value: 'All', label: 'All scales' }, ...scales]} />
-        </div>
-      </div>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap gap-2" aria-label="Availability">
-          {[['all', 'All models'], ['stock', 'In stock'], ['preorder', 'Pre-order']].map(([value, label]) => (
-            <button key={value} type="button" aria-pressed={active === value} onClick={() => setAvailability(value)}
-              className="shop-availability min-h-11 rounded-full border px-3 text-sm">
-              {label}
-            </button>
-          ))}
         </div>
         <div className="flex items-center gap-3 text-sm text-white/60">
           <span role="status">{updatingResults ? 'Updating results…' : `${totalItems} ${totalItems === 1 ? 'model' : 'models'}`}</span>

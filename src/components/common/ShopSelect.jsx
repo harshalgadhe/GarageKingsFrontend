@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { Check, ChevronDown } from 'lucide-react';
 
-export default function ShopSelect({ label, value, options, onChange, onOpen }) {
+export default function ShopSelect({ label, value, options, onChange, onOpen, compact = false }) {
   const id = useId();
   const root = useRef(null);
   const trigger = useRef(null);
@@ -57,10 +57,10 @@ export default function ShopSelect({ label, value, options, onChange, onOpen }) 
     <div ref={root} className="relative min-w-0" onBlur={event => {
       if (!event.currentTarget.contains(event.relatedTarget)) setActive(null);
     }}>
-      <span className="block text-sm text-white/80">{label}</span>
+      {!compact && <span className="block text-sm text-white/80">{label}</span>}
       <button ref={trigger} type="button" aria-label={label} aria-describedby={`${id}-value`}
         aria-haspopup="listbox" aria-expanded={open} aria-controls={open ? id : undefined}
-        className="shop-field mt-1 flex w-full items-center justify-between gap-2 px-3 text-left"
+        className={`shop-field flex w-full items-center justify-between gap-2 px-3 text-left${compact ? ' shop-browse-brand' : ' mt-1'}`}
         onClick={() => open ? setActive(null) : showOptions()}
         onKeyDown={event => {
           if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {

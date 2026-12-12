@@ -331,7 +331,7 @@ export default function ProductDetail() {
 
             <div className="mt-4">
               <div className="mb-3">
-                <div className="text-sm font-semibold text-[var(--shop-muted)]">{canPurchase ? 'Questions about this model?' : 'Online ordering unavailable'}</div>
+                <div className="text-sm font-semibold text-[var(--shop-muted)]">{canPurchase ? 'Questions about this model?' : soldOut ? 'Sold out' : 'Online ordering unavailable'}</div>
                 {!canPurchase && <p className="mt-1 text-xs text-[var(--shop-muted)]">{soldOut ? 'This model is out of stock. Ask us about availability.' : 'Contact us to confirm price or availability.'}</p>}
               </div>
               <div className="grid gap-2 sm:grid-cols-2">

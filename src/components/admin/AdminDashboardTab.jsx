@@ -109,8 +109,8 @@ export default function AdminDashboardTab({
     { label: 'Unresolved system errors', value: telemetrySummary.unresolvedGroups || 0, detail: `${telemetrySummary.occurrences24h || 0} occurrences in the last 24 hours`, icon: AlertTriangle, tab: 'diagnostics', tone: (telemetrySummary.unresolvedGroups || 0) > 0 ? 'text-rose-800 bg-rose-400/10 border-rose-400/20' : 'text-emerald-800 bg-emerald-400/10 border-emerald-400/20' },
     { label: 'Low-stock variants', value: operations.lowStockAlerts || 0, detail: 'Review inventory before accepting enquiries', icon: AlertTriangle, tab: 'catalog', tone: 'text-amber-800 bg-amber-400/10 border-amber-400/20' },
     { label: 'Catalog data missing', value: (operations.productsWithoutSKU || 0) + (operations.productsWithoutPrice || 0), detail: `${operations.productsWithoutSKU || 0} without SKU, ${operations.productsWithoutPrice || 0} without price`, icon: Tag, tab: 'catalog', tone: 'text-rose-800 bg-rose-400/10 border-rose-400/20' },
-    { label: 'Pending receipt balance', value: `₹${Number(operations.pendingReceiptBalance || 0).toLocaleString('en-IN')}`, detail: `${operations.pendingReceiptCount || 0} receipts need follow-up`, icon: ReceiptText, tab: 'receipts', tone: 'text-[#E4C982] bg-[#C8AE7D]/10 border-[#C8AE7D]/25' },
-    { label: 'Purchase orders delayed', value: operations.overduePurchaseOrders || 0, detail: `${operations.incomingInventory || 0} incoming units across ${operations.totalPurchaseOrders || 0} open POs`, icon: Package, tab: 'catalog', tone: 'text-zinc-200 bg-[#f2f2f2] border-[var(--shop-border)]' }
+    { label: 'Pending receipt balance', value: `₹${Number(operations.pendingReceiptBalance || 0).toLocaleString('en-IN')}`, detail: `${operations.pendingReceiptCount || 0} receipts need follow-up`, icon: ReceiptText, tab: 'receipts', tone: 'text-[#805d23] bg-[#C8AE7D]/10 border-[#C8AE7D]/25' },
+    { label: 'Purchase orders delayed', value: operations.overduePurchaseOrders || 0, detail: `${operations.incomingInventory || 0} incoming units across ${operations.totalPurchaseOrders || 0} open POs`, icon: Package, tab: 'catalog', tone: 'text-[var(--shop-text)] bg-[#f2f2f2] border-[var(--shop-border)]' }
   ];
 
   // SVG Line Graph Calculations
@@ -173,28 +173,28 @@ export default function AdminDashboardTab({
         <div className="bg-[var(--shop-surface)] border border-[var(--shop-border)] rounded-2xl p-5 relative overflow-hidden group hover:border-emerald-500/40 transition-all shadow-sm">
           <div className="flex justify-between items-start mb-3">
             <span className="text-[10px] font-extrabold uppercase tracking-wider text-[var(--shop-muted)]">Stock Revenue</span>
-            <div className="p-2 rounded-xl bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+            <div className="p-2 rounded-xl bg-emerald-500/10 text-emerald-800 border border-emerald-500/20">
               <ShoppingBag size={18} />
             </div>
           </div>
-          <div className="text-2xl font-black font-mono text-white tracking-tight">
+          <div className="text-2xl font-black font-mono text-[var(--shop-text)] tracking-tight">
             ₹{stats.stockRevenue.toLocaleString('en-IN')}
           </div>
-          <p className="text-[10px] text-zinc-500 mt-1 font-medium">In-Stock Sales Revenue</p>
+          <p className="text-[10px] text-[var(--shop-muted)] mt-1 font-medium">In-Stock Sales Revenue</p>
         </div>
 
         {/* PO Revenue */}
         <div className="bg-[var(--shop-surface)] border border-[var(--shop-border)] rounded-2xl p-5 relative overflow-hidden group hover:border-amber-500/40 transition-all shadow-sm">
           <div className="flex justify-between items-start mb-3">
             <span className="text-[10px] font-extrabold uppercase tracking-wider text-[var(--shop-muted)]">PO Revenue</span>
-            <div className="p-2 rounded-xl bg-amber-500/10 text-amber-400 border border-amber-500/20">
+            <div className="p-2 rounded-xl bg-amber-500/10 text-amber-800 border border-amber-500/20">
               <Clock size={18} />
             </div>
           </div>
-          <div className="text-2xl font-black font-mono text-amber-400 tracking-tight">
+          <div className="text-2xl font-black font-mono text-amber-800 tracking-tight">
             ₹{stats.poRevenue.toLocaleString('en-IN')}
           </div>
-          <p className="text-[10px] text-zinc-500 mt-1 font-medium">{stats.poCount} Pre-Orders Collected</p>
+          <p className="text-[10px] text-[var(--shop-muted)] mt-1 font-medium">{stats.poCount} Pre-Orders Collected</p>
         </div>
 
         {/* PO Pending Amount */}
@@ -208,18 +208,18 @@ export default function AdminDashboardTab({
           <div className="text-2xl font-black font-mono text-rose-400 tracking-tight">
             ₹{stats.poPendingAmount.toLocaleString('en-IN')}
           </div>
-          <p className="text-[10px] text-zinc-500 mt-1 font-medium">Balance Due Before Delivery</p>
+          <p className="text-[10px] text-[var(--shop-muted)] mt-1 font-medium">Balance Due Before Delivery</p>
         </div>
 
         {/* Total Revenue */}
         <div className="bg-gradient-to-br from-[#ff5500]/20 via-[#ff5500]/10 to-transparent border border-[#ff5500]/30 rounded-2xl p-5 relative overflow-hidden group hover:border-[#ff5500]/50 transition-all shadow-[0_0_25px_rgba(255,85,0,0.1)]">
           <div className="flex justify-between items-start mb-3">
-            <span className="text-[10px] font-extrabold uppercase tracking-wider text-[#ff5500]">Total Revenue</span>
-            <div className="p-2 rounded-xl bg-[#ff5500]/20 text-[#ff5500] border border-[#ff5500]/30">
+            <span className="text-[10px] font-extrabold uppercase tracking-wider text-[#9b231e]">Total Revenue</span>
+            <div className="p-2 rounded-xl bg-[#ff5500]/20 text-[#9b231e] border border-[#ff5500]/30">
               <DollarSign size={18} />
             </div>
           </div>
-          <div className="text-2xl font-black font-mono text-white tracking-tight">
+          <div className="text-2xl font-black font-mono text-[var(--shop-text)] tracking-tight">
             ₹{stats.totalRevenue.toLocaleString('en-IN')}
           </div>
           <p className="text-[10px] text-[var(--shop-muted)] mt-1 font-medium">Combined Collected (PO + Stock)</p>
@@ -230,21 +230,21 @@ export default function AdminDashboardTab({
         <div className="flex flex-col gap-2 border-b border-[var(--shop-border)] pb-4 sm:flex-row sm:items-end sm:justify-between">
           <div>
             <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#805d23]">Action centre</p>
-            <h2 className="mt-1 text-lg font-semibold text-white">What needs attention now</h2>
+            <h2 className="mt-1 text-lg font-semibold text-[var(--shop-text)]">What needs attention now</h2>
           </div>
-          <p className="text-xs text-zinc-500">Live operational exceptions, not vanity metrics</p>
+          <p className="text-xs text-[var(--shop-muted)]">Live operational exceptions, not vanity metrics</p>
         </div>
         <div className="mt-4 grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-5">
           {operationalItems.map(item => {
             const Icon = item.icon;
             return (
-              <button key={item.label} type="button" onClick={() => onNavigate?.(item.tab)} className="group rounded-xl border border-[var(--shop-border)] bg-black/30 p-4 text-left transition-colors hover:border-[#C8AE7D]/35 hover:bg-[#f2f2f2]">
+              <button key={item.label} type="button" onClick={() => onNavigate?.(item.tab)} className="group rounded-xl border border-[var(--shop-border)] bg-[#f7f6f3] p-4 text-left transition-colors hover:border-[#C8AE7D]/35 hover:bg-[#eeece8]">
                 <div className="flex items-start justify-between gap-3">
                   <div className={`rounded-lg border p-2 ${item.tone}`}><Icon size={16} /></div>
-                  <span className="text-xl font-semibold tabular-nums text-white">{item.value}</span>
+                  <span className="text-xl font-semibold tabular-nums text-[var(--shop-text)]">{item.value}</span>
                 </div>
-                <p className="mt-4 text-sm font-medium text-zinc-200">{item.label}</p>
-                <p className="mt-1 text-[11px] leading-5 text-zinc-500">{item.detail}</p>
+                <p className="mt-4 text-sm font-medium text-[var(--shop-text)]">{item.label}</p>
+                <p className="mt-1 text-[11px] leading-5 text-[var(--shop-muted)]">{item.detail}</p>
               </button>
             );
           })}
@@ -262,66 +262,66 @@ export default function AdminDashboardTab({
         <div className="lg:col-span-7 bg-[var(--shop-surface)] border border-[var(--shop-border)] rounded-2xl p-6 space-y-6">
           <div className="flex items-center justify-between border-b border-[var(--shop-border)] pb-4">
             <div className="flex items-center gap-2.5">
-              <div className="p-2 bg-blue-500/10 rounded-lg text-blue-400 border border-blue-500/20">
+              <div className="p-2 bg-blue-500/10 rounded-lg text-blue-700 border border-blue-500/20">
                 <BarChart3 size={18} />
               </div>
               <div>
-                <h3 className="font-bold text-white text-base">Revenue Trends &amp; Time Breakdown</h3>
-                <p className="text-xs text-zinc-400 mt-0.5">Comparative sales performance across time periods</p>
+                <h3 className="font-bold text-[var(--shop-text)] text-base">Revenue Trends &amp; Time Breakdown</h3>
+                <p className="text-xs text-[var(--shop-muted)] mt-0.5">Comparative sales performance across time periods</p>
               </div>
             </div>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {/* Monthly Comparison */}
-            <div className="bg-black/40 border border-[var(--shop-border)] rounded-xl p-4 space-y-3">
-              <div className="flex items-center justify-between text-xs text-zinc-400">
+            <div className="bg-[#f7f6f3] border border-[var(--shop-border)] rounded-xl p-4 space-y-3">
+              <div className="flex items-center justify-between text-xs text-[var(--shop-muted)]">
                 <span className="font-semibold uppercase tracking-wider text-[10px]">Month-over-Month</span>
                 <span className={`px-2 py-0.5 rounded-full text-[10px] font-black ${
-                  Number(stats.monthGrowthPct) >= 0 ? 'bg-emerald-500/20 text-emerald-400' : 'bg-red-500/20 text-red-400'
+                  Number(stats.monthGrowthPct) >= 0 ? 'bg-emerald-500/20 text-emerald-800' : 'bg-red-500/20 text-red-800'
                 }`}>
                   {Number(stats.monthGrowthPct) >= 0 ? `+${stats.monthGrowthPct}%` : `${stats.monthGrowthPct}%`}
                 </span>
               </div>
               <div>
-                <div className="text-xl font-black font-mono text-white">₹{stats.thisMonthRevenue.toLocaleString('en-IN')}</div>
-                <div className="text-[10px] text-zinc-500 mt-0.5">This Month</div>
+                <div className="text-xl font-black font-mono text-[var(--shop-text)]">₹{stats.thisMonthRevenue.toLocaleString('en-IN')}</div>
+                <div className="text-[10px] text-[var(--shop-muted)] mt-0.5">This Month</div>
               </div>
-              <div className="pt-2 border-t border-[var(--shop-border)] flex justify-between items-center text-xs text-zinc-400">
+              <div className="pt-2 border-t border-[var(--shop-border)] flex justify-between items-center text-xs text-[var(--shop-muted)]">
                 <span>Last Month:</span>
-                <span className="font-mono text-white font-semibold">₹{stats.lastMonthRevenue.toLocaleString('en-IN')}</span>
+                <span className="font-mono text-[var(--shop-text)] font-semibold">₹{stats.lastMonthRevenue.toLocaleString('en-IN')}</span>
               </div>
             </div>
 
             {/* Weekly Comparison */}
-            <div className="bg-black/40 border border-[var(--shop-border)] rounded-xl p-4 space-y-3">
-              <div className="flex items-center justify-between text-xs text-zinc-400">
+            <div className="bg-[#f7f6f3] border border-[var(--shop-border)] rounded-xl p-4 space-y-3">
+              <div className="flex items-center justify-between text-xs text-[var(--shop-muted)]">
                 <span className="font-semibold uppercase tracking-wider text-[10px]">Week-over-Week</span>
                 <span className={`px-2 py-0.5 rounded-full text-[10px] font-black ${
-                  Number(stats.weekGrowthPct) >= 0 ? 'bg-emerald-500/20 text-emerald-400' : 'bg-red-500/20 text-red-400'
+                  Number(stats.weekGrowthPct) >= 0 ? 'bg-emerald-500/20 text-emerald-800' : 'bg-red-500/20 text-red-800'
                 }`}>
                   {Number(stats.weekGrowthPct) >= 0 ? `+${stats.weekGrowthPct}%` : `${stats.weekGrowthPct}%`}
                 </span>
               </div>
               <div>
-                <div className="text-xl font-black font-mono text-white">₹{stats.thisWeekRevenue.toLocaleString('en-IN')}</div>
-                <div className="text-[10px] text-zinc-500 mt-0.5">Last 7 Days</div>
+                <div className="text-xl font-black font-mono text-[var(--shop-text)]">₹{stats.thisWeekRevenue.toLocaleString('en-IN')}</div>
+                <div className="text-[10px] text-[var(--shop-muted)] mt-0.5">Last 7 Days</div>
               </div>
-              <div className="pt-2 border-t border-[var(--shop-border)] flex justify-between items-center text-xs text-zinc-400">
+              <div className="pt-2 border-t border-[var(--shop-border)] flex justify-between items-center text-xs text-[var(--shop-muted)]">
                 <span>Prior 7 Days:</span>
-                <span className="font-mono text-white font-semibold">₹{stats.lastWeekRevenue.toLocaleString('en-IN')}</span>
+                <span className="font-mono text-[var(--shop-text)] font-semibold">₹{stats.lastWeekRevenue.toLocaleString('en-IN')}</span>
               </div>
             </div>
           </div>
 
           {/* Format Distribution Progress Bars */}
           <div className="space-y-3 pt-2">
-            <div className="text-[10px] font-bold uppercase tracking-wider text-zinc-400">Receipt Format Distribution</div>
+            <div className="text-[10px] font-bold uppercase tracking-wider text-[var(--shop-muted)]">Receipt Format Distribution</div>
             <div className="space-y-3">
               <div>
                 <div className="flex justify-between text-xs mb-1">
                   <span className="text-[var(--shop-muted)] font-medium">Standard Sales ({stats.standardCount})</span>
-                  <span className="font-mono text-zinc-400 font-bold">{standardPct}%</span>
+                  <span className="font-mono text-[var(--shop-muted)] font-bold">{standardPct}%</span>
                 </div>
                 <div className="h-2 w-full bg-[#f2f2f2] rounded-full overflow-hidden">
                   <div className="h-full bg-blue-500 rounded-full transition-all duration-500" style={{ width: `${standardPct}%` }}></div>
@@ -330,8 +330,8 @@ export default function AdminDashboardTab({
 
               <div>
                 <div className="flex justify-between text-xs mb-1">
-                  <span className="text-amber-400 font-medium">Prebooking / PO ({stats.poCount})</span>
-                  <span className="font-mono text-zinc-400 font-bold">{poPct}%</span>
+                  <span className="text-amber-800 font-medium">Prebooking / PO ({stats.poCount})</span>
+                  <span className="font-mono text-[var(--shop-muted)] font-bold">{poPct}%</span>
                 </div>
                 <div className="h-2 w-full bg-[#f2f2f2] rounded-full overflow-hidden">
                   <div className="h-full bg-amber-500 rounded-full transition-all duration-500" style={{ width: `${poPct}%` }}></div>
@@ -344,15 +344,15 @@ export default function AdminDashboardTab({
         {/* Operational Metrics & Quick Actions */}
         <div className="lg:col-span-5 space-y-6 flex flex-col justify-between">
           <div className="bg-[var(--shop-surface)] border border-[var(--shop-border)] rounded-2xl p-6 space-y-4">
-            <h3 className="font-bold text-white text-base border-b border-[var(--shop-border)] pb-3">Operational Summary</h3>
+            <h3 className="font-bold text-[var(--shop-text)] text-base border-b border-[var(--shop-border)] pb-3">Operational Summary</h3>
             <div className="space-y-3">
-              <div className="flex justify-between items-center p-3 rounded-xl bg-black/40 border border-[var(--shop-border)]">
-                <span className="text-xs text-zinc-400">Total Receipts Generated</span>
-                <span className="font-mono font-bold text-white text-sm">{stats.totalReceiptsCount}</span>
+              <div className="flex justify-between items-center p-3 rounded-xl bg-[#f7f6f3] border border-[var(--shop-border)]">
+                <span className="text-xs text-[var(--shop-muted)]">Total Receipts Generated</span>
+                <span className="font-mono font-bold text-[var(--shop-text)] text-sm">{stats.totalReceiptsCount}</span>
               </div>
-              <div className="flex justify-between items-center p-3 rounded-xl bg-black/40 border border-[var(--shop-border)]">
-                <span className="text-xs text-zinc-400">Average Receipt Value</span>
-                <span className="font-mono font-bold text-[#ff5500] text-sm">
+              <div className="flex justify-between items-center p-3 rounded-xl bg-[#f7f6f3] border border-[var(--shop-border)]">
+                <span className="text-xs text-[var(--shop-muted)]">Average Receipt Value</span>
+                <span className="font-mono font-bold text-[#9b231e] text-sm">
                   ₹{Math.round(stats.avgReceiptValue).toLocaleString('en-IN')}
                 </span>
               </div>
@@ -360,17 +360,17 @@ export default function AdminDashboardTab({
           </div>
 
           <div className="bg-[var(--shop-surface)] border border-[var(--shop-border)] rounded-2xl p-6 space-y-3">
-            <h3 className="font-bold text-xs uppercase tracking-wider text-zinc-400">Quick Actions</h3>
+            <h3 className="font-bold text-xs uppercase tracking-wider text-[var(--shop-muted)]">Quick Actions</h3>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <button
                 onClick={onNewReceiptClick}
-                className="p-3 bg-[#ff5500]/10 border border-[#ff5500]/30 rounded-xl text-[#ff5500] font-bold text-xs hover:bg-[#ff5500]/20 transition-colors flex items-center justify-center gap-2 cursor-pointer shadow-sm"
+                className="p-3 bg-[#ff5500]/10 border border-[#ff5500]/30 rounded-xl text-[#9b231e] font-bold text-xs hover:bg-[#ff5500]/20 transition-colors flex items-center justify-center gap-2 cursor-pointer shadow-sm"
               >
                 <Plus size={14} /> New Receipt
               </button>
               <button
                 onClick={onNewReceiptClick}
-                className="p-3 bg-[#f2f2f2] border border-[var(--shop-border)] rounded-xl text-zinc-300 font-bold text-xs hover:bg-[#f2f2f2] transition-colors flex items-center justify-center gap-2 cursor-pointer"
+                className="p-3 bg-[#f2f2f2] border border-[var(--shop-border)] rounded-xl text-[var(--shop-text)] font-bold text-xs hover:bg-[#eeece8] transition-colors flex items-center justify-center gap-2 cursor-pointer"
               >
                 <FileText size={14} /> View Receipts
               </button>
@@ -383,18 +383,18 @@ export default function AdminDashboardTab({
       <div className="bg-[var(--shop-surface)] border border-[var(--shop-border)] rounded-2xl p-4 sm:p-6 space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[var(--shop-border)] pb-4">
           <div>
-            <h3 className="text-xs font-black uppercase tracking-wider text-white flex items-center gap-2">
+            <h3 className="text-xs font-black uppercase tracking-wider text-[var(--shop-text)] flex items-center gap-2">
               Revenue Trend Line Graph
-              <span className="text-[10px] px-2.5 py-0.5 rounded-full bg-[#ff5500]/20 text-[#ff5500] font-mono font-normal">
+              <span className="text-[10px] px-2.5 py-0.5 rounded-full bg-[#ff5500]/20 text-[#9b231e] font-mono font-normal">
                 {chartTimeframe === 'daily' ? 'Daily (7 Days)' : chartTimeframe === 'weekly' ? 'Weekly (8 Weeks)' : 'Monthly (12 Months)'}
               </span>
             </h3>
-            <p className="text-[10px] text-zinc-400 mt-0.5">Filter timeframes and compare revenue trends over time</p>
+            <p className="text-[10px] text-[var(--shop-muted)] mt-0.5">Filter timeframes and compare revenue trends over time</p>
           </div>
           
           <div className="flex flex-wrap items-center gap-2 sm:gap-3">
             {/* Timeframe Switcher */}
-            <div className="flex p-1 bg-black/50 border border-[var(--shop-border)] rounded-xl">
+            <div className="flex p-1 bg-[#eeece8] border border-[var(--shop-border)] rounded-xl">
               {[
                 { id: 'daily', label: '7 Days' },
                 { id: 'weekly', label: '8 Weeks' },
@@ -405,8 +405,8 @@ export default function AdminDashboardTab({
                   onClick={() => { setChartTimeframe && setChartTimeframe(tf.id); setHoveredPointIndex && setHoveredPointIndex(null); }}
                   className={`px-2.5 sm:px-3 py-1 text-[11px] font-bold rounded-lg transition-all cursor-pointer ${
                     chartTimeframe === tf.id
-                      ? 'bg-[#ff5500] text-white shadow-[0_0_15px_rgba(255,85,0,0.3)]'
-                      : 'text-[var(--shop-muted)] hover:text-white'
+                      ? 'bg-[#fff4f0] text-[#9b231e] ring-1 ring-[#cf9b96]'
+                      : 'text-[var(--shop-muted)] hover:text-[var(--shop-text)]'
                   }`}
                 >
                   {tf.label}
@@ -415,7 +415,7 @@ export default function AdminDashboardTab({
             </div>
 
             {/* Metric Switcher */}
-            <div className="flex p-1 bg-black/50 border border-[var(--shop-border)] rounded-xl">
+            <div className="flex p-1 bg-[#eeece8] border border-[var(--shop-border)] rounded-xl">
               {[
                 { id: 'all', label: 'All Revenue' },
                 { id: 'stock', label: 'Stock Only' },
@@ -426,8 +426,8 @@ export default function AdminDashboardTab({
                   onClick={() => { setChartMetric(m.id); setHoveredPointIndex && setHoveredPointIndex(null); }}
                   className={`px-2.5 sm:px-3 py-1 text-[11px] font-bold rounded-lg transition-all cursor-pointer ${
                     chartMetric === m.id
-                      ? 'bg-[#f2f2f2] text-white border border-[var(--shop-border)]'
-                      : 'text-[var(--shop-muted)] hover:text-white'
+                      ? 'bg-[#f2f2f2] text-[var(--shop-text)] border border-[var(--shop-border)]'
+                      : 'text-[var(--shop-muted)] hover:text-[var(--shop-text)]'
                   }`}
                 >
                   {m.label}
@@ -439,23 +439,23 @@ export default function AdminDashboardTab({
 
         {/* Active Point Callout */}
         {activePoint && (
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between p-3.5 bg-black/40 border border-[var(--shop-border)] rounded-xl gap-3">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between p-3.5 bg-[#f7f6f3] border border-[var(--shop-border)] rounded-xl gap-3">
             <div className="flex items-center gap-3">
               <span className="w-3 h-3 rounded-full" style={{ backgroundColor: strokeColor }}></span>
-              <span className="text-xs font-bold text-white font-mono">{activePoint.data.label}</span>
+              <span className="text-xs font-bold text-[var(--shop-text)] font-mono">{activePoint.data.label}</span>
             </div>
             <div className="grid grid-cols-3 gap-2 sm:flex sm:items-center sm:gap-6 text-xs">
               <div>
                 <span className="text-[var(--shop-muted)] text-[10px] sm:text-xs block sm:inline sm:mr-1.5">Stock Sales:</span>
-                <span className="font-mono font-bold text-emerald-400">₹{activePoint.data.stock.toLocaleString('en-IN')}</span>
+                <span className="font-mono font-bold text-emerald-800">₹{activePoint.data.stock.toLocaleString('en-IN')}</span>
               </div>
               <div>
                 <span className="text-[var(--shop-muted)] text-[10px] sm:text-xs block sm:inline sm:mr-1.5">PO Revenue:</span>
-                <span className="font-mono font-bold text-amber-400">₹{activePoint.data.po.toLocaleString('en-IN')}</span>
+                <span className="font-mono font-bold text-amber-800">₹{activePoint.data.po.toLocaleString('en-IN')}</span>
               </div>
               <div className="sm:pl-3 sm:border-l sm:border-[var(--shop-border)]">
                 <span className="text-[var(--shop-muted)] text-[10px] sm:text-xs block sm:inline sm:mr-1.5">Total:</span>
-                <span className="font-mono font-black text-[#ff5500] text-sm">₹{activePoint.val.toLocaleString('en-IN')}</span>
+                <span className="font-mono font-black text-[#9b231e] text-sm">₹{activePoint.val.toLocaleString('en-IN')}</span>
               </div>
             </div>
           </div>
@@ -480,14 +480,14 @@ export default function AdminDashboardTab({
                     y1={tick.y}
                     x2={svgWidth - paddingRight}
                     y2={tick.y}
-                    stroke="rgba(255, 255, 255, 0.07)"
+                    stroke="#e4e0da"
                     strokeDasharray="4 4"
                   />
                   <text
                     x={paddingLeft - 10}
                     y={tick.y + 4}
                     textAnchor="end"
-                    fill="rgba(255, 255, 255, 0.35)"
+                    fill="#61564c"
                     fontSize="10"
                     fontFamily="monospace"
                   >
@@ -503,7 +503,7 @@ export default function AdminDashboardTab({
                   x={pt.x}
                   y={svgHeight - 12}
                   textAnchor="middle"
-                  fill={hoveredPointIndex === idx ? '#ffffff' : 'rgba(255, 255, 255, 0.4)'}
+                  fill={hoveredPointIndex === idx ? '#2e2722' : '#61564c'}
                   fontSize="10"
                   fontWeight={hoveredPointIndex === idx ? 'bold' : 'normal'}
                 >
@@ -533,7 +533,7 @@ export default function AdminDashboardTab({
                       y1={paddingTop}
                       x2={pt.x}
                       y2={svgHeight - paddingBottom}
-                      stroke="rgba(255, 255, 255, 0.25)"
+                      stroke="#b0a398"
                       strokeDasharray="3 3"
                     />
                   )}

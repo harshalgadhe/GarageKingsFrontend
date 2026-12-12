@@ -92,6 +92,9 @@ export default function Admin() {
   const [cars, setCars] = useState([]);
   const [orders, setOrders] = useState([]);
   const [ordersLoading, setOrdersLoading] = useState(false);
+  const [ordersError, setOrdersError] = useState('');
+  const ordersRequest = useRef(null);
+  useEffect(() => () => ordersRequest.current?.abort(), []);
   const [expenses, setExpenses] = useState([]);
   const [splitsData, setSplitsData] = useState({ totalExpenses: 0, paidMap: {}, targetOwed: {}, balances: {}, settlements: [], owesWho: [] });
   const [kpis, setKpis] = useState(null);
@@ -399,6 +402,7 @@ export default function Admin() {
   const [orderFilter, setOrderFilter] = useState('all'); // 'all' | 'Verification Pending' | 'Confirmed' | 'Shipped' | 'Delivered' | 'Cancelled'
   const [inventorySearchQuery, setInventorySearchQuery] = useState('');
   const [orderSearchQuery, setOrderSearchQuery] = useState('');
+  const [orderSource, setOrderSource] = useState('online');
   const [receiptOrderId, setReceiptOrderId] = useState(null); // open ReceiptModal for this orderId
 
   // --- PAGINATION & OBSERVABILITY STATES ---
@@ -1342,21 +1346,26 @@ export default function Admin() {
 
   const fetchOrders = async (page, search, status) => {
     const statusParam = status === 'all' ? 'All' : status;
+    ordersRequest.current?.abort();
+    const request = new AbortController();
+    ordersRequest.current = request;
     setOrdersLoading(true);
+    setOrdersError('');
     try {
-      const res = await fetch(`${API_BASE_URL}/admin/orders?page=${page}&limit=10&search=${encodeURIComponent(search)}&status=${encodeURIComponent(statusParam)}`, { credentials: 'include' });
-      if (res.ok) {
-        const data = await res.json();
-        setOrders(data.orders || []);
-        setOrdersTotalPages(data.totalPages || 1);
-        setOrdersTotal(data.total || 0);
-        setOrdersShippingExpenses(data.shippingExpenses || 0);
-        setPendingOrdersCount(data.pendingCount || 0);
-      }
+      const params = new URLSearchParams({ page, limit: 10, search, status: statusParam, source: orderSource });
+      const res = await fetch(`${API_BASE_URL}/admin/orders?${params}`, { credentials: 'include', signal: request.signal });
+      if (!res.ok) throw new Error('Order request failed');
+      const data = await res.json();
+      if (request.signal.aborted) return;
+      setOrders(data.orders || []);
+      setOrdersTotalPages(data.totalPages || 1);
+      setOrdersTotal(data.total || 0);
+      setOrdersShippingExpenses(data.shippingExpenses || 0);
+      setPendingOrdersCount(data.pendingCount || 0);
     } catch (e) {
-      console.error("Error loading orders:", e);
+      if (!request.signal.aborted) setOrdersError('Could not load orders. Try again.');
     } finally {
-      setOrdersLoading(false);
+      if (!request.signal.aborted) setOrdersLoading(false);
     }
   };
 
@@ -1547,7 +1556,7 @@ export default function Admin() {
     if (isAuthenticated && isAdmin) {
       triggerTabFetch(adminTab);
     }
-  }, [isAuthenticated, isAdmin, adminTab, catalogSubTab, inventorySubTab, ordersSubTab, inventoryPage, variantsPage, ordersPage, orderFilter, receiptsPage, customersPage]);
+  }, [isAuthenticated, isAdmin, adminTab, catalogSubTab, inventorySubTab, ordersSubTab, inventoryPage, variantsPage, ordersPage, orderFilter, orderSource, receiptsPage, customersPage]);
 
 
   const handleViewReceipt = (dbReceipt) => {
@@ -2130,6 +2139,7 @@ export default function Admin() {
             <AdminOrdersTab
               groupedOrders={groupedOrders}
               ordersLoading={ordersLoading}
+              ordersError={ordersError}
               ordersPage={ordersPage}
               ordersTotalPages={ordersTotalPages}
               ordersTotal={ordersTotal}
@@ -2139,6 +2149,8 @@ export default function Admin() {
               setOrderSearchQuery={setOrderSearchQuery}
               orderFilter={orderFilter}
               setOrderFilter={setOrderFilter}
+              orderSource={orderSource}
+              setOrderSource={setOrderSource}
               setActiveScreenshotOrder={setActiveScreenshotOrder}
               handleConfirmOrder={handleConfirmOrder}
               handleCancelOrder={handleCancelOrder}

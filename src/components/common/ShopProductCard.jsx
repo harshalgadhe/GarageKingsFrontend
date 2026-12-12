@@ -75,7 +75,7 @@ export default function ShopProductCard({ product, className = '', preview = fal
         {note && <div className="collector-note"><strong>Why we picked it</strong><p>{note}</p></div>}
         <div className="shop-card__purchase">
           <div className="shop-card__price">
-            {preorder && validDeposit ? <>
+            {preorder && validDeposit && inStock ? <>
               <strong>{formatPrice(deposit)}</strong><small>deposit today</small>
               <small>{formatPrice(price)} total {product.originalPrice > price && <del>{formatPrice(product.originalPrice)}</del>}</small>
             </> : <>
