@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowUpRight, Image, Minus, Plus } from 'lucide-react';
+import { ArrowUpRight, Minus, Plus } from 'lucide-react';
+import ProductPhotoPlaceholder from './ProductPhotoPlaceholder';
 import { addModelToCart, readCart, subscribeCart, writeCart } from '../../lib/cart';
 import { trackStorefront } from '../../lib/db';
 
@@ -69,7 +70,7 @@ export default function ShopProductCard({ product, className = '', preview = fal
               <img className="shop-photo-image" src={image} alt="" loading="lazy" decoding="async"
                 onError={() => setFailedImage(image)} />
             </>
-          : <Image size={24} aria-hidden="true" />}
+          : <ProductPhotoPlaceholder />}
       </Media>
       <div className="shop-card__body">
         <p className="shop-card__meta">{[product.brand, product.scale].filter(Boolean).join(' · ')}</p>

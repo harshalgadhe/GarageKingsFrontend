@@ -9,6 +9,7 @@ import ShopProductCard from '../components/common/ShopProductCard'
 import { ProductDetailSkeleton } from '../components/Skeletons'
 import { CONTACT, createProductEnquiryUrl } from '../data/content'
 import { getCars, getProduct, trackStorefront } from '../lib/db'
+import ProductPhotoPlaceholder from '../components/common/ProductPhotoPlaceholder'
 import { addModelToCart, readCart, subscribeCart } from '../lib/cart'
 import { logError } from '../lib/telemetry'
 
@@ -55,6 +56,7 @@ export default function ProductDetail() {
   const [error, setError] = useState('')
   const [cartMessage, setCartMessage] = useState('')
   const [activeImage, setActiveImage] = useState(null)
+  const [failedImage, setFailedImage] = useState(null)
   const [selectedVariantIndex, setSelectedVariantIndex] = useState(0)
   const [requestedQuantity, setRequestedQuantity] = useState(1)
   const inCart = useSyncExternalStore(subscribeCart, () => readCart().some(item => item.id === id))
@@ -222,12 +224,12 @@ export default function ProductDetail() {
                 onTouchEnd={handleGalleryTouchEnd}
                 onTouchCancel={() => { galleryTouchStart.current = null }}
               >
-                {activeImage ? (
+                {activeImage && activeImage !== failedImage ? (
                   <div key={activeImage} className="model-photo-enter flex max-h-full max-w-full overflow-hidden rounded-xl">
-                    <img src={activeImage} alt={`${product.brand || ''} ${product.name}`} draggable="false" className="block max-h-full max-w-full object-contain" />
+                    <img src={activeImage} alt={`${product.brand || ''} ${product.name}`} onError={() => setFailedImage(activeImage)} draggable="false" className="block max-h-full max-w-full object-contain" />
                   </div>
                 ) : (
-                  <div className="text-center text-sm text-[#6E6E73]">Photography coming soon</div>
+                  <ProductPhotoPlaceholder />
                 )}
               </div>
             </div>
