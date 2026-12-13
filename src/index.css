@@ -848,6 +848,8 @@ h1, h2, h3, h4, h5, h6 {
 }
 .shop-floor .shop-product-photo { background: #efefef; }
 .shop-floor .shop-card { border: 1px solid #ded4c6; border-radius: .875rem; background: #fffcf6; }
+.shop-floor .recent-model-tile { border: 1px solid #ded4c6; border-radius: .75rem; background: #fffcf6; color: #2e2722; }
+.shop-floor .recent-model-tile:is(:hover, :focus-visible) { border-color: var(--shop-accent); }
 .shop-floor .shop-card__body { padding: .65rem; }
 .shop-floor .shop-card__action:not(.shop-card__action--add, .shop-card-stepper) { color: var(--shop-text); }
 .shop-card-stepper,

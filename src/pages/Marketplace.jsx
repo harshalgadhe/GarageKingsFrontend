@@ -347,7 +347,7 @@ export default function Marketplace() {
                   <h2 id="recent-models-heading" className="mb-2 text-lg font-semibold">Recently viewed</h2>
                   <ul className="flex snap-x gap-2 overflow-x-auto pb-2">
                     {recentlyViewed.map(model => <li key={model.id} className="w-44 shrink-0 snap-start">
-                      <Link to={`/product/${encodeURIComponent(model.id)}`} className="flex h-full items-center gap-2 rounded-xl border border-[var(--shop-border)] bg-[var(--shop-surface)] p-2 hover:border-[var(--shop-accent)]">
+                      <Link to={`/product/${encodeURIComponent(model.id)}`} className="recent-model-tile flex h-full items-center gap-2 p-2">
                         <ModelThumbnail item={model} />
                         <span className="line-clamp-2 break-words text-sm font-semibold [overflow-wrap:anywhere]">{model.name}</span>
                       </Link>
