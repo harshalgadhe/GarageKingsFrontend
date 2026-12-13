@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef, useSyncExternalStore } from 'react'
 import { ArrowRight, ShoppingBag } from 'lucide-react'
-import { getCars, getBrands, getCollectorPicks } from '../lib/db'
+import { getCars, getBrands, getRecommendations } from '../lib/db'
+import { getCurrentUser } from '../lib/auth'
 import { logError } from '../lib/telemetry'
 import Navigation from '../components/Navigation'
 import { Link, useLocation } from 'react-router-dom'
@@ -11,12 +12,23 @@ import ShopProductCard from '../components/common/ShopProductCard'
 import CommandBar from '../components/common/CommandBar'
 import { countCartModels, subscribeCart } from '../lib/cart'
 
+const subscribeUser = (notify) => {
+  window.addEventListener('gk_user_updated', notify)
+  window.addEventListener('storage', notify)
+  return () => {
+    window.removeEventListener('gk_user_updated', notify)
+    window.removeEventListener('storage', notify)
+  }
+}
+const currentShopper = () => getCurrentUser()?.email ?? ''
+
 function catalogOrderType(params) {
   const value = params.get('orderType') || params.get('availability')
   return value === 'in-stock' || value === 'pre-order' ? value : 'all'
 }
 
 export default function Marketplace() {
+  const shopper = useSyncExternalStore(subscribeUser, currentShopper)
   const cartCount = useSyncExternalStore(subscribeCart, countCartModels)
   const [cars, setCars] = useState([])
   const [backendBrands, setBackendBrands] = useState([])
@@ -44,6 +56,7 @@ export default function Marketplace() {
 
   const brandsRequest = useRef(null)
   const catalog = useRef(null)
+  const storefront = useRef(null)
   const picksSection = useRef(null)
   const cartDock = useRef(null)
   const [dockOverlapsPicks, setDockOverlapsPicks] = useState(false)
@@ -51,7 +64,7 @@ export default function Marketplace() {
 
   const location = useLocation()
   const firstRowSize = isMobile ? 1 : 3
-  const [collectorPicks, setCollectorPicks] = useState([])
+  const [recommendations, setRecommendations] = useState(null)
   const browsingAll = !searchQuery.trim() && brandFilter === 'All' && scaleFilter === 'All' && availability === 'available' && orderType === 'all' && sort === 'newest'
 
   const filtersKey = JSON.stringify([brandFilter, scaleFilter, debouncedSearch, availability, orderType, sort])
@@ -59,7 +72,10 @@ export default function Marketplace() {
   const pageLoading = isLoading && (!isMobile || page === 1)
   const updatingResults = pageLoading || filterLoading
   // Mobile appends results, so the first page stays mounted when more models load.
-  const showPicks = (page === 1 || isMobile) && browsingAll && !updatingResults && collectorPicks.length > 0
+  const visiblePicks = recommendations?.shopper === shopper ? recommendations.products : []
+  const shelfReason = visiblePicks[0]?.reason
+  const shelfTitle = { personal: 'Picked for your Garage', popular: 'Popular now', exclusive: 'Discover models' }[shelfReason] || 'Collector Picks'
+  const showPicks = (page === 1 || isMobile) && browsingAll && !updatingResults && visiblePicks.length > 0
   useEffect(() => {
     const section = picksSection.current
     const dock = cartDock.current
@@ -88,14 +104,17 @@ export default function Marketplace() {
   }, [showPicks, cartCount])
 
   useEffect(() => {
-    let active = true
-    getCollectorPicks().then(({ products }) => {
-      if (active) setCollectorPicks(products.slice(0, 6))
-    }).catch(() => {
-      // The catalog remains available if the featured collection fails to load.
-    })
-    return () => { active = false }
-  }, [])
+    if (loadedFilters === null || !browsingAll || recommendations?.shopper === shopper) return
+    const controller = new AbortController()
+    getRecommendations(Boolean(shopper), controller.signal)
+      .then(products => {
+        if (!controller.signal.aborted) setRecommendations({ shopper, products })
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setRecommendations({ shopper, products: [] })
+      })
+    return () => controller.abort()
+  }, [loadedFilters, browsingAll, shopper, recommendations])
 
   useEffect(() => {
     if (location.hash === '#marketplace-search-input') {
@@ -227,7 +246,7 @@ export default function Marketplace() {
   };
 
   return (
-    <div className="shop-page garage-storefront shop-floor shop-warm min-h-[100svh] pt-16">
+    <div ref={storefront} className="shop-page garage-storefront shop-floor shop-warm min-h-[100svh] pt-16">
       <Navigation shopFloor />
       <main ref={catalog} id="catalog" tabIndex={-1} className={`scroll-mt-20${cartCount ? ' catalog-cart-visible' : ''}`}>
         {cartCount > 0 && <Link ref={cartDock} to="/cart" data-analytics-action="view_cart" data-over-picks={showPicks && dockOverlapsPicks} className="catalog-cart-dock shop-primary lg:hidden">
@@ -295,12 +314,12 @@ export default function Marketplace() {
               {showPicks && (
                 <section ref={picksSection} className="col-span-full my-2 border-y border-[var(--shop-border)] py-3" aria-labelledby="storefront-picks">
                   <div className="mb-3 flex flex-wrap items-center justify-between gap-2 lg:justify-start lg:gap-4">
-                    <h2 id="storefront-picks" className="text-xl font-semibold lg:text-2xl">Collector picks</h2>
-                    <Link to="/collections" className="storefront-picks__view-all" aria-label="View all Collector Picks" data-analytics-action="all_collector_picks">View all <ArrowRight size={15} aria-hidden="true" /></Link>
+                    <h2 id="storefront-picks" className="text-xl font-semibold lg:text-2xl">{shelfTitle}</h2>
+                    <Link to="/collections" className="storefront-picks__view-all" aria-label="View all Collector Picks" data-analytics-action="all_collector_picks">{shelfTitle === 'Collector Picks' ? 'View all' : 'Collector Picks'} <ArrowRight size={15} aria-hidden="true" /></Link>
                   </div>
                   <div className="storefront-picks" role="group" aria-label="Featured models" tabIndex={0}>
-                    {collectorPicks.map(product => (
-                      <Link key={product.id} to={`/product/${encodeURIComponent(product.id)}`} className="storefront-pick" data-analytics-action="collector_pick">
+                    {visiblePicks.map(product => (
+                      <Link key={product.id} to={`/product/${encodeURIComponent(product.id)}`} className="storefront-pick" data-analytics-action={product.reason === 'collector' ? 'collector_pick' : 'recommendation'}>
                         <span className="storefront-pick__photo">
                           {product.image && <>
                             <img className="shop-photo-fill" src={product.image} alt="" aria-hidden="true" loading="lazy" decoding="async" />
@@ -308,6 +327,7 @@ export default function Marketplace() {
                           </>}
                         </span>
                         <span className="storefront-pick__name">{product.name}</span>
+                        {product.reason === 'exclusive' && <span className="mt-1 text-xs text-[var(--shop-muted)]">Exclusive</span>}
                         {product.collectorNote && <span className="storefront-pick__note-block">
                           <span className="storefront-pick__note-label">Why we picked it</span>
                           <span className="storefront-pick__note">{product.collectorNote}</span>

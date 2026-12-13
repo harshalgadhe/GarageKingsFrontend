@@ -197,6 +197,10 @@ export async function getCollectorPicks() {
   const result = await orderRequest('/collector-picks');
   return { products: result.products.map(normalizeProductMedia) };
 }
+export async function getRecommendations(signedIn, signal) {
+  const result = await orderRequest(signedIn ? '/account/recommendations' : '/recommendations', { signal });
+  return result.products.map(normalizeProductMedia);
+}
 export const getAdminSale = () => orderRequest('/admin/sale');
 export const saveAdminSale = sale => orderRequest('/admin/sale', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(sale) });
 export const getAdminCollectorPicks = () => orderRequest('/admin/collector-picks');
