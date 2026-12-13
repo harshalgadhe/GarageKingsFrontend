@@ -1,5 +1,6 @@
 import { getSessionCorrelationId } from './telemetry.js';
 import { readCart } from './cart.js';
+import { getCurrentUser } from './auth.js';
 
 // ============================================================================
 // GARAGEKINGS CLIENT REST API GATEWAY MODULE (LOCAL AUTH TRANSITION)
@@ -91,9 +92,11 @@ export const isFirebaseConfigured = true;
 const originalFetch = window.fetch;
 let refreshPromise = null;
 
-function redirectToSignIn() {
+function redirectToSignIn(userId) {
+  if (!userId || getCurrentUser()?.userId !== userId) return;
   localStorage.removeItem('gk_user');
-  const currentPath = window.location.pathname + window.location.search;
+  window.dispatchEvent(new Event('gk_user_updated'));
+  const currentPath = window.location.pathname + window.location.search + window.location.hash;
   let redirectUrl = '/account';
   if (window.location.pathname !== '/account') {
     redirectUrl += `?returnTo=${encodeURIComponent(currentPath)}`;
@@ -129,43 +132,22 @@ window.fetch = async function (url, options = {}) {
   }
   options.headers = headers;
 
-  try {
-
-    const response = await fetchApi(url, options);
-    
-    // If unauthorized (401), attempt to silently refresh access token via HTTP HttpOnly refresh cookie
-    if (response.status === 401) {
-      const urlStr = typeof url === 'string' ? url : (url.url || '');
-      if (!urlStr.includes('/auth/refresh') && !urlStr.includes('/setup/status')) {
-        if (!refreshPromise) {
-          refreshPromise = fetchApi(`${API_BASE_URL}/auth/refresh`, {
-            method: 'POST',
-            credentials: 'include'
-          }).finally(() => {
-            refreshPromise = null;
-          });
-        }
-
-        try {
-          const refreshRes = await refreshPromise;
-          if (!refreshRes.ok) {
-            redirectToSignIn();
-            return response;
-          }
-
-          const repeatedRes = await fetchApi(url, options);
-          if (repeatedRes.status === 401) redirectToSignIn();
-          return repeatedRes;
-        } catch (_) {
-          redirectToSignIn();
-          return response;
-        }
-      }
-    }
+  const userId = getCurrentUser()?.userId;
+  const response = await fetchApi(url, options);
+  const route = target.pathname.slice(API_BASE_URL.length);
+  const isSessionRequest = route.startsWith('/auth/') && route !== '/auth/me';
+  if (response.status !== 401 || !userId || isSessionRequest || route === '/setup/status' || route.startsWith('/telemetry/')) {
     return response;
-  } catch (err) {
-    throw err;
   }
+
+  refreshPromise ??= fetchApi(`${API_BASE_URL}/auth/refresh`, {
+    method: 'POST',
+    credentials: 'include'
+  }).catch(() => null).finally(() => { refreshPromise = null; });
+  const refresh = await refreshPromise;
+  if (refresh?.status === 401) redirectToSignIn(userId);
+  if (!refresh?.ok || getCurrentUser()?.userId !== userId) return response;
+  return fetchApi(url, options);
 };
 
 async function orderRequest(path, options = {}) {
