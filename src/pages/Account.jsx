@@ -37,6 +37,10 @@ export default function Account() {
   const [profileSuccess, setProfileSuccess] = useState('');
   const [profileError, setProfileError] = useState('');
   const updateAddressBook = deliveryAddresses => setSavedProfile(previous => ({ ...previous, deliveryAddresses }));
+  const profileName = savedProfile?.fullName?.trim();
+  const displayName = user?.displayName?.trim();
+  const greetingName = profileName?.split(/\s+/)[0] || savedProfile?.givenName || user?.givenName
+    || (displayName !== user?.email?.split('@')[0] ? displayName?.split(/\s+/)[0] : '');
 
   useEffect(() => {
     const currentUser = getCurrentUser();
@@ -212,7 +216,7 @@ export default function Account() {
           <header className="account-heading shop-stage-enter mb-6 border-b border-[var(--shop-border)] pb-5">
             <div className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-[#f3ebdc] text-[#805d23]"><User size={22} aria-hidden="true" /></div>
             <div className="min-w-0">
-              <h1 className="shop-heading">Your account</h1>
+              <h1 className="shop-heading [overflow-wrap:anywhere]">{greetingName ? `Hi ${greetingName}` : 'Your account'}</h1>
               <p className="mt-1 text-sm text-[var(--shop-muted)] [overflow-wrap:anywhere]">{user?.email}</p>
             </div>
             {(['owner', 'admin'].includes(user?.role?.toLowerCase()) || user?.roles?.some(role => ['owner', 'admin'].includes(role))) && (

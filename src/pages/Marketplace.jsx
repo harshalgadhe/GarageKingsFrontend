@@ -11,6 +11,8 @@ import PageLoader from '../components/PageLoader'
 import ShopProductCard from '../components/common/ShopProductCard'
 import CommandBar from '../components/common/CommandBar'
 import { countCartModels, subscribeCart } from '../lib/cart'
+import { readRecentlyViewed } from '../lib/recentlyViewed'
+import ModelThumbnail from '../components/account/ModelThumbnail'
 
 const subscribeUser = (notify) => {
   window.addEventListener('gk_user_updated', notify)
@@ -28,6 +30,7 @@ function catalogOrderType(params) {
 }
 
 export default function Marketplace() {
+  const [recentlyViewed] = useState(readRecentlyViewed)
   const shopper = useSyncExternalStore(subscribeUser, currentShopper)
   const cartCount = useSyncExternalStore(subscribeCart, countCartModels)
   const [cars, setCars] = useState([])
@@ -64,6 +67,7 @@ export default function Marketplace() {
 
   const location = useLocation()
   const firstRowSize = isMobile ? 1 : 3
+  const recentRowPosition = firstRowSize * 2
   const [recommendations, setRecommendations] = useState(null)
   const browsingAll = !searchQuery.trim() && brandFilter === 'All' && scaleFilter === 'All' && availability === 'available' && orderType === 'all' && sort === 'newest'
 
@@ -337,7 +341,21 @@ export default function Marketplace() {
                   </div>
                 </section>
               )}
-              {cars.slice(firstRowSize).map(car => <ShopProductCard key={car.id} product={car} />)}
+              {cars.slice(firstRowSize, recentRowPosition).map(car => <ShopProductCard key={car.id} product={car} />)}
+              {browsingAll && (page === 1 || isMobile) && recentlyViewed.length > 0 && (
+                <section className="col-span-full my-2 border-y border-[var(--shop-border)] py-3" aria-labelledby="recent-models-heading">
+                  <h2 id="recent-models-heading" className="mb-2 text-lg font-semibold">Recently viewed</h2>
+                  <ul className="flex snap-x gap-2 overflow-x-auto pb-2">
+                    {recentlyViewed.map(model => <li key={model.id} className="w-44 shrink-0 snap-start">
+                      <Link to={`/product/${encodeURIComponent(model.id)}`} className="flex h-full items-center gap-2 rounded-xl border border-[var(--shop-border)] bg-[var(--shop-surface)] p-2 hover:border-[var(--shop-accent)]">
+                        <ModelThumbnail item={model} />
+                        <span className="line-clamp-2 break-words text-sm font-semibold [overflow-wrap:anywhere]">{model.name}</span>
+                      </Link>
+                    </li>)}
+                  </ul>
+                </section>
+              )}
+              {cars.slice(recentRowPosition).map(car => <ShopProductCard key={car.id} product={car} />)}
             </div>
 
             {/* Pagination Controls */}

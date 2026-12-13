@@ -7,9 +7,12 @@ import CancelUnpaidOrder from '../checkout/CancelUnpaidOrder';
 import { startPreorderBalance } from '../../lib/db';
 import { courierTrackingPage } from '../../lib/tracking';
 
+const trackingParcels = order => order.parcels?.length ? order.parcels : order.trackingNumber ? [order] : [];
+const trackingLink = parcel => parcel.trackingUrl?.startsWith('https://') ? parcel.trackingUrl : courierTrackingPage(parcel.courierPartner);
+
 function ShipmentTracking({ order }) {
   const [notice, setNotice] = useState('');
-  const parcels = order.parcels?.length ? order.parcels : order.trackingNumber ? [order] : [];
+  const parcels = trackingParcels(order);
 
   async function copy(value, label) {
     try {
@@ -38,7 +41,7 @@ function ShipmentTracking({ order }) {
   if (!parcels.length) return null;
   return <div className="mt-3 grid gap-3">
     {parcels.map((parcel, index) => {
-      const url = parcel.trackingUrl?.startsWith('https://') ? parcel.trackingUrl : courierTrackingPage(parcel.courierPartner);
+      const url = trackingLink(parcel);
       return <section key={`${parcel.courierPartner}:${parcel.trackingNumber}`} className="min-w-0 rounded-lg border border-[var(--shop-border)] p-3">
         {parcels.length > 1 && <h4 className="mb-1 font-semibold">Parcel {index + 1}</h4>}
         {parcel.courierPartner && <p className="select-all [overflow-wrap:anywhere]">{parcel.courierPartner}</p>}
@@ -155,6 +158,9 @@ export default function OrderHistory({ orders }) {
         return Number(item.unitPrice) > Number(item.unitPayableNow ?? item.unitPrice) ? 'balance_due' : 'held';
       });
       const fulfillment = fulfillmentLabel(order, lineStates);
+      const parcels = trackingParcels(order);
+      const directTracking = parcels.length === 1 ? trackingLink(parcels[0]) : null;
+      const canRequestShipment = order.status === 'approved' && lineStates.includes('held') && !canPayBalance && !parcels.length;
       const total = order.totalPrice ?? order.total_price ?? order.amountDue;
       return <article key={order.id} className="shop-panel space-y-3 p-4 text-sm">
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -181,15 +187,20 @@ export default function OrderHistory({ orders }) {
         {(order.customerMessage || order.rejectionReason) && <p className="whitespace-pre-line rounded-lg bg-[var(--shop-surface)] p-2 text-sm [overflow-wrap:anywhere]">
           <strong>From GarageKings</strong> {order.rejectionReason || order.customerMessage}
         </p>}
-        {(canPay || canPayBalance || hasReceipt) && <div className="flex flex-wrap items-center gap-2 border-t border-[var(--shop-border)] pt-2">
-          {canPay && <Link to="/checkout" className="shop-back text-[#805d23]">Continue payment</Link>}
+        {(canPay || canPayBalance || parcels.length > 0 || canRequestShipment) && <div className="flex flex-wrap items-center gap-2 border-t border-[var(--shop-border)] pt-3">
+          {canPay && <Link to={`/checkout?order=${encodeURIComponent(order.id)}`} className="shop-primary">
+            {order.status === 'payment_rejected' ? 'Replace screenshot' : 'Upload proof'}
+          </Link>}
           {canPay && order.status === 'payment_pending' && <CancelUnpaidOrder order={order} />}
-          {canPayBalance && <button type="button" className="shop-back text-[#805d23]" disabled={Boolean(paying)} onClick={() => payBalance(order)}>
+          {!canPay && canPayBalance && <button type="button" className="shop-primary" disabled={Boolean(paying)} onClick={() => payBalance(order)}>
             {paying === order.id ? 'Starting checkout…' : `Pay balance · ${money.format(order.payableBalance)}`}
           </button>}
-          {hasReceipt && <Link to={`/account/orders/${encodeURIComponent(order.id)}/receipt`} className="shop-back">
-            <Download size={16} aria-hidden="true" /> View receipt
-          </Link>}
+          {!canPay && !canPayBalance && directTracking && <a className="shop-primary" href={directTracking} target="_blank" rel="noopener noreferrer">Track package<span className="sr-only"> (opens in a new tab)</span></a>}
+          {!canPay && !canPayBalance && !directTracking && parcels.length > 0 && <details className="w-full">
+            <summary className="shop-secondary inline-flex cursor-pointer list-none [&::-webkit-details-marker]:hidden">{parcels.length === 1 ? 'Tracking details' : 'Track packages'}</summary>
+            <ShipmentTracking order={order} />
+          </details>}
+          {canRequestShipment && <Link to="/account#my-garage" className="shop-primary">Request shipping</Link>}
         </div>}
         {order.paymentExpired && <ReportLatePayment orderId={order.id} />}
         <details className="group">
@@ -213,7 +224,10 @@ export default function OrderHistory({ orders }) {
             </ul>
             {order.fulfillmentMode && <p>{order.fulfillmentMode === 'ship_now' ? 'Ship now' : 'Hold in My Garage'}</p>}
             {order.shippingAddress && <p className="text-[var(--shop-muted)]">{[order.shippingRecipient, order.shippingAddress, order.shippingPhone].filter(Boolean).join(' · ')}</p>}
-            <ShipmentTracking order={order} />
+            {directTracking && <ShipmentTracking order={order} />}
+            {hasReceipt && <Link to={`/account/orders/${encodeURIComponent(order.id)}/receipt`} className="shop-secondary">
+              <Download size={16} aria-hidden="true" /> View receipt
+            </Link>}
             {Number.isFinite(Date.parse(order.deliveredAt)) && <p>Delivered {shortDate.format(Date.parse(order.deliveredAt))}</p>}
             {order.coupon?.code && <p>{order.coupon.scope === 'shipping' ? 'Shipping coupon' : 'Coupon'} {order.coupon.code} · {money.format(order.coupon.discount)} off</p>}
             {order.orderKind === 'preorder_balance' && references.has(order.purchaseOrderId) && <p>Pre-order {references.get(order.purchaseOrderId)}</p>}

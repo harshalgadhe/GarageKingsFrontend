@@ -104,7 +104,7 @@ export default function ScreenshotUploader({ orderId, onUploadSuccess, endpoint 
           disabled={uploading}
           className="shop-purchase min-h-11 w-full rounded-xl px-4 py-2 text-sm font-semibold"
         >
-          {uploading ? 'Uploading Receipt...' : 'Confirm Payment'}
+          {uploading ? 'Uploading screenshot…' : 'Submit payment proof'}
         </button>
       )}
     </div>

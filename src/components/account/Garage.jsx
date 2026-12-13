@@ -6,6 +6,7 @@ import ModelThumbnail from './ModelThumbnail';
 import CouponEntry from '../checkout/CouponEntry';
 
 const labels = { held: 'Ready to ship', waiting: 'Waiting for arrival', balance_due: 'Arrived · Balance due', shipping_payment: 'Shipment payment pending', balance_payment: 'Balance payment pending', packing: 'Preparing to ship' };
+const money = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 2, minimumFractionDigits: 0 });
 
 export default function Garage({ active, savedProfile, onAddressSaved }) {
   const navigate = useNavigate();
@@ -20,6 +21,12 @@ export default function Garage({ active, savedProfile, onAddressSaved }) {
   const [couponBusy, setCouponBusy] = useState(false);
   const [couponError, setCouponError] = useState('');
   const shippingTotal = Math.max(0, (garage?.shippingFee || 0) - (coupon?.discount || 0));
+  const items = garage?.items ?? [];
+  const selectedCount = items.reduce((count, item) => count + (selected.includes(item.id) ? Number(item.quantity || 1) : 0), 0);
+  const groups = [
+    { title: 'Ready to ship', items: items.filter(item => item.status === 'held') },
+    { title: 'Waiting or in progress', items: items.filter(item => item.status !== 'held') },
+  ];
   const balancesByItem = new Map((garage?.payableBalances || []).map(balance => [balance.itemIds?.[0], balance]));
   useEffect(() => {
     if (!active) return;
@@ -102,13 +109,15 @@ export default function Garage({ active, savedProfile, onAddressSaved }) {
       {!garage && !error && <p className="text-sm text-[var(--shop-muted)]">Loading your Garage…</p>}
       {garage?.items.length === 0 && <p className="rounded-xl border border-[var(--shop-border)] p-4 text-sm text-[var(--shop-muted)]">No models in your Garage. Track shipped orders in Orders.</p>}
       <form onSubmit={submit} className="space-y-3">
-        {Boolean(garage?.items.length) && <div className="garage-shelf">
-          {garage.items.map(item => {
+        {groups.filter(group => group.items.length > 0).map(group => <section key={group.title} className="space-y-2" aria-label={group.title}>
+          <h3 className="text-base font-semibold">{group.title}</h3>
+          <div className="garage-shelf">
+          {group.items.map(item => {
             const balance = balancesByItem.get(item.id);
             return <article key={item.id} className="garage-shelf__item" data-selected={selected.includes(item.id)}>
             <ModelThumbnail item={item} shelf />
             <div className="min-w-0 p-3">
-              <h3 className="shop-line-name" title={item.name}>{item.name}</h3>
+              <h4 className="shop-line-name" title={item.name}>{item.name}</h4>
               <p className="mt-1 text-xs text-[var(--shop-muted)]">Qty {item.quantity} · <span>{labels[item.status] || item.status}</span></p>
               {item.status === 'held' && <label className="garage-shelf__select">
                 <input type="checkbox" aria-label={`Select ${item.name} for shipping`} checked={selected.includes(item.id)}
@@ -125,18 +134,19 @@ export default function Garage({ active, savedProfile, onAddressSaved }) {
             </div>
           </article>;
           })}
-        </div>}
-        {selected.length > 0 && <div className="space-y-4 rounded-xl border border-[var(--shop-border)] p-4">
-          <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
-            <p className="font-semibold">{selected.length} {selected.length === 1 ? 'model' : 'models'} selected</p>
-            {garage.shippingFee != null && <p className="text-[var(--shop-muted)]">One shipment · ₹{shippingTotal}</p>}
           </div>
+        </section>)}
+        {selected.length > 0 && <div className="space-y-4 rounded-xl border border-[var(--shop-border)] p-4">
+          <p role="status" className="text-base font-semibold">
+            {garage.shippingFee == null ? `${selectedCount} selected`
+              : `Ship ${selectedCount} ${selectedCount === 1 ? 'model' : 'models'}${selectedCount > 1 ? ' together' : ''} ${shippingTotal === 0 ? 'for free' : `for ${money.format(shippingTotal)}`}`}
+          </p>
           {garage.shippingFee != null && <CouponEntry code={couponCode} coupon={coupon} busy={couponBusy} error={couponError} disabled={busy} shippingOnly
             onCode={value => { setCouponCode(value); setCoupon(null); setCouponError(''); }} onApply={applyCoupon} />}
           <ShippingAddress delivery={delivery} disabled={busy} onSaved={onAddressSaved} />
           {garage.shippingFee == null ? <p className="text-sm">Contact GarageKings to arrange delivery.</p>
             : <button disabled={busy || Boolean(paying) || couponBusy || !delivery.ready} className="shop-purchase min-h-11 w-full rounded-xl px-4 text-sm font-semibold sm:w-auto">
-              {busy ? 'Preparing shipment…' : shippingTotal === 0 ? 'Confirm shipment · Free shipping' : `Continue to shipping payment · ₹${shippingTotal}`}
+              {busy ? 'Preparing shipment…' : shippingTotal === 0 ? 'Confirm shipment' : 'Continue to shipping payment'}
             </button>}
         </div>}
       </form>

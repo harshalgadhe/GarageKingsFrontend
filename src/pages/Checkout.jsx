@@ -20,6 +20,7 @@ const money = value => `₹${Number(value || 0).toLocaleString('en-IN')}`
 export default function Checkout() {
   const navigate = useNavigate()
   const { search } = useLocation()
+  const orderId = new URLSearchParams(search).get('order')
   const buyNow = useMemo(() => {
     const params = new URLSearchParams(search)
     return params.has('buyNow') ? { productId: params.get('buyNow'), quantity: Number(params.get('quantity')) } : undefined
@@ -83,7 +84,7 @@ export default function Checkout() {
     setCouponError('')
     setFulfillmentMode('hold')
     let active = true
-    prepareCheckout(buyNow).then(cartData => {
+    prepareCheckout(buyNow, orderId).then(cartData => {
       if (!active) return
       if (cartData.order) setOrder(cartData.order)
       else if (cartData.items?.length) {
@@ -93,7 +94,7 @@ export default function Checkout() {
       setShippingFee(cartData.shippingFee ?? null)
     }).catch(err => { if (active) setError(err.message) }).finally(() => { if (active) setLoading(false) })
     return () => { active = false }
-  }, [buyNow, navigate, search])
+  }, [buyNow, orderId, navigate, search])
 
   const totals = useMemo(() => cart.reduce((value, item) => {
     const quantity = Number(item.quantity || 1)
@@ -132,13 +133,15 @@ export default function Checkout() {
   return <div className="shop-page shop-floor shop-warm flex min-h-[100svh] flex-col pt-16">
     <Navigation shopFloor />
     <main className="shop-wrap min-w-0 flex-1 pb-10">
-      <Link to={order ? '/account' : buyNow?.productId ? `/product/${encodeURIComponent(buyNow.productId)}` : '/cart'} className="shop-back mb-3"><ArrowLeft size={16} aria-hidden="true" /> {order ? 'Back to account' : buyNow?.productId ? 'Back to model' : 'Back to cart'}</Link>
+      <Link to={order || orderId ? '/account#website-orders' : buyNow?.productId ? `/product/${encodeURIComponent(buyNow.productId)}` : '/cart'} className="shop-back mb-3"><ArrowLeft size={16} aria-hidden="true" /> {order || orderId ? 'Back to My Orders' : buyNow?.productId ? 'Back to model' : 'Back to cart'}</Link>
       <div className={!order && !loading ? 'shop-order-grid' : 'min-w-0'}>
         <section className="min-w-0">
           <h1 ref={checkoutHeading} tabIndex={-1} className="shop-heading scroll-mt-20">
-            {complete ? 'Order submitted' : order ? 'Pay by UPI' : 'Checkout'}
+            {complete ? 'Order submitted' : order?.status === 'payment_rejected' ? 'Replace payment screenshot' : order ? 'Pay by UPI' : 'Checkout'}
           </h1>
-          <p className="mt-3 max-w-xl text-sm leading-6 text-[var(--shop-muted)]">{order?.orderKind === 'garage_shipment'
+          <p className="mt-3 max-w-xl text-sm leading-6 text-[var(--shop-muted)]">{order?.status === 'payment_rejected'
+            ? order.rejectionReason || 'Upload a clearer screenshot of your original payment.'
+            : order?.orderKind === 'garage_shipment'
             ? 'Pay the delivery charge to ship your selected Garage models together.'
             : order?.orderKind === 'preorder_balance' ? 'Pay the remaining balance for the pre-order models that have arrived. Your deposit has already been deducted.'
             : order ? 'Pay the amount below, then upload your screenshot for verification.'
@@ -159,10 +162,10 @@ export default function Checkout() {
           {error && <div role="alert" className="mt-4 rounded-xl border border-red-400/20 bg-red-400/[.06] p-4 text-sm text-red-800">{error}</div>}
           {loading ? <PageLoader label="Loading checkout…" /> : complete ? <div className="mt-8 rounded-3xl border border-emerald-400/20 bg-emerald-400/[.05] p-8"><CheckCircle2 className="text-emerald-800" /><h2 className="mt-4 text-2xl font-semibold">Payment sent for review</h2><p className="mt-2 text-sm text-[var(--shop-muted)]">Order {order?.orderNumber} is now in your order history. We’ll update the status after verifying payment.</p><button onClick={() => navigate('/account')} className="mt-6 rounded-full bg-white px-6 py-3 text-xs font-bold text-black">View account</button></div> : paymentExpired ? <div role="status" className="mt-8 space-y-3 rounded-2xl border border-amber-400/25 p-5"><h2 className="text-lg font-semibold">Payment window expired</h2><p className="text-sm text-[var(--shop-muted)]">If you already paid, report the transfer for order {order.orderNumber} below.</p><ReportLatePayment orderId={order.id} /><Link to="/marketplace" className="shop-secondary">Back to shop</Link></div> : order ? (
             <div className="shop-stage-enter mt-5 grid max-w-4xl items-start gap-4 sm:grid-cols-2">
-              <PaymentInstructions upiId={order.paymentUpiId} price={order.amountDue} orderNumber={order.orderNumber} />
+              {order.status !== 'payment_rejected' && <PaymentInstructions upiId={order.paymentUpiId} price={order.amountDue} orderNumber={order.orderNumber} />}
               <section className="shop-panel p-4 sm:p-5" aria-labelledby="proof-heading">
-                <h2 id="proof-heading" className="text-lg font-semibold">2. Upload payment proof</h2>
-                <p className="mb-4 mt-1 text-sm text-[var(--shop-muted)]">Choose the screenshot from your UPI app after paying.</p>
+                <h2 id="proof-heading" className="text-lg font-semibold">{order.status === 'payment_rejected' ? 'Original payment proof' : '2. Upload payment proof'}</h2>
+                <p className="mb-4 mt-1 text-sm text-[var(--shop-muted)]">{order.status === 'payment_rejected' ? 'Choose a screenshot that shows the original transfer details.' : 'Choose the screenshot from your UPI app after paying.'}</p>
                 <ScreenshotUploader orderId={order.id} endpoint="payment-proof" onUploadSuccess={() => setComplete(true)} />
               </section>
             </div>
@@ -183,7 +186,7 @@ export default function Checkout() {
             </div>
           )}
         </section>
-        {!order && !complete && !loading && (
+        {!order && !orderId && !complete && !loading && (
           <aside className="shop-panel shop-order-summary space-y-5 p-4 sm:p-5">
             <h2 className="text-lg font-semibold">Order summary</h2>
             {cart.length > 0 && <fieldset disabled={couponBusy || submitting} className="space-y-2">

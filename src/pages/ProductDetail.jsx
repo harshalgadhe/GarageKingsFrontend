@@ -13,6 +13,7 @@ import ProductPhotoPlaceholder from '../components/common/ProductPhotoPlaceholde
 import { trackProductAnalytics } from '../lib/analytics'
 import { addModelToCart, readCart, subscribeCart } from '../lib/cart'
 import { logError } from '../lib/telemetry'
+import { rememberViewedModel } from '../lib/recentlyViewed'
 
 function imageUrl(image) {
   if (typeof image === 'string') return image
@@ -79,6 +80,7 @@ export default function ProductDetail() {
           return
         }
         setProduct(productData)
+        rememberViewedModel(productData)
         trackProductAnalytics('view_item', [productData])
         setSelectedVariantIndex(0)
       })
@@ -100,7 +102,6 @@ export default function ProductDetail() {
     const matches = (cars) => cars.filter(car => car.id !== id)
     const relevance = (car) => Number(Boolean(scale && car.scale === scale)) * 2
       + Number(Boolean(series && car.series === series))
-
     async function loadRelated() {
       const picks = brand
         ? matches(await getCars({ ...options, brand })).sort((a, b) => relevance(b) - relevance(a)).slice(0, 3)
@@ -307,24 +308,23 @@ export default function ProductDetail() {
               {product.originalPrice > total && <p className="mb-1 text-sm text-[var(--shop-muted)]"><del>{money(product.originalPrice)}</del> <span className="ml-2 font-semibold text-[var(--shop-accent)]">{product.salePercent}% off</span></p>}
               {preOrder && deposit > 0 ? (
                 <div>
-                  <div className="flex items-end justify-between gap-4">
-                    <div><div className="text-[9px] font-bold uppercase tracking-[0.16em] text-[var(--shop-muted)]">Pre-booking</div><span className="mt-1 block text-sm text-[var(--shop-muted)]">Total model price</span></div>
-                    <strong className="text-3xl font-semibold text-[var(--shop-text)]">{money(total)}</strong>
-                  </div>
-                  <div className="mt-4 grid grid-cols-2 overflow-hidden rounded-2xl border border-[var(--shop-border)] bg-white/[0.025]">
-                    <div className="border-r border-[var(--shop-border)] p-3.5">
-                      <div className="text-[9px] font-bold uppercase tracking-[0.12em] text-[var(--shop-muted)]">Deposit today</div>
-                      <div className="mt-1.5 text-lg font-semibold text-[var(--shop-muted)]">{money(deposit)}</div>
+                  <p className="text-sm text-[var(--shop-muted)]">Pre-order · {money(total)} per model</p>
+                  <dl className="mt-2 grid grid-cols-2 gap-3 rounded-xl bg-[var(--shop-surface)] p-3" aria-live="polite">
+                    <div>
+                      <dt className="text-xs text-[var(--shop-muted)]">Pay today</dt>
+                      <dd className="mt-1 text-xl font-semibold tabular-nums">{money(deposit * quantity)}</dd>
                     </div>
-                    <div className="p-3.5">
-                      <div className="text-[9px] font-bold uppercase tracking-[0.12em] text-[var(--shop-muted)]">Balance after arrival</div>
-                      <div className="mt-1.5 text-lg font-semibold text-[var(--shop-muted)]">{money(balance, true)}</div>
+                    <div>
+                      <dt className="text-xs text-[var(--shop-muted)]">Due on arrival</dt>
+                      <dd className="mt-1 text-xl font-semibold tabular-nums">{money(balance * quantity, true)}</dd>
                     </div>
-                  </div>
-                  <p className="mt-2.5 text-[10px] leading-relaxed text-[var(--shop-muted)]">The PO amount reserves the model and is included in the total price. The balance is payable when the model arrives.</p>
+                  </dl>
                 </div>
               ) : (
-                <div className="flex items-end justify-between gap-4"><span className="text-sm font-semibold text-[var(--shop-muted)]">{soldOut ? 'Sold out' : preOrder ? 'Pre-order' : 'In stock'}</span><strong className="text-3xl font-semibold text-[var(--shop-text)]">{money(total)}</strong></div>
+                <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+                  <span className="text-sm font-semibold text-[var(--shop-muted)]">{soldOut ? 'Sold out' : preOrder ? 'Pre-order' : canPurchase ? `${available} left in stock` : 'In stock'}</span>
+                  <p aria-live="polite"><strong className="text-3xl font-semibold tabular-nums">{money(total * quantity)}</strong>{quantity > 1 && <span className="ml-2 text-xs text-[var(--shop-muted)]">{money(total)} each</span>}</p>
+                </div>
               )}
               {canPurchase && <div className="mt-4 flex items-center justify-between gap-3">
                 <span className="text-sm font-semibold">Quantity</span>
@@ -334,8 +334,10 @@ export default function ProductDetail() {
                   <button type="button" aria-label="Increase quantity" disabled={quantity >= quantityLimit} onClick={() => setRequestedQuantity(quantity + 1)}><Plus size={16} aria-hidden="true" /></button>
                 </div>
               </div>}
+              {canPurchase && preOrder && <p className="mt-2 text-sm font-medium text-[var(--shop-muted)]">{available} left for pre-order</p>}
               {canPurchase && <div className="mt-4 grid grid-cols-2 gap-2">
               <Link to="/cart" onClick={event => {
+                if (inCart) return
                 const result = addModelToCart({ ...product, image: images[0], price: total }, quantity)
                 if (result === 'added') {
                   trackProductAnalytics('add_to_cart', [{ ...product, quantity }])

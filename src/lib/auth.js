@@ -120,7 +120,8 @@ export async function signInWithGoogleProfile(googleIdToken) {
       email: user.email,
       userId: user.id,
       username: user.email,
-      displayName: user.email.split('@')[0],
+      displayName: user.displayName || '',
+      givenName: user.givenName || '',
       role: user.role,
       roles: [user.role.toLowerCase()]
     }));
