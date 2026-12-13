@@ -45,7 +45,6 @@ export function buildBrandTheme(brand) {
     motif: MOTIFS[mode](accent),
     productCount: Number(value('productCount', 'product_count') || 0),
     inStockCount: Number(value('inStockCount', 'in_stock_count') || 0),
-    previewModel: brand.previewModel || null,
     website: brand.website || null,
   }
 }

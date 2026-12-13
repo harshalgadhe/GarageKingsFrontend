@@ -1046,15 +1046,13 @@ export async function bulkSaveMasterData(operations) {
   return await res.json();
 }
 
-export async function getBrands(adminMode = false) {
-  const path = adminMode ? 'admin/brands' : 'brands';
+export async function getBrands(adminMode = false, { directory = false } = {}) {
+  const path = adminMode ? 'admin/brands' : directory ? 'brands?directory=true' : 'brands';
   const res = await fetch(`${API_BASE_URL}/${path}`, {
     headers: getAuthHeaders()
   });
   if (!res.ok) throw new Error("Failed to fetch brands");
-  const brands = await res.json();
-  if (adminMode || !Array.isArray(brands)) return brands;
-  return brands.map(brand => ({ ...brand, previewModel: normalizeProductMedia(brand.previewModel) }));
+  return await res.json();
 }
 
 export async function createBrand(brand) {

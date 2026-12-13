@@ -16,7 +16,7 @@ export default function BrandsIndex() {
 
   useEffect(() => {
     let active = true
-    getBrands()
+    getBrands(false, { directory: true })
       .then((records) => {
         if (active) setBrands((Array.isArray(records) ? records : []).map(buildBrandTheme).filter(Boolean))
       })
@@ -27,11 +27,9 @@ export default function BrandsIndex() {
 
   const visibleBrands = useMemo(() => {
     const value = query.trim().toLowerCase()
-    return brands.filter(brand => brand.productCount > 0 &&
-      `${brand.name} ${brand.origin} ${brand.style}`.toLowerCase().includes(value))
-      .sort((a, b) => b.inStockCount - a.inStockCount || b.productCount - a.productCount || a.name.localeCompare(b.name))
+    return brands.filter(brand => brand.name.toLowerCase().includes(value))
+      .sort((a, b) => a.name.localeCompare(b.name))
   }, [brands, query])
-  const featured = query.trim() ? null : visibleBrands.find(brand => brand.previewModel?.inStock)?.previewModel
 
   const searchCollection = (event) => {
     event.preventDefault()
@@ -57,31 +55,18 @@ export default function BrandsIndex() {
         {loading && <PageLoader label="Loading brands…" />}
         {!loading && !visibleBrands.length && (
           <div className="space-y-3">
-            <p role="status" className="text-[var(--shop-muted)]">{loadError ? 'Brands could not be loaded. Try refreshing the page.' : query.trim() ? 'No available brands match your search.' : 'No models are available to browse by brand.'}</p>
+            <p role="status" className="text-[var(--shop-muted)]">{loadError ? 'Brands could not be loaded. Try refreshing the page.' : query.trim() ? 'No brands match your search.' : 'No brands listed yet.'}</p>
             {!loadError && query.trim() && <Link to={`/marketplace?search=${encodeURIComponent(query.trim())}`} className="shop-secondary inline-flex">Search all models</Link>}
           </div>
-        )}
-        {featured && (
-          <Link to={`/product/${encodeURIComponent(featured.id)}`} className="brand-feature" data-analytics-action="featured_model">
-            <div className="brand-feature__body">
-              <h2>{featured.name}</h2>
-              <span className="brand-feature__action">View in-stock model <ArrowRight size={16} aria-hidden="true" /></span>
-            </div>
-            <img src={featured.image} alt="" decoding="async" />
-          </Link>
         )}
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 lg:gap-5">
           {visibleBrands.map(brand => <Link key={brand.slug} to={`/brands/${brand.slug}`} className="brand-tile" aria-label={`Browse ${brand.name}`} data-analytics-action="brand">
             <div className="brand-tile__image">
-              {brand.previewModel?.image && brand.previewModel.id !== featured?.id ? <img src={brand.previewModel.image} alt="" loading="lazy" decoding="async" className="brand-tile__cover" />
-                : brand.coverImage ? <img src={brand.coverImage} alt="" loading="lazy" decoding="async" className="brand-tile__cover" />
-                : brand.logo ? <img src={brand.logo} alt="" loading="lazy" decoding="async" />
-                : null}
+              {brand.logo && <img src={brand.logo} alt="" loading="lazy" decoding="async" onError={event => { event.currentTarget.hidden = true }} />}
             </div>
             <div className="flex items-start justify-between gap-2 p-3">
               <div className="min-w-0">
                 <h2 className="break-words font-semibold">{brand.name}</h2>
-                <p className="mt-1 text-xs text-[var(--shop-muted)]">{brand.productCount} {brand.productCount === 1 ? 'model' : 'models'}{brand.inStockCount > 0 && brand.inStockCount < brand.productCount ? ` · ${brand.inStockCount} in stock` : ''}</p>
               </div>
               <ArrowRight size={16} aria-hidden="true" className="mt-1 shrink-0 text-[var(--shop-accent)]" />
             </div>
