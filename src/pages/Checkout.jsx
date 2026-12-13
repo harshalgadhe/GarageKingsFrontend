@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { ArrowLeft, CheckCircle2, LockKeyhole } from 'lucide-react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import Navigation from '../components/Navigation'
 import Footer from '../components/Footer'
 import PageLoader from '../components/PageLoader'
@@ -19,6 +19,11 @@ const money = value => `₹${Number(value || 0).toLocaleString('en-IN')}`
 
 export default function Checkout() {
   const navigate = useNavigate()
+  const { search } = useLocation()
+  const buyNow = useMemo(() => {
+    const params = new URLSearchParams(search)
+    return params.has('buyNow') ? { productId: params.get('buyNow'), quantity: Number(params.get('quantity')) } : undefined
+  }, [search])
   const [cart, setCart] = useState([])
   const [order, setOrder] = useState(null)
   const checkoutHeading = useRef(null)
@@ -67,9 +72,18 @@ export default function Checkout() {
   }, [order, complete])
 
   useEffect(() => {
-    if (!getCurrentUser()) { navigate('/account?returnTo=%2Fcheckout', { replace: true }); return }
+    if (!getCurrentUser()) { navigate(`/account?returnTo=${encodeURIComponent('/checkout' + search)}`, { replace: true }); return }
+    setLoading(true)
+    setCart([])
+    setOrder(null)
+    setComplete(false)
+    setError('')
+    setCoupon(null)
+    setCouponCode('')
+    setCouponError('')
+    setFulfillmentMode('hold')
     let active = true
-    prepareCheckout().then(cartData => {
+    prepareCheckout(buyNow).then(cartData => {
       if (!active) return
       if (cartData.order) setOrder(cartData.order)
       else if (cartData.items?.length) {
@@ -79,7 +93,7 @@ export default function Checkout() {
       setShippingFee(cartData.shippingFee ?? null)
     }).catch(err => { if (active) setError(err.message) }).finally(() => { if (active) setLoading(false) })
     return () => { active = false }
-  }, [navigate])
+  }, [buyNow, navigate, search])
 
   const totals = useMemo(() => cart.reduce((value, item) => {
     const quantity = Number(item.quantity || 1)
@@ -99,9 +113,9 @@ export default function Checkout() {
       const fulfillment = fulfillmentMode === 'ship_now'
         ? { fulfillmentMode, shippingAddress: delivery.address, shippingPhone: delivery.phone, shippingRecipient: delivery.recipient, shippingQuote: shippingFee }
         : { fulfillmentMode }
-      const created = await createOrderFromCart({ ...fulfillment, amountQuote: totals.now + shippingTotal - (coupon?.discount || 0), ...(coupon ? { couponCode: coupon.code, couponQuote: coupon.discount } : {}) })
+      const created = await createOrderFromCart({ ...fulfillment, buyNow, amountQuote: totals.now + shippingTotal - (coupon?.discount || 0), ...(coupon ? { couponCode: coupon.code, couponQuote: coupon.discount } : {}) })
       setOrder(created)
-      clearCart()
+      if (!buyNow) clearCart()
     }
     catch (err) { setError(err.message || 'Checkout could not be submitted.') }
     finally { setSubmitting(false) }
@@ -110,7 +124,7 @@ export default function Checkout() {
   const applyCoupon = async () => {
     setCouponBusy(true)
     setCouponError('')
-    try { setCoupon(await quoteCoupon(couponCode, { fulfillmentMode })) }
+    try { setCoupon(await quoteCoupon(couponCode, { fulfillmentMode, buyNow })) }
     catch (err) { setCoupon(null); setCouponError(err.message) }
     finally { setCouponBusy(false) }
   }
@@ -118,7 +132,7 @@ export default function Checkout() {
   return <div className="shop-page shop-floor shop-warm flex min-h-[100svh] flex-col pt-16">
     <Navigation shopFloor />
     <main className="shop-wrap min-w-0 flex-1 pb-10">
-      <Link to={order ? '/account' : '/cart'} className="shop-back mb-3"><ArrowLeft size={16} aria-hidden="true" /> {order ? 'Back to account' : 'Back to cart'}</Link>
+      <Link to={order ? '/account' : buyNow?.productId ? `/product/${encodeURIComponent(buyNow.productId)}` : '/cart'} className="shop-back mb-3"><ArrowLeft size={16} aria-hidden="true" /> {order ? 'Back to account' : buyNow?.productId ? 'Back to model' : 'Back to cart'}</Link>
       <div className={!order && !loading ? 'shop-order-grid' : 'min-w-0'}>
         <section className="min-w-0">
           <h1 ref={checkoutHeading} tabIndex={-1} className="shop-heading scroll-mt-20">

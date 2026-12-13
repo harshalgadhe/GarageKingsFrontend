@@ -157,7 +157,7 @@ async function orderRequest(path, options = {}) {
   return result;
 }
 
-export async function prepareCheckout() {
+export async function prepareCheckout(buyNow) {
   const orders = await orderRequest('/orders/my?includeBalances=false');
   const order = orders.find(item =>
     ['payment_pending', 'payment_rejected'].includes(item.status) &&
@@ -166,6 +166,11 @@ export async function prepareCheckout() {
   if (orders.some(item => item.status === 'payment_review')) {
     throw new Error('Your payment is under review. Check your order history for updates.');
   }
+  if (buyNow) return orderRequest('/cart/buy-now-quote', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(buyNow),
+  });
   const items = readCart().map(item => ({ productId: item.productId || item.id, quantity: item.quantity }));
   return items.length ? orderRequest('/cart', {
     method: 'PUT',
@@ -1047,7 +1052,9 @@ export async function getBrands(adminMode = false) {
     headers: getAuthHeaders()
   });
   if (!res.ok) throw new Error("Failed to fetch brands");
-  return await res.json();
+  const brands = await res.json();
+  if (adminMode || !Array.isArray(brands)) return brands;
+  return brands.map(brand => ({ ...brand, previewModel: normalizeProductMedia(brand.previewModel) }));
 }
 
 export async function createBrand(brand) {

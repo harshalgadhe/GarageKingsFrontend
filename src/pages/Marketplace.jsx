@@ -50,15 +50,7 @@ export default function Marketplace() {
   const sentinel = useRef(null)
 
   const location = useLocation()
-  const desktopGrid = '(min-width: 1024px)'
-  const [isDesktopGrid, setIsDesktopGrid] = useState(() => window.matchMedia(desktopGrid).matches)
-  const firstRowSize = isMobile ? 1 : isDesktopGrid ? 3 : 2
-  useEffect(() => {
-    const media = window.matchMedia(desktopGrid)
-    const update = () => setIsDesktopGrid(media.matches)
-    media.addEventListener('change', update)
-    return () => media.removeEventListener('change', update)
-  }, [desktopGrid])
+  const firstRowSize = isMobile ? 1 : 3
   const [collectorPicks, setCollectorPicks] = useState([])
   const browsingAll = !searchQuery.trim() && brandFilter === 'All' && scaleFilter === 'All' && availability === 'available' && orderType === 'all' && sort === 'newest'
 

@@ -293,24 +293,27 @@ export default function ProductDetail() {
               ) : (
                 <div className="flex items-end justify-between gap-4"><span className="text-sm font-semibold text-[var(--shop-muted)]">{soldOut ? 'Sold out' : preOrder ? 'Pre-order' : 'In stock'}</span><strong className="text-3xl font-semibold text-[var(--shop-text)]">{money(total)}</strong></div>
               )}
-              {canPurchase && preOrder && !inCart && <div className="mt-4 flex items-center justify-between gap-3">
+              {canPurchase && <div className="mt-4 flex items-center justify-between gap-3">
                 <span className="text-sm font-semibold">Quantity</span>
-                <div className="shop-card__action shop-card-stepper mt-0" role="group" aria-label="Pre-order quantity">
-                  <button type="button" aria-label="Decrease pre-order quantity" disabled={quantity === 1} onClick={() => setRequestedQuantity(quantity - 1)}><Minus size={16} aria-hidden="true" /></button>
+                <div className="shop-card__action shop-card-stepper mt-0" role="group" aria-label="Quantity">
+                  <button type="button" aria-label="Decrease quantity" disabled={quantity === 1} onClick={() => setRequestedQuantity(quantity - 1)}><Minus size={16} aria-hidden="true" /></button>
                   <output aria-live="polite" className="tabular-nums">{quantity}</output>
-                  <button type="button" aria-label="Increase pre-order quantity" disabled={quantity >= quantityLimit} onClick={() => setRequestedQuantity(quantity + 1)}><Plus size={16} aria-hidden="true" /></button>
+                  <button type="button" aria-label="Increase quantity" disabled={quantity >= quantityLimit} onClick={() => setRequestedQuantity(quantity + 1)}><Plus size={16} aria-hidden="true" /></button>
                 </div>
               </div>}
-              {canPurchase && <Link to="/cart" onClick={event => {
-                const result = addModelToCart({ ...product, image: images[0], price: total }, preOrder ? quantity : 1)
+              {canPurchase && <div className="mt-4 grid grid-cols-2 gap-2">
+              <Link to="/cart" onClick={event => {
+                const result = addModelToCart({ ...product, image: images[0], price: total }, quantity)
                 if (result === 'added') {
-                  trackProductAnalytics('add_to_cart', [{ ...product, quantity: preOrder ? quantity : 1 }])
+                  trackProductAnalytics('add_to_cart', [{ ...product, quantity }])
                 }
                 if (result === 'full') {
                   event.preventDefault()
                   setCartMessage('Your cart is full. Remove a model to add another.')
                 }
-              }} className="shop-purchase mt-4 grid min-h-12 place-items-center rounded-xl px-5 py-3 text-center text-sm font-semibold">{preOrder && inCart ? 'View cart' : 'Add to cart'}</Link>}
+              }} className="shop-secondary grid min-h-12 place-items-center rounded-xl px-2 py-3 text-center text-sm font-semibold">{inCart ? 'View cart' : 'Add to cart'}</Link>
+              <Link to={`/checkout?${new URLSearchParams({ buyNow: product.id, quantity })}`} className="shop-purchase grid min-h-12 place-items-center rounded-xl px-2 py-3 text-center text-sm font-semibold">Buy now</Link>
+              </div>}
               {cartMessage && <p className="mt-2 text-sm text-[#8f3020]" role="status">{cartMessage} <Link className="shop-secondary" to="/cart">View cart</Link></p>}
               {preOrder && <dl className="mt-4 rounded-xl bg-[var(--shop-surface)] px-4 py-3">
                 <dt className="text-xs text-[var(--shop-muted)]">Estimated arrival</dt>
