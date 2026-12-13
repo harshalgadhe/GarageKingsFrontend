@@ -52,7 +52,7 @@ export default function ProductDetail() {
   const navigate = useNavigate()
   const reduceMotion = useReducedMotion()
   const [product, setProduct] = useState(null)
-  const [related, setRelated] = useState([])
+  const [related, setRelated] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [cartMessage, setCartMessage] = useState('')
@@ -66,12 +66,13 @@ export default function ProductDetail() {
   useEffect(() => {
     let active = true
     setLoading(true)
+    setRelated(null)
     setError('')
     setRequestedQuantity(1)
     setCartMessage('')
 
-    Promise.all([getProduct(id), getCars({ page: 1, limit: 8, paginated: true })])
-      .then(([productData, cars]) => {
+    getProduct(id)
+      .then((productData) => {
         if (!active) return
         if (!productData) {
           setError('This model could not be found.')
@@ -80,10 +81,6 @@ export default function ProductDetail() {
         setProduct(productData)
         trackProductAnalytics('view_item', [productData])
         setSelectedVariantIndex(0)
-        const others = (cars?.products || [])
-          .filter((car) => car.id !== id)
-          .slice(0, 3)
-        setRelated(others)
       })
       .catch((err) => {
         if (!active) return
@@ -94,6 +91,38 @@ export default function ProductDetail() {
 
     return () => { active = false }
   }, [id])
+
+  useEffect(() => {
+    if (product?.id !== id) return
+    const controller = new AbortController()
+    const { brand, scale, series } = product
+    const options = { page: 1, limit: 12, signal: controller.signal }
+    const matches = (cars) => cars.filter(car => car.id !== id)
+    const relevance = (car) => Number(Boolean(scale && car.scale === scale)) * 2
+      + Number(Boolean(series && car.series === series))
+
+    async function loadRelated() {
+      const picks = brand
+        ? matches(await getCars({ ...options, brand })).sort((a, b) => relevance(b) - relevance(a)).slice(0, 3)
+        : []
+      if (scale && picks.length < 3 && !controller.signal.aborted) {
+        const sameScale = matches(await getCars({ ...options, scale }))
+          .filter(car => !picks.some(pick => pick.id === car.id))
+          .sort((a, b) => relevance(b) - relevance(a))
+        picks.push(...sameScale.slice(0, 3 - picks.length))
+      }
+      if (!controller.signal.aborted) setRelated({ productId: id, picks })
+    }
+
+    void loadRelated().catch(error => {
+      if (!controller.signal.aborted) logError(error.message || 'Related models failed to load', error.stack)
+    })
+    return () => controller.abort()
+  }, [id, product])
+
+  const relatedModels = related?.productId === id ? related.picks : []
+  const brandLink = product?.brand ? `/marketplace?${new URLSearchParams({ brand: product.brand })}` : null
+  const allSameBrand = brandLink && relatedModels.every(car => car.brand?.toLowerCase() === product.brand.toLowerCase())
 
   const variants = useMemo(() => {
     if (product?.caseVariants?.length) return product.caseVariants
@@ -250,7 +279,11 @@ export default function ProductDetail() {
 
           <motion.aside initial={reduceMotion ? false : { opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: reduceMotion ? 0 : 0.22 }} className="min-w-0 self-start px-1 sm:px-3 lg:col-span-5">
             <div className="flex items-center justify-between gap-4">
-              <div className="text-[10px] font-bold uppercase tracking-[0.2em] text-[var(--shop-muted)]">{product.brand || 'GarageKings'}</div>
+              {brandLink && (
+                <Link to={brandLink} className="shop-back self-start font-semibold" aria-label={`Shop ${product.brand}`}>
+                  {product.brand} <ArrowRight size={14} aria-hidden="true" />
+                </Link>
+              )}
               <button onClick={() => navigate('/marketplace')} className="hidden items-center gap-2 rounded-full border border-[var(--shop-border)] px-3 py-2 text-[10px] font-semibold text-[var(--shop-muted)] transition hover:border-[var(--shop-border)] hover:text-[var(--shop-text)] lg:flex"><ArrowLeft size={13} /> Back to shop</button>
             </div>
             <h1 className="shop-heading mt-2">{product.name}</h1>
@@ -358,13 +391,15 @@ export default function ProductDetail() {
           </section>
         )}
 
-        {related.length > 0 && (
+        {relatedModels.length > 0 && (
           <section className="mx-auto max-w-[1440px] border-t border-[var(--shop-border)] px-4 py-16 sm:px-6 lg:px-12 lg:py-24">
-            <div className="mb-9 flex items-end justify-between">
-              <div><span className="text-[10px] font-bold uppercase tracking-[0.18em] text-[var(--shop-muted)]">You may also like</span><h2 className="mt-2 text-3xl font-semibold tracking-tight">More from the collection</h2></div>
-              <Link to="/marketplace" className="hidden items-center gap-2 text-xs font-semibold text-[var(--shop-muted)] hover:text-[var(--shop-text)] sm:flex">View all <ArrowRight size={15} /></Link>
+            <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+              <h2 className="text-2xl font-semibold tracking-tight sm:text-3xl">{allSameBrand ? `More from ${product.brand}` : 'Related models'}</h2>
+              <Link to={brandLink || '/marketplace'} className="shop-secondary">
+                {brandLink ? `Shop ${product.brand}` : 'Browse models'} <ArrowRight size={15} aria-hidden="true" />
+              </Link>
             </div>
-            <div className="shop-grid shop-related-grid" data-count={related.length}>{related.map((car, index) => (
+            <div className="shop-grid shop-related-grid" data-count={relatedModels.length}>{relatedModels.map((car, index) => (
               <ShopProductCard key={car.id} product={car} className={index === 2 ? 'shop-related-third' : ''} />
             ))}</div>
           </section>
