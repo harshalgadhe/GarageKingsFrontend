@@ -20,7 +20,7 @@ function FAQItem({ question, children }) {
 
 export default function Help() {
   return (
-    <div className="shop-page shop-floor relative min-h-[100svh] pt-16">
+    <div className="shop-page shop-floor shop-warm relative min-h-[100svh] pt-16">
       <Navigation activeSection="" />
       <main className="relative mx-auto max-w-5xl space-y-9 px-5 py-8 sm:px-8 md:py-12">
         <header className="max-w-3xl">

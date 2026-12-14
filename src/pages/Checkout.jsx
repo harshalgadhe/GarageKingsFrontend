@@ -189,7 +189,7 @@ export default function Checkout() {
         {!order && !orderId && !complete && !loading && (
           <aside className="shop-panel shop-order-summary space-y-5 p-4 sm:p-5">
             <h2 className="text-lg font-semibold">Order summary</h2>
-            {cart.length > 0 && <fieldset disabled={couponBusy || submitting} className="space-y-2">
+            {cart.length > 0 && <fieldset data-order-tour="delivery" disabled={couponBusy || submitting} className="space-y-2">
               <legend className="mb-2 text-sm font-semibold">Delivery choice</legend>
               <label className="shop-choice flex min-h-12 cursor-pointer items-center gap-3 rounded-xl border border-[var(--shop-border)] p-3 text-sm">
                 <input type="radio" name="fulfillment" checked={fulfillmentMode === 'hold'} onChange={() => {

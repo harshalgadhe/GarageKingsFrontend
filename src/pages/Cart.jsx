@@ -235,6 +235,7 @@ export default function Cart() {
               </div>
 
               <button
+                data-order-tour="checkout"
                 disabled={checkingStock || hasInvalidQuantity || hasInvalidDeposit}
                 onClick={() => {
                   const user = localStorage.getItem('gk_user');

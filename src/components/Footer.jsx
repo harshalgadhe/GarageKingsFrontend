@@ -29,7 +29,6 @@ export default function Footer() {
         <nav className="shop-footer__community" aria-label="Footer Garage Kings links">
           <h2>Garage Kings</h2>
           <div className="shop-footer__community-links">
-            <Link to="/about">About us</Link>
             <a href={WHATSAPP_URL} target="_blank" rel="noopener noreferrer" data-analytics-action="whatsapp"><SiWhatsapp size={16} aria-hidden="true" /> WhatsApp</a>
             <a href={CONTACT.instagramUrl} target="_blank" rel="noopener noreferrer" data-analytics-action="instagram"><SiInstagram size={16} aria-hidden="true" /> Instagram</a>
           </div>

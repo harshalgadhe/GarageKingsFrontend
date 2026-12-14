@@ -11,7 +11,7 @@ import { CONTACT, createProductEnquiryUrl } from '../data/content'
 import { getCars, getProduct } from '../lib/db'
 import ProductPhotoPlaceholder from '../components/common/ProductPhotoPlaceholder'
 import { trackProductAnalytics } from '../lib/analytics'
-import { addModelToCart, readCart, subscribeCart } from '../lib/cart'
+import { addModelToCart, readCart, subscribeCart, writeCart } from '../lib/cart'
 import { logError } from '../lib/telemetry'
 import { rememberViewedModel } from '../lib/recentlyViewed'
 
@@ -42,7 +42,7 @@ function ShareModel({ name }) {
     }
   }
   return <div>
-    <button type="button" onClick={share} className="shop-back gap-2"><Share2 size={16} aria-hidden="true" /> Share model</button>
+    <button type="button" onClick={share} className="shop-back gap-2" aria-label="Share model"><Share2 size={16} aria-hidden="true" /> <span className="hidden lg:inline">Share model</span></button>
     {status && <p role="status" className="text-sm text-[var(--shop-muted)]">{status}</p>}
     {manualLink && <input readOnly aria-label="Product link" value={manualLink} onFocus={event => event.currentTarget.select()} className="shop-field w-full px-3" />}
   </div>
@@ -61,7 +61,7 @@ export default function ProductDetail() {
   const [failedImage, setFailedImage] = useState(null)
   const [selectedVariantIndex, setSelectedVariantIndex] = useState(0)
   const [requestedQuantity, setRequestedQuantity] = useState(1)
-  const inCart = useSyncExternalStore(subscribeCart, () => readCart().some(item => item.id === id))
+  const cartQuantity = useSyncExternalStore(subscribeCart, () => readCart().find(item => item.id === id)?.quantity ?? null)
   const galleryTouchStart = useRef(null)
 
   useEffect(() => {
@@ -69,7 +69,7 @@ export default function ProductDetail() {
     setLoading(true)
     setRelated(null)
     setError('')
-    setRequestedQuantity(1)
+    setRequestedQuantity(readCart().find(item => item.id === id)?.quantity ?? 1)
     setCartMessage('')
 
     getProduct(id)
@@ -209,8 +209,14 @@ export default function ProductDetail() {
   const available = Number(selectedAvailableStock) || 0
   const quantityLimit = Math.max(1, Math.floor(Math.min(available, Number(product.maxQtyPerCustomer) || available)))
   const quantity = Math.min(requestedQuantity, quantityLimit)
+  const cartAction = cartQuantity === null ? 'Add to cart' : cartQuantity === quantity ? 'View cart' : 'Update cart'
   const balance = Math.max(0, total - deposit)
   const modelId = product.sku || ''
+  const activePhotoIndex = Math.max(0, images.indexOf(activeImage))
+  const visibleDotCount = 5
+  const firstVisibleDot = Math.max(0, Math.min(activePhotoIndex - 2, images.length - visibleDotCount))
+  const description = product.description?.trim()
+  const hasDescription = Boolean(description && description.toLowerCase() !== product.name?.trim().toLowerCase())
 
   const enquire = () => window.open(
     createProductEnquiryUrl({
@@ -225,30 +231,20 @@ export default function ProductDetail() {
     'noopener,noreferrer',
   )
 
-  const facts = [
-    ['Brand', product.brand || 'Not specified'],
-    ['Model ID', modelId || 'Not specified'],
-  ]
-
   return (
-    <div className="shop-page shop-floor shop-warm min-h-[100svh] pt-16">
+    <div className="shop-page shop-floor shop-warm product-detail-page min-h-[100svh] pt-16">
       <Navigation shopFloor />
 
-      <main>
-        <section className="shop-wrap grid gap-5 pb-10 lg:grid-cols-12 lg:gap-8">
+      <main className={canPurchase ? 'product-with-purchase-bar' : undefined}>
+        <div className="shop-wrap hidden pb-3 lg:block">
+          <Link to="/marketplace" className="shop-back"><ArrowLeft size={15} aria-hidden="true" /> Back to shop</Link>
+        </div>
+        <section className="shop-wrap grid gap-5 pb-10 lg:grid-cols-12 lg:gap-8 lg:pt-0!">
           <motion.div initial={reduceMotion ? false : { opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: reduceMotion ? 0 : 0.22 }} className="relative min-w-0 self-start lg:col-span-7">
-            <div className={`shop-panel shop-product-photo relative flex h-[clamp(190px,58vw,280px)] sm:h-[clamp(290px,65vw,580px)] flex-col overflow-hidden p-4 sm:p-6 ${images.length > 1 ? 'lg:pl-28' : ''}`}>
+            <div className="shop-panel shop-product-photo product-detail-photo relative flex h-[clamp(190px,56vw,280px)] flex-col overflow-hidden p-3 sm:h-[clamp(280px,44vw,440px)] sm:p-5">
               <button onClick={() => navigate('/marketplace')} aria-label="Back to shop" className="absolute left-4 top-4 z-30 grid h-11 w-11 place-items-center rounded-full border border-[var(--shop-border)] bg-white text-[var(--shop-muted)] backdrop-blur-md transition hover:border-[var(--shop-border)] hover:text-[var(--shop-text)] lg:hidden">
                 <ArrowLeft size={16} />
               </button>
-              {(soldOut || preOrder) && (
-                <div className="relative z-20 flex w-full shrink-0 justify-end pb-4 lg:justify-start">
-                  <span className={`rounded-full px-3 py-1.5 text-[9px] font-bold uppercase tracking-[0.14em] ${soldOut ? 'bg-[#FF453A]/12 text-[#8f3020]' : 'bg-[#E1BD65]/12 text-[#8f3020]'}`}>
-                    {soldOut ? 'Sold out' : 'Pre-booking'}
-                  </span>
-                </div>
-              )}
-
               <div
                 className="relative z-10 flex min-h-0 w-full flex-1 touch-pan-y select-none items-center justify-center"
                 onTouchStart={handleGalleryTouchStart}
@@ -265,29 +261,33 @@ export default function ProductDetail() {
               </div>
             </div>
 
-            <div className="flex justify-end"><ShareModel key={product.id} name={product.name} /></div>
-
-            {images.length > 1 && (
-              <div role="group" aria-label="Product photos" className="mt-1 flex min-w-0 gap-2 overflow-x-auto pb-1 lg:absolute lg:left-5 lg:top-5 lg:z-30 lg:mt-0 lg:max-h-[calc(100%_-_2.5rem)] lg:w-20 lg:flex-col lg:overflow-x-hidden lg:overflow-y-auto lg:rounded-2xl lg:bg-white lg:p-2">
-                {images.map((image, index) => (
-                  <button key={image} onClick={() => setActiveImage(image)} className={`size-11 shrink-0 overflow-hidden rounded-2xl border bg-[#f1f1f1] p-1.5 transition lg:h-16 lg:w-16 ${activeImage === image ? 'border-[#E1BD65]' : 'border-[var(--shop-border)] opacity-60 hover:opacity-100'}`} aria-label={`View image ${index + 1}`} aria-pressed={activeImage === image}>
-                    <img src={image} alt="" loading="lazy" decoding="async" className="h-full w-full object-contain" />
-                  </button>
-                ))}
-              </div>
-            )}
+            <div className="product-gallery-controls relative mt-2 grid min-h-11 grid-cols-[1fr_minmax(0,auto)_1fr] items-center gap-1">
+              {images.length > 1 && (
+                <div role="group" aria-label="Product photos" className="product-gallery-strip col-start-2 flex max-w-full items-center overflow-x-auto sm:gap-2 sm:px-1 sm:py-1">
+                  {images.map((image, index) => (
+                    <button key={image} type="button" onClick={() => setActiveImage(image)}
+                      className="product-gallery-option grid shrink-0 grid-rows-[minmax(0,1fr)] place-items-center overflow-hidden sm:h-14 sm:w-16 sm:rounded-lg sm:border sm:bg-white sm:p-1"
+                      data-mobile-dot={index >= firstVisibleDot && index < firstVisibleDot + visibleDotCount}
+                      aria-label={`View image ${index + 1}`} aria-pressed={activeImage === image}>
+                      <span className="product-gallery-dot rounded-full sm:hidden" aria-hidden="true" />
+                      <img src={image} alt="" loading="lazy" decoding="async" className="hidden h-full max-h-full min-h-0 w-full object-contain sm:block" />
+                    </button>
+                  ))}
+                </div>
+              )}
+              <div className="col-start-3 row-start-1 justify-self-end"><ShareModel key={product.id} name={product.name} /></div>
+            </div>
           </motion.div>
 
-          <motion.aside initial={reduceMotion ? false : { opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: reduceMotion ? 0 : 0.22 }} className="min-w-0 self-start px-1 sm:px-3 lg:col-span-5">
+          <aside className="min-w-0 self-start px-1 sm:px-3 lg:col-span-5">
             <div className="flex items-center justify-between gap-4">
               {brandLink && (
                 <Link to={brandLink} className="shop-back self-start font-semibold" aria-label={`Shop ${product.brand}`}>
                   {product.brand} <ArrowRight size={14} aria-hidden="true" />
                 </Link>
               )}
-              <button onClick={() => navigate('/marketplace')} className="hidden items-center gap-2 rounded-full border border-[var(--shop-border)] px-3 py-2 text-[10px] font-semibold text-[var(--shop-muted)] transition hover:border-[var(--shop-border)] hover:text-[var(--shop-text)] lg:flex"><ArrowLeft size={13} /> Back to shop</button>
             </div>
-            <h1 className="shop-heading mt-2">{product.name}</h1>
+            <h1 className="product-detail-title mt-2 text-[clamp(1.45rem,2.6vw,2.35rem)] font-bold leading-[1.13] tracking-tight [overflow-wrap:anywhere]">{product.name}</h1>
             <p className="mt-2 text-sm text-[var(--shop-muted)]">{product.scale || 'Scale not specified'} · {variant.casingType || product.casing || 'Packaging not specified'}</p>
 
             {variants.length > 1 && (
@@ -304,14 +304,17 @@ export default function ProductDetail() {
               </div>
             )}
 
-            <div className="mt-3 border-y border-[var(--shop-border)] py-3">
+            <div className="mt-3 border-t border-[var(--shop-border)] py-3">
               {product.originalPrice > total && <p className="mb-1 text-sm text-[var(--shop-muted)]"><del>{money(product.originalPrice)}</del> <span className="ml-2 font-semibold text-[var(--shop-accent)]">{product.salePercent}% off</span></p>}
               {preOrder && deposit > 0 ? (
                 <div>
-                  <p className="text-sm text-[var(--shop-muted)]">Pre-order · {money(total)} per model</p>
+                  <div className="flex flex-wrap items-baseline justify-between gap-2">
+                    <span className="text-sm font-semibold">{soldOut ? 'Sold out · Pre-order' : 'Pre-order'}</span>
+                    <p className="text-sm text-[var(--shop-muted)]">{money(total * quantity)} total{quantity > 1 && ` · ${money(total)} each`}</p>
+                  </div>
                   <dl className="mt-2 grid grid-cols-2 gap-3 rounded-xl bg-[var(--shop-surface)] p-3" aria-live="polite">
                     <div>
-                      <dt className="text-xs text-[var(--shop-muted)]">Pay today</dt>
+                      <dt className="text-xs text-[var(--shop-muted)]">{canPurchase ? 'Deposit today' : 'Deposit'}</dt>
                       <dd className="mt-1 text-xl font-semibold tabular-nums">{money(deposit * quantity)}</dd>
                     </div>
                     <div>
@@ -322,22 +325,31 @@ export default function ProductDetail() {
                 </div>
               ) : (
                 <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-                  <span className="text-sm font-semibold text-[var(--shop-muted)]">{soldOut ? 'Sold out' : preOrder ? 'Pre-order' : canPurchase ? `${available} left in stock` : 'In stock'}</span>
+                  <span className="text-sm font-semibold text-[var(--shop-muted)]">{soldOut ? 'Sold out' : preOrder ? 'Pre-order' : canPurchase ? `In stock · ${available} left` : 'In stock'}</span>
                   <p aria-live="polite"><strong className="text-3xl font-semibold tabular-nums">{money(total * quantity)}</strong>{quantity > 1 && <span className="ml-2 text-xs text-[var(--shop-muted)]">{money(total)} each</span>}</p>
                 </div>
               )}
-              {canPurchase && <div className="mt-4 flex items-center justify-between gap-3">
-                <span className="text-sm font-semibold">Quantity</span>
-                <div className="shop-card__action shop-card-stepper mt-0" role="group" aria-label="Quantity">
-                  <button type="button" aria-label="Decrease quantity" disabled={quantity === 1} onClick={() => setRequestedQuantity(quantity - 1)}><Minus size={16} aria-hidden="true" /></button>
-                  <output aria-live="polite" className="tabular-nums">{quantity}</output>
-                  <button type="button" aria-label="Increase quantity" disabled={quantity >= quantityLimit} onClick={() => setRequestedQuantity(quantity + 1)}><Plus size={16} aria-hidden="true" /></button>
+              {preOrder && <dl className="mt-2 flex flex-wrap items-baseline gap-x-2 gap-y-1 text-sm">
+                <dt className="text-[var(--shop-muted)]">Estimated arrival</dt>
+                <dd className="break-words font-semibold">{eta || 'To be confirmed'}</dd>
+              </dl>}
+              {canPurchase && <>
+                <div className="mt-4 flex items-center justify-between gap-3">
+                  <span className="text-sm font-semibold">Quantity</span>
+                <div className="product-quantity grid h-11 w-28 min-w-0 grid-cols-[minmax(1.65rem,1fr)_auto_minmax(1.65rem,1fr)] items-center rounded-xl border border-[var(--shop-border)] bg-[#fffdf8] text-center text-sm font-semibold" role="group" aria-label="Quantity" data-order-tour="quantity">
+                  <button type="button" aria-label="Decrease quantity" className="grid h-full place-items-center disabled:opacity-35" disabled={quantity === 1} onClick={() => setRequestedQuantity(quantity - 1)}><Minus size={16} aria-hidden="true" /></button>
+                  <output aria-live="polite" className="min-w-4 tabular-nums">{quantity}</output>
+                  <button type="button" aria-label="Increase quantity" className="grid h-full place-items-center disabled:opacity-35" disabled={quantity >= quantityLimit} onClick={() => setRequestedQuantity(quantity + 1)}><Plus size={16} aria-hidden="true" /></button>
                 </div>
-              </div>}
-              {canPurchase && preOrder && <p className="mt-2 text-sm font-medium text-[var(--shop-muted)]">{available} left for pre-order</p>}
-              {canPurchase && <div className="mt-4 grid grid-cols-2 gap-2">
-              <Link to="/cart" onClick={event => {
-                if (inCart) return
+                </div>
+                <div className="product-purchase-bar grid grid-cols-2 items-center gap-2 max-lg:fixed max-lg:inset-x-0 max-lg:bottom-[calc(64px+var(--gk-dock-inset))] max-lg:z-[81] max-lg:border-t max-lg:border-[var(--shop-border)] max-lg:bg-[#fffcf6] max-lg:px-2.5 max-lg:py-2 lg:mt-3">
+              <Link to="/cart" data-order-tour="add" onClick={event => {
+                if (cartQuantity !== null) {
+                  if (cartQuantity !== quantity) {
+                    writeCart(readCart().map(item => item.id === id ? { ...item, quantity } : item))
+                  }
+                  return
+                }
                 const result = addModelToCart({ ...product, image: images[0], price: total }, quantity)
                 if (result === 'added') {
                   trackProductAnalytics('add_to_cart', [{ ...product, quantity }])
@@ -346,55 +358,48 @@ export default function ProductDetail() {
                   event.preventDefault()
                   setCartMessage('Your cart is full. Remove a model to add another.')
                 }
-              }} className="shop-secondary grid min-h-12 place-items-center rounded-xl px-2 py-3 text-center text-sm font-semibold">{inCart ? 'View cart' : 'Add to cart'}</Link>
-              <Link to={`/checkout?${new URLSearchParams({ buyNow: product.id, quantity })}`} className="shop-purchase grid min-h-12 place-items-center rounded-xl px-2 py-3 text-center text-sm font-semibold">Buy now</Link>
-              </div>}
+              }} className="shop-secondary product-cart-action grid h-12 w-full place-items-center rounded-xl px-1 py-2 text-center text-sm font-semibold">{cartAction}</Link>
+                <Link to={`/checkout?${new URLSearchParams({ buyNow: product.id, quantity })}`}
+                  className="shop-purchase product-buy-action grid h-12 place-items-center rounded-xl px-1 text-center text-sm font-semibold">Buy now</Link>
+                </div>
+              </>}
               {cartMessage && <p className="mt-2 text-sm text-[#8f3020]" role="status">{cartMessage} <Link className="shop-secondary" to="/cart">View cart</Link></p>}
-              {preOrder && <dl className="mt-4 rounded-xl bg-[var(--shop-surface)] px-4 py-3">
-                <dt className="text-xs text-[var(--shop-muted)]">Estimated arrival</dt>
-                <dd className="mt-1 break-words text-sm font-medium">{eta || 'To be confirmed'}</dd>
-              </dl>}
-              {canPurchase && <p className="mt-2 text-sm leading-relaxed text-[var(--shop-muted)]">Submitting your order reserves stock. {preOrder ? 'Request shipping from My Garage once the model arrives and the balance is paid.' : 'Choose Ship now or keep the model in My Garage and request shipping when you’re ready.'}</p>}
             </div>
 
-            {product.collectorNote && <section className="collector-note mt-4">
-              <h2 className="font-semibold">Why we picked it</h2>
-              <p>{product.collectorNote}</p>
-            </section>}
-
-
-            <dl className="mt-3 grid grid-cols-2 gap-x-4 border-b border-[var(--shop-border)] pb-2">
-              {facts.map(([label, value]) => (
-                <div key={label} className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-1 py-2 text-xs">
-                  <dt className="text-[var(--shop-muted)]">{label}</dt>
-                  <dd className="min-w-0 truncate font-semibold" title={String(value)}>{value}</dd>
-                </div>
-              ))}
-            </dl>
-
-            <div className="mt-4">
+            {!canPurchase && <div className="mt-4">
               <div className="mb-3">
                 <div className="text-sm font-semibold text-[var(--shop-muted)]">{canPurchase ? 'Questions about this model?' : soldOut ? 'Sold out' : 'Online ordering unavailable'}</div>
                 {!canPurchase && <p className="mt-1 text-xs text-[var(--shop-muted)]">{soldOut ? 'This model is out of stock. Ask us about availability.' : 'Contact us to confirm price or availability.'}</p>}
               </div>
-              <div className="grid gap-2 sm:grid-cols-2">
-                <button onClick={enquire} className="flex items-center justify-center gap-2 rounded-full border border-[var(--shop-border)] bg-white/[0.045] px-5 py-3 text-xs font-semibold text-[var(--shop-muted)] transition hover:bg-white hover:text-black"><SiWhatsapp size={18} className="text-[#25D366]" /> {soldOut ? 'Enquire on WhatsApp' : 'WhatsApp'}</button>
-                <a href={CONTACT.instagramUrl} target="_blank" rel="noreferrer" className="flex items-center justify-center gap-2 rounded-full border border-[var(--shop-border)] bg-white/[0.045] px-5 py-3 text-xs font-semibold text-[var(--shop-muted)] transition hover:bg-white hover:text-black"><SiInstagram size={17} className="text-[#E1306C]" /> Instagram</a>
-              </div>
-            </div>
+            </div>}
 
-          </motion.aside>
+            <div className="mt-3 flex flex-wrap items-center gap-2" role="group" aria-label="Ask about this model">
+              <span className="mr-1 text-sm text-[var(--shop-muted)]">Have a query?</span>
+              <button type="button" onClick={enquire} className="product-contact-icon product-contact-icon--whatsapp" aria-label="Ask on WhatsApp" title="WhatsApp">
+                <SiWhatsapp size={19} aria-hidden="true" />
+              </button>
+              <a href={CONTACT.instagramUrl} target="_blank" rel="noreferrer" className="product-contact-icon product-contact-icon--instagram" aria-label="Open Garage Kings on Instagram" title="Instagram">
+                <SiInstagram size={19} aria-hidden="true" />
+              </a>
+            </div>
+          </aside>
         </section>
 
-        {product.description && product.description.trim().toLowerCase() !== product.name?.trim().toLowerCase() && (
-          <section className="mx-auto max-w-4xl px-6 py-14 text-left md:py-18">
-            <div className="text-[10px] font-bold uppercase tracking-[0.2em] text-[var(--shop-muted)]">About this model</div>
-            <p className="mt-5 max-w-3xl text-lg leading-relaxed tracking-[-0.015em] text-[var(--shop-muted)] md:text-xl">{product.description}</p>
-          </section>
-        )}
+        {(hasDescription || product.collectorNote) && <div className="shop-wrap space-y-4 border-t border-[var(--shop-border)] pb-6">
+          {hasDescription && (
+            <section className="max-w-3xl" aria-labelledby="about-model">
+              <h2 id="about-model" className="text-lg font-semibold">About this model</h2>
+              <p className="mt-2 break-words text-sm leading-relaxed text-[var(--shop-muted)]">{description}</p>
+            </section>
+          )}
+          {product.collectorNote && <section className="collector-note max-w-3xl">
+            <h2 className="font-semibold">Why we picked it</h2>
+            <p>{product.collectorNote}</p>
+          </section>}
+        </div>}
 
         {relatedModels.length > 0 && (
-          <section className="mx-auto max-w-[1440px] border-t border-[var(--shop-border)] px-4 py-16 sm:px-6 lg:px-12 lg:py-24">
+          <section className="shop-wrap border-t border-[var(--shop-border)] py-8 lg:py-10">
             <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
               <h2 className="text-2xl font-semibold tracking-tight sm:text-3xl">{allSameBrand ? `More from ${product.brand}` : 'Related models'}</h2>
               <Link to={brandLink || '/marketplace'} className="shop-secondary">

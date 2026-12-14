@@ -1,5 +1,5 @@
 import { Suspense, lazy, useEffect } from 'react'
-import { BrowserRouter as Router, Routes, Route, useLocation, useNavigate } from 'react-router-dom'
+import { BrowserRouter as Router, Navigate, Routes, Route, useLocation, useNavigate } from 'react-router-dom'
 import { SpeedInsights } from '@vercel/speed-insights/react'
 import { Analytics } from '@vercel/analytics/react'
 import { SmoothScrollProvider } from './providers/SmoothScroll'
@@ -39,7 +39,7 @@ function lazyWithDeploymentRecovery(importPage) {
 // and defers parsing of heavy admin/account/product pages until needed.
 // Primary navigation destinations ship with the app shell so moving between
 // Home, Brands and Garage never blanks the page while a route chunk downloads.
-const About = lazyWithDeploymentRecovery(() => import('./pages/About'))
+const SearchPage = lazyWithDeploymentRecovery(() => import('./pages/SearchPage'))
 const Collections = lazyWithDeploymentRecovery(() => import('./pages/Collections'))
 const ProductDetail = lazyWithDeploymentRecovery(() => import('./pages/ProductDetail'))
 const Cart       = lazyWithDeploymentRecovery(() => import('./pages/Cart'))
@@ -57,6 +57,10 @@ function LegacyHashRedirect() {
   const navigate = useNavigate()
 
   useEffect(() => {
+    if (['/', '/marketplace'].includes(location.pathname) && location.hash === '#marketplace-search-input') {
+      navigate('/search', { replace: true })
+      return
+    }
     if (location.pathname !== '/' || !location.hash) return
     const cleanRoute = { '#brands': '/brands', '#collections': '/collections', '#archive': '/marketplace', '#hero': '/' }[location.hash]
     if (cleanRoute) navigate(cleanRoute, { replace: true })
@@ -76,11 +80,12 @@ export default function App() {
           <Suspense fallback={<PageLoader className="h-[100dvh]" />}>
             <Routes>
               <Route path="/"            element={<Marketplace />} />
-              <Route path="/about"       element={<About />} />
+              <Route path="/about"       element={<Navigate to="/" replace />} />
               <Route path="/admin"       element={<Admin />} />
               <Route path="/account"     element={<Account />} />
               <Route path="/account/orders/:id/receipt" element={<OrderReceipt />} />
               <Route path="/marketplace" element={<Marketplace />} />
+              <Route path="/search" element={<SearchPage />} />
               <Route path="/brands" element={<BrandsIndex />} />
               <Route path="/brands/:slug" element={<BrandPage />} />
               <Route path="/collections" element={<Collections />} />

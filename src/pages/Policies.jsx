@@ -9,7 +9,7 @@ export default function Policies() {
   const [activeTab, setActiveTab] = useState('terms'); // 'terms' or 'privacy'
 
   return (
-    <div className="shop-page shop-floor relative min-h-[100svh] pt-16 selection:bg-[#E1BD65] selection:text-black">
+    <div className="shop-page shop-floor shop-warm relative min-h-[100svh] pt-16 selection:bg-[#E1BD65] selection:text-black">
       
 
       <Navigation activeSection="" />

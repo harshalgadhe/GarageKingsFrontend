@@ -38,7 +38,7 @@ export default function OrderReceipt() {
     document.title = `GarageKings-${receipt.receiptNumber}-receipt`;
     return () => { document.title = title; };
   }, [receipt]);
-  return <main className="shop-page shop-floor min-h-screen px-4 py-6">
+  return <main className="shop-page shop-floor shop-warm min-h-screen px-4 py-6">
     <div className="mx-auto max-w-3xl">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
         <Link to="/account#website-orders" className="shop-back"><ArrowLeft size={16} aria-hidden="true" /> Back to orders</Link>

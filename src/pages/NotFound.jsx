@@ -4,7 +4,7 @@ import Footer from '../components/Footer';
 
 export default function NotFound() {
   return (
-    <div className="shop-page shop-floor flex min-h-[100svh] flex-col pt-16">
+    <div className="shop-page shop-floor shop-warm flex min-h-[100svh] flex-col pt-16">
       <Navigation />
       <main className="shop-wrap flex-1 pb-12">
         <h1 className="shop-heading">Page not found</h1>

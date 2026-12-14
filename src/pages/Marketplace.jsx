@@ -1,6 +1,7 @@
-import { useState, useEffect, useRef, useSyncExternalStore } from 'react'
+import { useState, useEffect, useRef, useSyncExternalStore, useCallback } from 'react'
 import { ArrowRight, ShoppingBag } from 'lucide-react'
-import { getCars, getBrands } from '../lib/db'
+import { getCars } from '../lib/db'
+import { getBrandDirectory } from '../lib/featuredBrands'
 import { logError } from '../lib/telemetry'
 import Navigation from '../components/Navigation'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
@@ -11,11 +12,14 @@ import ShopProductCard from '../components/common/ShopProductCard'
 import CommandBar from '../components/common/CommandBar'
 import { countCartModels, subscribeCart } from '../lib/cart'
 import BrandRail from '../components/common/BrandRail'
+import CatalogHero from '../components/common/CatalogHero'
 
 function catalogOrderType(params) {
   const value = params.get('orderType') || params.get('availability')
   return value === 'in-stock' || value === 'pre-order' ? value : 'all'
 }
+const catalogAvailability = params => params.get('availability') === 'sold-out' ? 'sold-out' : 'available'
+const catalogSort = params => ['price-asc', 'price-desc'].includes(params.get('sort')) ? params.get('sort') : 'newest'
 
 export default function Marketplace() {
   const cartCount = useSyncExternalStore(subscribeCart, countCartModels)
@@ -38,9 +42,9 @@ export default function Marketplace() {
     return params.get('brand') || 'All';
   })
   const [scaleFilter, setScaleFilter] = useState(() => new URLSearchParams(window.location.search).get('scale') || 'All')
-  const [availability, setAvailability] = useState(() => new URLSearchParams(window.location.search).get('availability') === 'sold-out' ? 'sold-out' : 'available')
+  const [availability, setAvailability] = useState(() => catalogAvailability(new URLSearchParams(window.location.search)))
   const [orderType, setOrderType] = useState(() => catalogOrderType(new URLSearchParams(window.location.search)))
-  const [sort, setSort] = useState('newest')
+  const [sort, setSort] = useState(() => catalogSort(new URLSearchParams(window.location.search)))
 
   const brandsRequest = useRef(null)
   const catalog = useRef(null)
@@ -51,7 +55,7 @@ export default function Marketplace() {
   const filterLoading = loadedFilters !== null && loadedFilters !== filtersKey
   const pageLoading = isLoading && (!isMobile || page === 1)
   const updatingResults = pageLoading || filterLoading
-  const showOpening = (page === 1 || isMobile) && !searchQuery && brandFilter === 'All'
+  const showOpening = (page === 1 || isMobile) && !searchQuery
 
   useEffect(() => {
     const media = window.matchMedia('(max-width: 767px)')
@@ -69,18 +73,19 @@ export default function Marketplace() {
     setSearchQuery(nextSearch)
     setBrandFilter(params.get('brand') || 'All')
     setScaleFilter(params.get('scale') || 'All')
-    setAvailability(params.get('availability') === 'sold-out' ? 'sold-out' : 'available')
+    setAvailability(catalogAvailability(params))
     setOrderType(catalogOrderType(params))
-    setSort('newest')
+    setSort(catalogSort(params))
     setPage(1)
   }, [location.search])
 
-  function loadBrands() {
+  const loadBrands = useCallback(() => {
     if (brandsRequest.current) return;
-    brandsRequest.current = getBrands(false, { directory: true })
+    brandsRequest.current = getBrandDirectory()
       .then(data => setBackendBrands(data || []))
       .catch(() => { brandsRequest.current = null });
-  }
+  }, [])
+  useEffect(() => { if (showOpening) loadBrands() }, [showOpening, loadBrands])
 
   useEffect(() => {
     const controller = new AbortController()
@@ -172,15 +177,10 @@ export default function Marketplace() {
           <span className="ml-auto">{cartCount} {cartCount === 1 ? 'model' : 'models'}</span>
           <ArrowRight size={16} aria-hidden="true" />
         </Link>}
-        {showOpening ? <div className="mx-auto max-w-7xl px-4 pt-4 sm:px-6">
-          <section className="catalog-opening" aria-labelledby="catalog-intro">
-            <img src="/collector-picks-hero.webp" alt="" width="1200" height="600" fetchPriority="high" />
-            <div className="catalog-opening__copy">
-              <div><h1 id="catalog-intro">Build your garage</h1><p>Collect now. Ship models together later.</p></div>
-              <Link to="/collections" className="shop-secondary" data-analytics-action="all_collector_picks">Collector Picks <ArrowRight size={14} aria-hidden="true" /></Link>
-            </div>
-          </section>
-          <BrandRail />
+        <div className="catalog-desktop-layout mx-auto max-w-7xl px-4 sm:px-6">
+        {showOpening ? <div className="catalog-layout-hero pt-4">
+          <CatalogHero />
+          <BrandRail brands={backendBrands} />
         </div> : <h1 className="sr-only">Diecast models</h1>}
       <CommandBar
         filters={{ brand: brandFilter, scale: scaleFilter, availability, sort }}
@@ -202,7 +202,11 @@ export default function Marketplace() {
       />
 
       {/* ── Grid Container ── */}
-      <div className="mx-auto max-w-7xl px-4 pb-10 pt-4 sm:px-6 sm:pt-6" aria-busy={isLoading}>
+      <div className="catalog-layout-results pb-10 pt-4 sm:pt-6" aria-busy={isLoading}>
+        <div className="catalog-desktop-heading">
+          <h2>{searchQuery ? `Results for “${searchQuery}”` : 'Latest models'}</h2>
+          <p role="status">{updatingResults ? 'Updating results…' : `${totalItems} ${totalItems === 1 ? 'model' : 'models'}`}</p>
+        </div>
         {error && (!isMobile || page === 1 || !cars.length) ? (
           <div className="text-center py-20">
             <div className="garage-empty inline-block max-w-lg rounded-xl p-6">
@@ -270,6 +274,7 @@ export default function Marketplace() {
           </>
         )}
       </div>
+        </div>
       </main>
       <Footer />
     </div>
