@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { ArrowRight } from 'lucide-react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import Navigation from '../components/Navigation'
 import Footer from '../components/Footer'
 import ModelThumbnail from '../components/account/ModelThumbnail'
@@ -20,6 +20,7 @@ function ModelLinks({ models, compact = false }) {
 
 export default function SearchPage() {
   const navigate = useNavigate()
+  const { state } = useLocation()
   const [query, setQuery] = useState('')
   const [recent] = useState(readRecentlyViewed)
   const [matches, setMatches] = useState(null)
@@ -75,7 +76,7 @@ export default function SearchPage() {
   }
 
   return <div className="shop-page shop-floor shop-warm flex min-h-[100svh] flex-col pt-16">
-    <Navigation shopFloor searchField={{ query, setQuery, submit }} />
+    <Navigation shopFloor searchField={{ query, setQuery, submit, autoFocus: state?.focusSearch === true }} />
     <main className="shop-wrap catalog-search-page dock-aware-content flex-1 pb-10">
       <h1 className="sr-only">Search models</h1>
       {term && <div className="catalog-search-layout"><CommandBar searchMode filters={filters} orderType={orderType} onOrderType={setOrderType}

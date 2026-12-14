@@ -1389,17 +1389,19 @@ h1, h2, h3, h4, h5, h6 {
   .product-gallery-dot { transition: transform 160ms ease, background-color 160ms ease; }
 }
 .shopping-guide {
-  position: relative;
+  position: fixed;
+  z-index: 95;
+  inset-inline-end: 1rem;
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
-  gap: .75rem;
-  max-width: 80rem;
-  margin: 0 auto 1.5rem;
-  padding: .75rem .85rem;
+  gap: .4rem .7rem;
+  width: min(27rem, calc(100vw - 2rem));
+  padding: .7rem .8rem;
   border: 1px solid #d6d9cb;
   border-radius: .85rem;
   background: linear-gradient(115deg, #fffaf2 8%, #f2f4eb 92%);
+  box-shadow: 0 .4rem 1.3rem #30281b26;
   color: #352b23;
 }
 .shopping-guide__icon {
@@ -1428,13 +1430,12 @@ h1, h2, h3, h4, h5, h6 {
   font-size: .85rem;
   font-weight: 650;
 }
-.shopping-guide .shopping-guide__dismiss { width: 44px; }
+.shopping-guide .shopping-tour-start { grid-area: 2 / 2; justify-self: start; }
+.shopping-guide .shopping-guide__dismiss { grid-area: 2 / 3; padding-inline: .55rem; font-size: .85rem; }
 .shopping-guide .shopping-guide__dismiss:hover { background: #e9ede3; }
+.shopping-guide__copy { grid-column: 2 / -1; }
 @media (max-width: 639px) {
-  .shopping-guide { grid-template-columns: auto minmax(0, 1fr) auto; gap: .45rem .55rem; }
-  .shopping-guide__icon { align-self: start; }
-  .shopping-guide .shopping-tour-start { grid-area: 2 / 2; justify-self: start; }
-  .shopping-guide .shopping-guide__dismiss { grid-area: 1 / 3; align-self: start; }
+  .shopping-guide { inset-inline: .75rem; width: auto; }
 }
 .shopping-tour-highlight {
   position: fixed;

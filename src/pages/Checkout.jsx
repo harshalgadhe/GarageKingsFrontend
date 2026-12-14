@@ -218,7 +218,7 @@ export default function Checkout() {
               <div className="flex justify-between gap-2"><dt>Shipping today</dt><dd>{fulfillmentMode === 'hold' ? 'Pay later' : money(shippingTotal)}</dd></div>
               {totals.total > totals.now && <div className="flex justify-between gap-2"><dt>Balance after arrival</dt><dd>{money(totals.total - totals.now)}</dd></div>}
               {coupon && <div className="flex justify-between gap-2 text-emerald-800"><dt>{coupon.scope === 'shipping' ? 'Shipping discount' : 'Product discount'} · {coupon.code}</dt><dd>−{money(coupon.discount)}</dd></div>}
-              {savings > 0 && <div className="flex justify-between gap-2 rounded-lg bg-emerald-50 px-3 py-2 font-semibold text-emerald-800"><dt>Total savings</dt><dd>{money(savings)}</dd></div>}
+              {savings > 0 && <div className="flex justify-between gap-2 font-semibold text-emerald-800"><dt>Total savings</dt><dd>{money(savings)}</dd></div>}
               <div className="flex justify-between gap-2 text-base font-semibold"><dt>Pay now</dt><dd>{money(totals.now + shippingTotal - (coupon?.discount || 0))}</dd></div>
             </dl>
             <p className="flex gap-2 text-xs leading-5 text-[var(--shop-muted)]"><LockKeyhole size={14} className="mt-0.5 shrink-0" /> After submitting, you have 3 minutes to upload payment proof.</p>

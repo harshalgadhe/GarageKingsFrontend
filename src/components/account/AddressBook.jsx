@@ -14,7 +14,11 @@ export default function AddressBook({ profile, onSaved }) {
 
   async function save(event) {
     event.preventDefault();
-    if (busy || !draft.ready || !label.trim()) return;
+    if (busy) return;
+    setError('');
+    const validAddress = draft.validate();
+    if (!label.trim()) setError('Enter an address label, such as Home or Work.');
+    if (!validAddress || !label.trim()) return;
     setBusy(true);
     setError('');
     try {
@@ -55,15 +59,15 @@ export default function AddressBook({ profile, onSaved }) {
     {adding && <form onSubmit={save} className="shop-panel shop-stage-enter space-y-4 p-4">
       <label className="block text-sm">
         Address label
-        <input required maxLength={32} value={label} placeholder="Home or Work" onChange={event => setLabel(event.target.value)} className="shop-field mt-1 w-full px-3" />
+        <input maxLength={32} value={label} placeholder="Home or Work" onChange={event => setLabel(event.target.value)} className="shop-field mt-1 w-full px-3" />
       </label>
       <ShippingAddress delivery={draft} disabled={busy} />
       {error && <p role="alert" className="text-sm text-red-800">{error}</p>}
       <div className="grid grid-cols-2 gap-3 sm:flex sm:flex-wrap">
-        <button disabled={busy || !draft.ready || !label.trim()} className="shop-purchase min-h-11 rounded-xl px-4 text-sm font-semibold">
+        <button disabled={busy} className="shop-purchase min-h-11 rounded-xl px-4 text-sm font-semibold">
           {busy ? 'Saving…' : 'Save address'}
         </button>
-        <button type="button" disabled={busy} className="shop-secondary" onClick={() => setAdding(false)}>Cancel</button>
+        <button type="button" disabled={busy} className="shop-secondary" onClick={() => { draft.reset(); setLabel(''); setAdding(false); }}>Cancel</button>
       </div>
     </form>}
   </section>;

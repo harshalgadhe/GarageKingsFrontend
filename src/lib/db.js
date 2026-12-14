@@ -213,7 +213,6 @@ export const saveAdminCollectorPicks = config => orderRequest('/admin/collector-
   method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(config),
 });
 export const getCoupons = () => orderRequest('/admin/coupons');
-export const getStorefrontAnalytics = () => orderRequest('/admin/storefront/funnel');
 export function quoteCoupon(code, options) {
   return orderRequest('/cart/coupon-quote', {
     method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code, ...options }),

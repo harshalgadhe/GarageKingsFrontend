@@ -55,13 +55,13 @@ function AnimatedSearchText() {
   return <span className="storefront-search-prompt" aria-hidden="true">Search{example && <span className="storefront-search-example"> “{example}”</span>}</span>
 }
 
-function NavbarSearch({ query, setQuery, submit }) {
+function NavbarSearch({ query, setQuery, submit, autoFocus }) {
   const [focused, setFocused] = useState(false)
   return <form className="storefront-navbar-search storefront-navbar-search--active" role="search" onSubmit={submit}>
     <label className="storefront-search-field">
       <Search size={18} aria-hidden="true" />
       <span className="storefront-search-input">
-        <input type="search" enterKeyHint="search" aria-label="Search models" value={query}
+        <input autoFocus={autoFocus} type="search" enterKeyHint="search" aria-label="Search models" value={query}
           onChange={event => setQuery(event.target.value)} onFocus={() => setFocused(true)} onBlur={() => setFocused(false)} />
         {!focused && !query && <AnimatedSearchText />}
       </span>
@@ -95,7 +95,7 @@ export default function Navigation({ theme, shopFloor = true, searchField }) {
           </Link>
           {shopFloor && (searchField
             ? <NavbarSearch {...searchField} />
-            : <Link to="/search" className="storefront-navbar-search" aria-label="Search models">
+            : <Link to="/search" state={{ focusSearch: true }} className="storefront-navbar-search" aria-label="Search models">
                 <Search size={18} aria-hidden="true" />
                 <AnimatedSearchText />
               </Link>)}

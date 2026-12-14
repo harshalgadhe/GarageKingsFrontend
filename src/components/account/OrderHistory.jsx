@@ -138,6 +138,7 @@ export default function OrderHistory({ orders, initialFilter = 'all' }) {
     {error && <p role="alert" className="text-sm text-red-800">{error}</p>}
     {visibleOrders.map(order => {
       const items = order.items || [];
+      const totalQuantity = items.reduce((sum, item) => sum + (Number(itemQuantity(item)) || 0), 0);
       const first = items[0];
       const date = orderDate(order);
       const reference = order.orderNumber || order.id;
@@ -163,10 +164,15 @@ export default function OrderHistory({ orders, initialFilter = 'all' }) {
       const canRequestShipment = order.status === 'approved' && lineStates.includes('held') && !canPayBalance && !parcels.length;
       const total = order.totalPrice ?? order.total_price ?? order.amountDue;
       return <article key={order.id} className="shop-panel space-y-3 p-4 text-sm">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="rounded-full bg-[var(--shop-surface)] px-2.5 py-1 font-semibold">{order.paymentExpired ? 'Payment expired' : order.paymentStatus === 'not_required' ? 'No payment required' : statuses[order.status] || order.status?.replaceAll('_', ' ') || 'Order placed'}</span>
-          {fulfillment && <span className="rounded-full bg-[#e6c879]/10 px-2.5 py-1 font-semibold text-[#805d23]">{fulfillment}</span>}
-          {Number.isFinite(date) && <time className="text-[var(--shop-muted)]" dateTime={new Date(date).toISOString()}>{shortDate.format(date)}</time>}
+        <div className="flex items-start justify-between gap-2">
+          <div className="flex min-w-0 flex-wrap items-center gap-2">
+            <span className="rounded-full bg-[var(--shop-surface)] px-2.5 py-1 font-semibold">{order.paymentExpired ? 'Payment expired' : order.paymentStatus === 'not_required' ? 'No payment required' : statuses[order.status] || order.status?.replaceAll('_', ' ') || 'Order placed'}</span>
+            {fulfillment && <span className="rounded-full bg-[#e6c879]/10 px-2.5 py-1 font-semibold text-[#805d23]">{fulfillment}</span>}
+            {Number.isFinite(date) && <time className="text-[var(--shop-muted)]" dateTime={new Date(date).toISOString()}>{shortDate.format(date)}</time>}
+          </div>
+          {totalQuantity > 0 && <span className="shrink-0 rounded-full border border-[var(--shop-border)] bg-[var(--shop-surface)] px-2.5 py-1 text-xs font-semibold tabular-nums">
+            Qty {totalQuantity}
+          </span>}
         </div>
         <div className="account-order-line">
           <ModelThumbnail item={first} />

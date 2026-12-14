@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { ArrowRight, Map, X } from 'lucide-react'
+import { ArrowRight, Map } from 'lucide-react'
+import { useNavigate } from 'react-router-dom'
 
 const dismissedKey = 'gk-shopping-tour-dismissed'
 const activeKey = 'gk-shopping-tour-active'
@@ -30,6 +31,8 @@ function tourViewport() {
 }
 
 export default function ShoppingTour({ pathname }) {
+  const navigate = useNavigate()
+  const [invitationBottom, setInvitationBottom] = useState(16)
   const onCatalog = pathname === '/' || pathname === '/marketplace'
   const onProduct = pathname.startsWith('/product/')
   const [active, setActive] = useState(() => sessionStorage.getItem(activeKey) === '1')
@@ -95,9 +98,27 @@ export default function ShoppingTour({ pathname }) {
     }
   }, [active, step])
 
-  if (!step || (!active && (dismissed || (!onCatalog && !onProduct)))) return null
-
   const box = target?.step === step ? target : null
+  const showInvitation = !active || !step || !box
+
+  useEffect(() => {
+    if (!showInvitation || dismissed) return
+    function positionInvitation() {
+      setInvitationBottom(Math.max(16, window.innerHeight - tourViewport().safeBottom))
+    }
+    const observer = new MutationObserver(positionInvitation)
+    observer.observe(document.body, { childList: true, subtree: true })
+    window.addEventListener('resize', positionInvitation)
+    window.visualViewport?.addEventListener('resize', positionInvitation)
+    positionInvitation()
+    return () => {
+      observer.disconnect()
+      window.removeEventListener('resize', positionInvitation)
+      window.visualViewport?.removeEventListener('resize', positionInvitation)
+    }
+  }, [showInvitation, dismissed])
+
+  if (dismissed) return null
   const inView = box && box.bottom > box.safeTop && box.top < box.safeBottom
   const highlightTop = inView ? Math.max(box.top - 3, box.safeTop) : 0
   const highlightBottom = inView ? Math.min(box.bottom + 3, box.safeBottom) : 0
@@ -109,24 +130,20 @@ export default function ShoppingTour({ pathname }) {
   const panelMaxHeight = box ? Math.max(0, box.safeBottom - box.safeTop) : 160
 
   return <>
-    {(onCatalog || onProduct) && !dismissed && <aside className="shopping-guide" aria-labelledby="shopping-guide-title">
+    {showInvitation && createPortal(<aside className="shopping-guide" aria-labelledby="shopping-guide-title" style={{ bottom: invitationBottom }}>
       <span className="shopping-guide__icon" aria-hidden="true"><Map size={20} /></span>
       <div className="shopping-guide__copy">
         <h2 id="shopping-guide-title">{active ? 'Ordering tour in progress' : 'First time ordering?'}</h2>
         <p>{active ? 'Return to the highlighted control to continue.' : 'Follow a quick tour from choosing a model to checkout.'}</p>
       </div>
       <button type="button" className="shopping-tour-start" onClick={() => {
-        if (active) document.querySelector(step.selector)?.scrollIntoView({ block: 'center', behavior: 'instant' })
-        else {
-          sessionStorage.setItem(activeKey, '1')
-          setActive(true)
-        }
+        sessionStorage.setItem(activeKey, '1')
+        if (onCatalog || onProduct) setActive(true)
+        else navigate('/marketplace')
       }}>{active ? 'Resume tour' : 'Start tour'} <ArrowRight size={16} aria-hidden="true" /></button>
-      <button type="button" className="shopping-guide__dismiss" onClick={finish} aria-label="Dismiss ordering tour">
-        <X size={18} aria-hidden="true" />
-      </button>
-    </aside>}
-    {active && createPortal(<>
+      <button type="button" className="shopping-guide__dismiss" onClick={finish}>Dismiss</button>
+    </aside>, document.body)}
+    {active && box && createPortal(<>
       {inView && <div className="shopping-tour-highlight" aria-hidden="true" style={{
         left: box.left - 3, top: highlightTop, width: box.right - box.left + 6, height: highlightBottom - highlightTop,
       }} />}
@@ -138,8 +155,8 @@ export default function ShoppingTour({ pathname }) {
           : { top: box?.safeTop ?? 80 }),
       }}>
         <div aria-live="polite">
-          <h2>{box ? step.title : 'Shopping tour'}</h2>
-          <p>{box ? step.text : 'Keep browsing to continue the tour.'}</p>
+          <h2>{step.title}</h2>
+          <p>{step.text}</p>
         </div>
         <div className="shopping-tour-actions">
           <button type="button" onClick={finish}>{step === delivery && box ? 'Done' : 'End tour'}</button>
