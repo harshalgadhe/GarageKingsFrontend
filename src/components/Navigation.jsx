@@ -1,9 +1,10 @@
-import { useRef, useSyncExternalStore } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { CircleHelp, FileText, Info, Menu, Search, ShoppingCart, Store, Tags, User, X } from 'lucide-react'
 import { SiInstagram, SiWhatsapp } from 'react-icons/si'
 import { countCartModels, subscribeCart } from '../lib/cart'
 import BrandWordmark from './common/BrandWordmark'
+import StorefrontSearch from './common/StorefrontSearch'
 import { CONTACT, WHATSAPP_URL } from '../data/content'
 
 const destinations = [
@@ -14,17 +15,19 @@ const destinations = [
 ]
 
 export default function Navigation({ theme, shopFloor = true }) {
-  const { pathname } = useLocation()
+  const { pathname, hash, key } = useLocation()
   const cartCount = useSyncExternalStore(subscribeCart, countCartModels)
   const menu = useRef(null)
+  const search = useRef(null)
+  const [searchOpen, setSearchOpen] = useState(false)
   const closeMenu = () => menu.current?.close()
-  const focusSearch = event => {
-    const field = document.getElementById('marketplace-search-input')
-    if (!field) return
-    event.preventDefault()
-    field.focus({ preventScroll: true })
-    field.scrollIntoView({ block: 'start' })
+  const openSearch = () => {
+    if (!search.current?.open) search.current?.showModal()
+    setSearchOpen(true)
   }
+  useEffect(() => {
+    if (hash === '#marketplace-search-input' && shopFloor) openSearch()
+  }, [hash, key, shopFloor])
   const date = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Kolkata', day: 'numeric', month: 'numeric' }).format(new Date())
   const renderDestination = ({ to, label, Icon, selected }, mobile = false) => {
     const active = selected(pathname)
@@ -47,11 +50,11 @@ export default function Navigation({ theme, shopFloor = true }) {
             <BrandWordmark light={shopFloor} />
           </Link>
           <div className="flex items-center gap-2">
-            {shopFloor && <div className="flex items-center gap-2 lg:hidden">
-              <Link to="/marketplace#marketplace-search-input" onClick={focusSearch} className="shop-nav__search" aria-label="Search models">
+            {shopFloor && <div className="flex items-center gap-2">
+              <button type="button" onClick={openSearch} className="shop-nav__search" aria-label="Search models" aria-haspopup="dialog">
                 <Search size={19} aria-hidden="true" />
-              </Link>
-              <button type="button" className="shop-nav__search" aria-label="Open menu" aria-haspopup="dialog" aria-controls="shop-mobile-menu" onClick={() => menu.current?.showModal()}>
+              </button>
+              <button type="button" className="shop-nav__search lg:hidden" aria-label="Open menu" aria-haspopup="dialog" aria-controls="shop-mobile-menu" onClick={() => menu.current?.showModal()}>
                 <Menu size={21} aria-hidden="true" />
               </button>
             </div>}
@@ -66,6 +69,7 @@ export default function Navigation({ theme, shopFloor = true }) {
         style={theme?.navigation ? { backgroundColor: theme.navigation } : undefined} aria-label="Mobile navigation">
         {destinations.map(item => renderDestination(item, true))}
       </nav>
+      {shopFloor && <StorefrontSearch dialog={search} open={searchOpen} onClose={() => setSearchOpen(false)} />}
       {shopFloor && <dialog ref={menu} id="shop-mobile-menu" className="shop-mobile-menu" aria-labelledby="shop-menu-heading"
         onClick={event => { if (event.target === event.currentTarget) closeMenu() }}>
         <div className="shop-mobile-menu__content">

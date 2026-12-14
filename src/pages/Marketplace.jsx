@@ -1,28 +1,16 @@
 import { useState, useEffect, useRef, useSyncExternalStore } from 'react'
 import { ArrowRight, ShoppingBag } from 'lucide-react'
-import { getCars, getBrands, getRecommendations } from '../lib/db'
-import { getCurrentUser } from '../lib/auth'
+import { getCars, getBrands } from '../lib/db'
 import { logError } from '../lib/telemetry'
 import Navigation from '../components/Navigation'
-import { Link, useLocation } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import Footer from '../components/Footer'
 import { MarketplaceGridSkeleton } from '../components/Skeletons'
 import PageLoader from '../components/PageLoader'
 import ShopProductCard from '../components/common/ShopProductCard'
 import CommandBar from '../components/common/CommandBar'
 import { countCartModels, subscribeCart } from '../lib/cart'
-import { readRecentlyViewed } from '../lib/recentlyViewed'
-import ModelThumbnail from '../components/account/ModelThumbnail'
-
-const subscribeUser = (notify) => {
-  window.addEventListener('gk_user_updated', notify)
-  window.addEventListener('storage', notify)
-  return () => {
-    window.removeEventListener('gk_user_updated', notify)
-    window.removeEventListener('storage', notify)
-  }
-}
-const currentShopper = () => getCurrentUser()?.email ?? ''
+import BrandRail from '../components/common/BrandRail'
 
 function catalogOrderType(params) {
   const value = params.get('orderType') || params.get('availability')
@@ -30,8 +18,6 @@ function catalogOrderType(params) {
 }
 
 export default function Marketplace() {
-  const [recentlyViewed] = useState(readRecentlyViewed)
-  const shopper = useSyncExternalStore(subscribeUser, currentShopper)
   const cartCount = useSyncExternalStore(subscribeCart, countCartModels)
   const [cars, setCars] = useState([])
   const [backendBrands, setBackendBrands] = useState([])
@@ -40,7 +26,6 @@ export default function Marketplace() {
   const [error, setError] = useState('')
   const initialSearch = new URLSearchParams(window.location.search).get('search') || ''
   const [searchQuery, setSearchQuery] = useState(initialSearch)
-  const [debouncedSearch, setDebouncedSearch] = useState(initialSearch)
   
   // Pagination & Filtering States
   const [page, setPage] = useState(1)
@@ -59,74 +44,14 @@ export default function Marketplace() {
 
   const brandsRequest = useRef(null)
   const catalog = useRef(null)
-  const storefront = useRef(null)
-  const picksSection = useRef(null)
-  const cartDock = useRef(null)
-  const [dockOverlapsPicks, setDockOverlapsPicks] = useState(false)
   const sentinel = useRef(null)
-
   const location = useLocation()
-  const firstRowSize = isMobile ? 1 : 3
-  const recentRowPosition = firstRowSize * 2
-  const [recommendations, setRecommendations] = useState(null)
-  const browsingAll = !searchQuery.trim() && brandFilter === 'All' && scaleFilter === 'All' && availability === 'available' && orderType === 'all' && sort === 'newest'
-
-  const filtersKey = JSON.stringify([brandFilter, scaleFilter, debouncedSearch, availability, orderType, sort])
-  const filterLoading = loadedFilters !== null && (loadedFilters !== filtersKey || searchQuery.trim() !== debouncedSearch)
+  const navigate = useNavigate()
+  const filtersKey = JSON.stringify([brandFilter, scaleFilter, searchQuery, availability, orderType, sort])
+  const filterLoading = loadedFilters !== null && loadedFilters !== filtersKey
   const pageLoading = isLoading && (!isMobile || page === 1)
   const updatingResults = pageLoading || filterLoading
-  // Mobile appends results, so the first page stays mounted when more models load.
-  const visiblePicks = recommendations?.shopper === shopper ? recommendations.products : []
-  const shelfReason = visiblePicks[0]?.reason
-  const shelfTitle = { personal: 'Picked for your Garage', popular: 'Popular now', exclusive: 'Discover models' }[shelfReason] || 'Collector Picks'
-  const showPicks = (page === 1 || isMobile) && browsingAll && !updatingResults && visiblePicks.length > 0
-  useEffect(() => {
-    const section = picksSection.current
-    const dock = cartDock.current
-    if (!showPicks || !cartCount || !section || !dock) return
-    let frame = 0
-    function measure() {
-      cancelAnimationFrame(frame)
-      frame = requestAnimationFrame(() => {
-        const picks = section.getBoundingClientRect()
-        const bar = dock.getBoundingClientRect()
-        setDockOverlapsPicks(bar.height > 0 && picks.top < bar.bottom && picks.bottom > bar.top)
-      })
-    }
-    const observer = new ResizeObserver(measure)
-    observer.observe(section)
-    observer.observe(catalog.current)
-    window.addEventListener('scroll', measure, { passive: true })
-    window.addEventListener('resize', measure)
-    measure()
-    return () => {
-      cancelAnimationFrame(frame)
-      observer.disconnect()
-      window.removeEventListener('scroll', measure)
-      window.removeEventListener('resize', measure)
-    }
-  }, [showPicks, cartCount])
-
-  useEffect(() => {
-    if (loadedFilters === null || !browsingAll || recommendations?.shopper === shopper) return
-    const controller = new AbortController()
-    getRecommendations(Boolean(shopper), controller.signal)
-      .then(products => {
-        if (!controller.signal.aborted) setRecommendations({ shopper, products })
-      })
-      .catch(() => {
-        if (!controller.signal.aborted) setRecommendations({ shopper, products: [] })
-      })
-    return () => controller.abort()
-  }, [loadedFilters, browsingAll, shopper, recommendations])
-
-  useEffect(() => {
-    if (location.hash === '#marketplace-search-input') {
-      const field = document.getElementById('marketplace-search-input')
-      field?.focus({ preventScroll: true })
-      field?.scrollIntoView({ block: 'start' })
-    }
-  }, [location.key, location.hash])
+  const showOpening = (page === 1 || isMobile) && !searchQuery && brandFilter === 'All'
 
   useEffect(() => {
     const media = window.matchMedia('(max-width: 767px)')
@@ -142,7 +67,6 @@ export default function Marketplace() {
     const params = new URLSearchParams(location.search)
     const nextSearch = params.get('search') || ''
     setSearchQuery(nextSearch)
-    setDebouncedSearch(nextSearch)
     setBrandFilter(params.get('brand') || 'All')
     setScaleFilter(params.get('scale') || 'All')
     setAvailability(params.get('availability') === 'sold-out' ? 'sold-out' : 'available')
@@ -153,21 +77,10 @@ export default function Marketplace() {
 
   function loadBrands() {
     if (brandsRequest.current) return;
-    brandsRequest.current = getBrands()
+    brandsRequest.current = getBrands(false, { directory: true })
       .then(data => setBackendBrands(data || []))
       .catch(() => { brandsRequest.current = null });
   }
-
-  // Debounce search
-  useEffect(() => {
-    const trimmed = searchQuery.trim()
-    if (trimmed === debouncedSearch) return
-    const timer = setTimeout(() => {
-      setDebouncedSearch(trimmed)
-      setPage(1)
-    }, 400)
-    return () => clearTimeout(timer)
-  }, [searchQuery, debouncedSearch])
 
   useEffect(() => {
     const controller = new AbortController()
@@ -183,7 +96,7 @@ export default function Marketplace() {
           throwOnError: true,
           brand: brandFilter !== 'All' ? brandFilter : undefined,
           scale: scaleFilter !== 'All' ? scaleFilter : undefined,
-          search: debouncedSearch || undefined,
+          search: searchQuery || undefined,
           inStock: orderType === 'in-stock' ? true : undefined,
           preBooking: orderType === 'pre-order' ? true : undefined,
           soldOut: availability === 'sold-out' ? true : undefined,
@@ -221,7 +134,7 @@ export default function Marketplace() {
     }
     load()
     return () => controller.abort()
-  }, [page, brandFilter, scaleFilter, debouncedSearch, availability, orderType, sort, isMobile, retry, filtersKey])
+  }, [page, brandFilter, scaleFilter, searchQuery, availability, orderType, sort, isMobile, retry, filtersKey])
 
   useEffect(() => {
     if (!isMobile || isLoading || error || page >= totalPages || !sentinel.current || !('IntersectionObserver' in window)) return
@@ -239,47 +152,53 @@ export default function Marketplace() {
   }
 
   const handleResetFilters = () => {
+    if (location.search) navigate(location.pathname, { replace: true });
     setBrandFilter('All');
     setScaleFilter('All');
     setAvailability('available');
     setOrderType('all');
     setSort('newest');
     setSearchQuery('');
-    setDebouncedSearch('');
     setPage(1);
   };
 
   return (
-    <div ref={storefront} className="shop-page garage-storefront shop-floor shop-warm min-h-[100svh] pt-16">
+    <div className="shop-page garage-storefront shop-floor shop-warm min-h-[100svh] pt-16">
       <Navigation shopFloor />
       <main ref={catalog} id="catalog" tabIndex={-1} className={`scroll-mt-20${cartCount ? ' catalog-cart-visible' : ''}`}>
-        {cartCount > 0 && <Link ref={cartDock} to="/cart" data-analytics-action="view_cart" data-over-picks={showPicks && dockOverlapsPicks} className="catalog-cart-dock shop-primary lg:hidden">
+        {cartCount > 0 && <Link to="/cart" data-analytics-action="view_cart" className="catalog-cart-dock shop-primary lg:hidden">
           <ShoppingBag size={18} aria-hidden="true" />
           <span>View cart</span>
           <span className="ml-auto">{cartCount} {cartCount === 1 ? 'model' : 'models'}</span>
           <ArrowRight size={16} aria-hidden="true" />
         </Link>}
-        <div className="mx-auto max-w-7xl px-4 pt-5 sm:px-6">
-          <h1 className="shop-heading">Diecast models</h1>
-        </div>
+        {showOpening ? <div className="mx-auto max-w-7xl px-4 pt-4 sm:px-6">
+          <section className="catalog-opening" aria-labelledby="catalog-intro">
+            <img src="/collector-picks-hero.webp" alt="" width="1200" height="600" fetchPriority="high" />
+            <div className="catalog-opening__copy">
+              <div><h1 id="catalog-intro">Build your garage</h1><p>Collect now. Ship models together later.</p></div>
+              <Link to="/collections" className="shop-secondary" data-analytics-action="all_collector_picks">Collector Picks <ArrowRight size={14} aria-hidden="true" /></Link>
+            </div>
+          </section>
+          <BrandRail />
+        </div> : <h1 className="sr-only">Diecast models</h1>}
       <CommandBar
-        searchQuery={searchQuery}
-        setSearchQuery={setSearchQuery}
-        brandFilter={brandFilter}
-        setBrandFilter={value => { setPage(1); setBrandFilter(value) }}
-        scaleFilter={scaleFilter}
-        setScaleFilter={value => { setPage(1); setScaleFilter(value) }}
-        availability={availability}
-        setAvailability={value => { setPage(1); setAvailability(value) }}
+        filters={{ brand: brandFilter, scale: scaleFilter, availability, sort }}
         orderType={orderType}
-        setOrderType={value => { setPage(1); setOrderType(value) }}
-        sort={sort}
-        setSort={value => { setPage(1); setSort(value) }}
-        backendBrands={backendBrands}
+        onOrderType={value => { setOrderType(value); setPage(1) }}
+        onApply={value => {
+          setBrandFilter(value.brand)
+          setScaleFilter(value.scale)
+          setAvailability(value.availability)
+          setSort(value.sort)
+          setPage(1)
+        }}
+        brands={backendBrands}
         onOpenBrands={loadBrands}
+        search={searchQuery}
         totalItems={totalItems}
         updatingResults={updatingResults}
-        onResetFilters={handleResetFilters}
+        onClear={handleResetFilters}
       />
 
       {/* ── Grid Container ── */}
@@ -314,48 +233,7 @@ export default function Marketplace() {
         ) : (
           <>
             <div className="shop-grid">
-              {cars.slice(0, firstRowSize).map(car => <ShopProductCard key={car.id} product={car} />)}
-              {showPicks && (
-                <section ref={picksSection} className="col-span-full my-2 border-y border-[var(--shop-border)] py-3" aria-labelledby="storefront-picks">
-                  <div className="mb-3 flex flex-wrap items-center justify-between gap-2 lg:justify-start lg:gap-4">
-                    <h2 id="storefront-picks" className="text-xl font-semibold lg:text-2xl">{shelfTitle}</h2>
-                    <Link to="/collections" className="storefront-picks__view-all" aria-label="View all Collector Picks" data-analytics-action="all_collector_picks">{shelfTitle === 'Collector Picks' ? 'View all' : 'Collector Picks'} <ArrowRight size={15} aria-hidden="true" /></Link>
-                  </div>
-                  <div className="storefront-picks" role="group" aria-label="Featured models" tabIndex={0}>
-                    {visiblePicks.map(product => (
-                      <Link key={product.id} to={`/product/${encodeURIComponent(product.id)}`} className="storefront-pick" data-analytics-action={product.reason === 'collector' ? 'collector_pick' : 'recommendation'}>
-                        <span className="storefront-pick__photo">
-                          {product.image && <>
-                            <img className="shop-photo-fill" src={product.image} alt="" aria-hidden="true" loading="lazy" decoding="async" />
-                            <img className="shop-photo-image" src={product.image} alt="" loading="lazy" decoding="async" />
-                          </>}
-                        </span>
-                        <span className="storefront-pick__name">{product.name}</span>
-                        {product.reason === 'exclusive' && <span className="mt-1 text-xs text-[var(--shop-muted)]">Exclusive</span>}
-                        {product.collectorNote && <span className="storefront-pick__note-block">
-                          <span className="storefront-pick__note-label">Why we picked it</span>
-                          <span className="storefront-pick__note">{product.collectorNote}</span>
-                        </span>}
-                      </Link>
-                    ))}
-                  </div>
-                </section>
-              )}
-              {cars.slice(firstRowSize, recentRowPosition).map(car => <ShopProductCard key={car.id} product={car} />)}
-              {browsingAll && (page === 1 || isMobile) && recentlyViewed.length > 0 && (
-                <section className="col-span-full my-2 border-y border-[var(--shop-border)] py-3" aria-labelledby="recent-models-heading">
-                  <h2 id="recent-models-heading" className="mb-2 text-lg font-semibold">Recently viewed</h2>
-                  <ul className="flex snap-x gap-2 overflow-x-auto pb-2">
-                    {recentlyViewed.map(model => <li key={model.id} className="w-44 shrink-0 snap-start">
-                      <Link to={`/product/${encodeURIComponent(model.id)}`} className="recent-model-tile flex h-full items-center gap-2 p-2">
-                        <ModelThumbnail item={model} />
-                        <span className="line-clamp-2 break-words text-sm font-semibold [overflow-wrap:anywhere]">{model.name}</span>
-                      </Link>
-                    </li>)}
-                  </ul>
-                </section>
-              )}
-              {cars.slice(recentRowPosition).map(car => <ShopProductCard key={car.id} product={car} />)}
+              {cars.map(car => <ShopProductCard key={car.id} product={car} />)}
             </div>
 
             {/* Pagination Controls */}

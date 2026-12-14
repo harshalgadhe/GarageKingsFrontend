@@ -1,62 +1,60 @@
-import { useState } from 'react';
-import { Search, SlidersHorizontal, X } from 'lucide-react';
-import ShopSelect from './ShopSelect';
+import { useRef, useState } from 'react';
+import { SlidersHorizontal, X } from 'lucide-react';
 
-const scales = ['1:64', '1:43', '1:32', '1:24', '1:18'].map(value => ({ value, label: value }));
-const sortOptions = [
-  { value: 'newest', label: 'Recently added' },
-  { value: 'price-asc', label: 'Price: low to high' },
-  { value: 'price-desc', label: 'Price: high to low' },
-];
+const scales = ['1:64', '1:43', '1:32', '1:24', '1:18'];
+const defaults = { brand: 'All', scale: 'All', sort: 'newest', availability: 'available' };
+const tabs = [['all', 'All models'], ['in-stock', 'In stock'], ['pre-order', 'Pre-orders']];
 
-export default function CommandBar({
-  searchQuery, setSearchQuery, brandFilter, setBrandFilter, scaleFilter, setScaleFilter,
-  availability, setAvailability, orderType, setOrderType, sort, setSort,
-  backendBrands, totalItems, updatingResults, onResetFilters, onOpenBrands,
-}) {
-  const [expanded, setExpanded] = useState(false);
-  const filterCount = Number(scaleFilter !== 'All') + Number(sort !== 'newest')
-    + Number(availability !== 'available') + Number(orderType !== 'all') + Number(brandFilter !== 'All');
-  const hasFilters = searchQuery || filterCount > 0;
-  return (
-    <section aria-label="Product filters" className="mx-auto max-w-7xl space-y-4 px-4 pt-5 sm:px-6">
-      <div className="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-3 sm:grid-cols-3 lg:grid-cols-[minmax(0,2fr)_repeat(5,minmax(0,1fr))]">
-        <label className="min-w-0 text-sm text-white/70">
-          Search
-          <span className="relative mt-1 block">
-            <Search size={16} className="pointer-events-none absolute left-3 top-3.5 text-white/50" />
-            <input id="marketplace-search-input" type="search" value={searchQuery}
-              onChange={event => setSearchQuery(event.target.value)} placeholder="Model, brand or SKU"
-              className="shop-field w-full pl-10 pr-10 [&::-webkit-search-cancel-button]:hidden" />
-            {searchQuery && <button type="button" aria-label="Clear search" onClick={() => setSearchQuery('')}
-              className="absolute inset-y-0 right-0 grid w-11 place-items-center text-white/70"><X size={16} /></button>}
-          </span>
-        </label>
-        <button type="button" className="shop-field flex items-center gap-2 px-3 sm:hidden"
-          aria-expanded={expanded} aria-controls="garage-more-filters" onClick={() => setExpanded(value => !value)}>
-          <SlidersHorizontal size={16} aria-hidden="true" /> Filters
-          {filterCount > 0 && <span className="shop-filter-count text-[#E6C879]">{filterCount}</span>}
+export default function CommandBar({ filters, orderType, onOrderType, onApply, brands, onOpenBrands, search, totalItems, updatingResults, onClear }) {
+  const dialog = useRef(null);
+  const [draft, setDraft] = useState(defaults);
+  const count = Object.keys(defaults).filter(key => filters[key] !== defaults[key]).length;
+  const close = () => dialog.current?.close();
+  function open() {
+    setDraft(filters);
+    onOpenBrands();
+    dialog.current?.showModal();
+  }
+  const change = (key, value) => setDraft(current => ({ ...current, [key]: value }));
+
+  return <section aria-label="Product filters" className="mx-auto max-w-7xl px-4 sm:px-6">
+    <div className="catalog-availability" role="group" aria-label="Model availability">
+      {tabs.map(([value, label]) => <button key={value} type="button" aria-pressed={orderType === value} onClick={() => onOrderType(value)}>{label}</button>)}
+    </div>
+    <div className="catalog-heading">
+      <div className="min-w-0">
+        <h2>{search ? `Results for “${search}”` : 'Latest models'}</h2>
+        <p role="status">{updatingResults ? 'Updating results…' : `${totalItems} ${totalItems === 1 ? 'model' : 'models'}`}</p>
+      </div>
+      <div className="flex flex-wrap items-center gap-2">
+        {(count > 0 || search || orderType !== 'all') && <button type="button" className="shop-secondary" onClick={onClear}>Clear filters</button>}
+        <button type="button" className="shop-secondary catalog-filters-trigger" aria-haspopup="dialog" onClick={open}>
+          <SlidersHorizontal size={17} aria-hidden="true" /> Filters{count > 0 && <span>{count}</span>}
         </button>
-        <div id="garage-more-filters" className={`${expanded ? 'grid' : 'hidden'} col-span-full grid-cols-2 gap-3 sm:contents`}>
-          <ShopSelect label="Availability" value={availability} onChange={setAvailability}
-            options={[{ value: 'available', label: 'Available' }, { value: 'sold-out', label: 'Sold out' }]} />
-          <ShopSelect label="Order type" value={orderType} onChange={setOrderType}
-            options={[{ value: 'all', label: 'All models' }, { value: 'in-stock', label: 'In stock' }, { value: 'pre-order', label: 'Pre-order' }]} />
-          <ShopSelect label="Scale" value={scaleFilter} onChange={setScaleFilter}
-            options={[{ value: 'All', label: 'All scales' }, ...scales]} />
-          <ShopSelect label="Sort by" value={sort} onChange={setSort} options={sortOptions} />
-          <ShopSelect label="Brand" value={brandFilter} onChange={setBrandFilter} onOpen={onOpenBrands}
-            options={[
-              { value: 'All', label: 'All brands' },
-              ...(!backendBrands.some(brand => brand.name === brandFilter) && brandFilter !== 'All' ? [{ value: brandFilter, label: brandFilter }] : []),
-              ...backendBrands.map(({ name }) => ({ value: name, label: name })),
-            ]} />
+      </div>
+    </div>
+    <dialog ref={dialog} className="catalog-popup catalog-filters" aria-labelledby="catalog-filter-heading"
+      onClick={event => { if (event.target === event.currentTarget) close(); }}>
+      <form className="catalog-popup__body" onSubmit={event => { event.preventDefault(); onApply(draft); close(); }}>
+        <div className="catalog-popup__heading"><h2 id="catalog-filter-heading">Filter models</h2><button type="button" className="catalog-popup__close" aria-label="Close filters" onClick={close}><X size={19} /></button></div>
+        <div className="catalog-filter-fields">
+          <label>Brand<select value={draft.brand} onChange={event => change('brand', event.target.value)}>
+            <option value="All">All brands</option>
+            {draft.brand !== 'All' && !brands.some(brand => brand.name === draft.brand) && <option>{draft.brand}</option>}
+            {brands.map(brand => <option key={brand.name}>{brand.name}</option>)}
+          </select></label>
+          <label>Scale<select value={draft.scale} onChange={event => change('scale', event.target.value)}>
+            <option value="All">All scales</option>
+            {!scales.includes(draft.scale) && draft.scale !== 'All' && <option>{draft.scale}</option>}
+            {scales.map(scale => <option key={scale}>{scale}</option>)}
+          </select></label>
+          <label>Sort by<select value={draft.sort} onChange={event => change('sort', event.target.value)}>
+            <option value="newest">Newest first</option><option value="price-asc">Price: low to high</option><option value="price-desc">Price: high to low</option>
+          </select></label>
+          <label className="catalog-filter-check"><input type="checkbox" checked={draft.availability === 'sold-out'} onChange={event => change('availability', event.target.checked ? 'sold-out' : 'available')} /> Show sold-out models only</label>
         </div>
-      </div>
-      <div className="flex flex-wrap items-center justify-between gap-3 text-sm text-white/60">
-        <span role="status">{updatingResults ? 'Updating results…' : `${totalItems} ${totalItems === 1 ? 'model' : 'models'}`}</span>
-        {hasFilters && <button type="button" onClick={onResetFilters} className="shop-secondary">Clear filters</button>}
-      </div>
-    </section>
-  );
+        <div className="catalog-filter-actions"><button type="button" className="shop-secondary" onClick={() => setDraft(defaults)}>Reset</button><button type="submit" className="shop-primary">Apply filters</button></div>
+      </form>
+    </dialog>
+  </section>;
 }
