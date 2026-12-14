@@ -15,6 +15,20 @@ function positionOf(element) {
   return { left, top, right, bottom }
 }
 
+function tourViewport() {
+  const visual = window.visualViewport
+  const top = visual?.offsetTop ?? 0
+  const bottom = top + (visual?.height ?? window.innerHeight)
+  const header = document.querySelector('header.shop-nav')
+  const fixedBars = [...document.querySelectorAll('.gk-mobile-dock, .catalog-cart-dock, .product-purchase-bar, .gk-consent-banner')]
+    .filter(element => getComputedStyle(element).position === 'fixed' && element.getClientRects().length)
+    .map(element => element.getBoundingClientRect().top)
+  return {
+    safeTop: Math.max(top, header?.getBoundingClientRect().bottom ?? 0) + 9,
+    safeBottom: Math.min(bottom, ...fixedBars) - 9,
+  }
+}
+
 export default function ShoppingTour({ pathname }) {
   const onCatalog = pathname === '/' || pathname === '/marketplace'
   const onProduct = pathname.startsWith('/product/')
@@ -53,24 +67,29 @@ export default function ShoppingTour({ pathname }) {
       if (next !== element) {
         element = next
         const { top, bottom } = positionOf(next)
-        if (top < 76 || bottom > window.innerHeight - 78) {
+        const { safeTop, safeBottom } = tourViewport()
+        if (top < safeTop || bottom > safeBottom) {
           next.scrollIntoView({ block: 'center', behavior: 'instant' })
         }
       }
-      const box = positionOf(next)
+      const box = { ...positionOf(next), ...tourViewport() }
       setTarget(previous => previous?.step === step && Object.keys(box).every(key => previous[key] === box[key])
         ? previous : { ...box, step })
     }
     function onKey(event) { if (event.key === 'Escape') finish() }
     const observer = new MutationObserver(measure)
     observer.observe(document.querySelector('main') || document.body, { childList: true, subtree: true })
-    window.addEventListener('scroll', measure, { passive: true })
     window.addEventListener('resize', measure)
+    document.addEventListener('scroll', measure, { passive: true, capture: true })
+    window.visualViewport?.addEventListener('resize', measure)
+    window.visualViewport?.addEventListener('scroll', measure)
     window.addEventListener('keydown', onKey)
     measure()
     return () => {
       observer.disconnect()
-      window.removeEventListener('scroll', measure)
+      document.removeEventListener('scroll', measure, true)
+      window.visualViewport?.removeEventListener('resize', measure)
+      window.visualViewport?.removeEventListener('scroll', measure)
       window.removeEventListener('resize', measure)
       window.removeEventListener('keydown', onKey)
     }
@@ -79,31 +98,44 @@ export default function ShoppingTour({ pathname }) {
   if (!step || (!active && (dismissed || (!onCatalog && !onProduct)))) return null
 
   const box = target?.step === step ? target : null
-  const above = box && window.innerHeight - box.bottom < 235 && box.top > 220
-  const panelTop = box ? Math.min(Math.max(76, window.innerHeight - 210), Math.max(76, box.bottom + 12)) : 78
+  const inView = box && box.bottom > box.safeTop && box.top < box.safeBottom
+  const highlightTop = inView ? Math.max(box.top - 3, box.safeTop) : 0
+  const highlightBottom = inView ? Math.min(box.bottom + 3, box.safeBottom) : 0
+  const spaceAbove = box ? highlightTop - box.safeTop : 0
+  const spaceBelow = box ? box.safeBottom - highlightBottom : 0
+  const above = spaceAbove > spaceBelow
+  const panelRoom = Math.max(0, (above ? spaceAbove : spaceBelow) - 8)
+  const separate = inView && panelRoom >= 128
+  const panelMaxHeight = box ? Math.max(0, box.safeBottom - box.safeTop) : 160
 
   return <>
-    {!active && <aside className="shopping-guide" aria-labelledby="shopping-guide-title">
+    {(onCatalog || onProduct) && !dismissed && <aside className="shopping-guide" aria-labelledby="shopping-guide-title">
       <span className="shopping-guide__icon" aria-hidden="true"><Map size={20} /></span>
       <div className="shopping-guide__copy">
-        <h2 id="shopping-guide-title">First time ordering?</h2>
-        <p>Follow a quick tour from choosing a model to checkout.</p>
+        <h2 id="shopping-guide-title">{active ? 'Ordering tour in progress' : 'First time ordering?'}</h2>
+        <p>{active ? 'Return to the highlighted control to continue.' : 'Follow a quick tour from choosing a model to checkout.'}</p>
       </div>
       <button type="button" className="shopping-tour-start" onClick={() => {
-        sessionStorage.setItem(activeKey, '1')
-        setActive(true)
-      }}>Start tour <ArrowRight size={16} aria-hidden="true" /></button>
+        if (active) document.querySelector(step.selector)?.scrollIntoView({ block: 'center', behavior: 'instant' })
+        else {
+          sessionStorage.setItem(activeKey, '1')
+          setActive(true)
+        }
+      }}>{active ? 'Resume tour' : 'Start tour'} <ArrowRight size={16} aria-hidden="true" /></button>
       <button type="button" className="shopping-guide__dismiss" onClick={finish} aria-label="Dismiss ordering tour">
         <X size={18} aria-hidden="true" />
       </button>
     </aside>}
     {active && createPortal(<>
-      {box && <div className="shopping-tour-highlight" aria-hidden="true" style={{
-        left: box.left - 3, top: box.top - 3, width: box.right - box.left + 6, height: box.bottom - box.top + 6,
+      {inView && <div className="shopping-tour-highlight" aria-hidden="true" style={{
+        left: box.left - 3, top: highlightTop, width: box.right - box.left + 6, height: highlightBottom - highlightTop,
       }} />}
       <section className="shopping-tour-panel" aria-label={box ? step.title : 'Shopping tour'} style={{
         left: box ? Math.max(12, Math.min(box.left, window.innerWidth - 332)) : 12,
-        ...(above ? { bottom: window.innerHeight - box.top + 12 } : { top: panelTop }),
+        maxHeight: separate ? panelRoom : Math.min(160, panelMaxHeight),
+        ...(separate && above ? { bottom: window.innerHeight - highlightTop + 8 }
+          : separate ? { top: highlightBottom + 8 }
+          : { top: box?.safeTop ?? 80 }),
       }}>
         <div aria-live="polite">
           <h2>{box ? step.title : 'Shopping tour'}</h2>
