@@ -23,7 +23,8 @@ export default function Account() {
   const [error, setError] = useState('');
   const [authOpen, setAuthOpen] = useState(false);
   const navigate = useNavigate();
-  const { hash } = useLocation();
+  const { hash, search } = useLocation();
+  const expiredOrdersSelected = new URLSearchParams(search).get('orders') === 'expired';
   const activeSection = accountSections.find(([id]) => hash === `#${id}`)?.[0] || 'website-orders';
   const [garageVisited, setGarageVisited] = useState(activeSection === 'my-garage');
   useEffect(() => {
@@ -99,8 +100,9 @@ export default function Account() {
   }, []);
 
   const customerEmail = user?.email;
+  const [paymentClock, setPaymentClock] = useState(Date.now);
   useEffect(() => {
-    if (!customerEmail || activeSection !== 'website-orders') return;
+    if (!customerEmail) return;
     let subscribed = true;
     let loadingOrders = false;
     async function refreshOrders() {
@@ -108,18 +110,36 @@ export default function Account() {
       loadingOrders = true;
       try {
         const results = await getCustomerOrders();
-        if (subscribed) setDbOrders(results);
+        if (subscribed) {
+          setPaymentClock(Date.now());
+          setDbOrders(results);
+        }
       } finally {
         loadingOrders = false;
       }
     }
     refreshOrders();
     window.addEventListener('focus', refreshOrders);
+    document.addEventListener('visibilitychange', refreshOrders);
     return () => {
       subscribed = false;
       window.removeEventListener('focus', refreshOrders);
+      document.removeEventListener('visibilitychange', refreshOrders);
     };
-  }, [activeSection, customerEmail]);
+  }, [customerEmail]);
+
+  const awaitsPayment = order => ['payment_pending', 'payment_rejected'].includes(order.status);
+  const ordersWithExpiry = dbOrders?.map(order => awaitsPayment(order) && Date.parse(order.paymentDueAt) <= paymentClock
+    ? { ...order, paymentExpired: true }
+    : order) ?? null;
+  const paymentToFinish = ordersWithExpiry?.find(order => awaitsPayment(order) && !order.paymentExpired && Date.parse(order.paymentDueAt) > paymentClock);
+  const openPaymentDeadline = Date.parse(paymentToFinish?.paymentDueAt);
+  useEffect(() => {
+    if (!Number.isFinite(openPaymentDeadline)) return;
+    const timer = window.setTimeout(() => setPaymentClock(Date.now()), Math.max(0, openPaymentDeadline - Date.now()) + 25);
+    return () => window.clearTimeout(timer);
+  }, [openPaymentDeadline]);
+  const recentlyExpired = ordersWithExpiry?.some(order => order.paymentExpired && Date.parse(order.paymentDueAt) > paymentClock - 86_400_000);
 
   const handleProfileSave = async (e) => {
     e.preventDefault();
@@ -225,6 +245,19 @@ export default function Account() {
               </div>
             )}
           </header>
+          {(paymentToFinish || recentlyExpired) && <section aria-labelledby="account-payment-alert" className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-300 bg-amber-50 p-4 text-amber-950">
+            <div className="min-w-0">
+              <h2 id="account-payment-alert" className="font-semibold">{paymentToFinish
+                ? paymentToFinish.status === 'payment_rejected' ? 'A new payment screenshot is needed' : 'Finish your payment'
+                : 'A payment window expired'}</h2>
+              <p className="mt-1 text-sm">{paymentToFinish
+                ? paymentToFinish.status === 'payment_rejected' ? 'Upload a clearer screenshot of the original transfer.' : 'Resume checkout to pay by UPI or upload your screenshot if you already paid.'
+                : 'If you already paid, open Expired payments in My Orders to report your transfer.'}</p>
+            </div>
+            {paymentToFinish
+              ? <Link className="shop-primary shrink-0" to={`/checkout?order=${encodeURIComponent(paymentToFinish.id)}`}>{paymentToFinish.status === 'payment_rejected' ? 'Replace screenshot' : 'Resume payment'}</Link>
+              : <Link className="shop-secondary shrink-0" to="/account?orders=expired#website-orders">View expired payments</Link>}
+          </section>}
           <nav aria-label="Account sections" className="account-tabs mb-6">
             {accountSections.map(([id, label]) => (
               <Link key={id} to={`#${id}`} aria-current={activeSection === id ? 'page' : undefined}>{label}</Link>
@@ -237,7 +270,7 @@ export default function Account() {
                 <span>{error}</span>
               </div>
             )}
-            {activeSection === 'website-orders' && <OrderHistory orders={dbOrders} />}
+            {activeSection === 'website-orders' && <OrderHistory key={String(expiredOrdersSelected)} orders={ordersWithExpiry} initialFilter={expiredOrdersSelected ? 'expired' : 'all'} />}
             {(garageVisited || activeSection === 'my-garage') && <div hidden={activeSection !== 'my-garage'}>
               <Garage active={activeSection === 'my-garage'} savedProfile={savedProfile} onAddressSaved={updateAddressBook} />
             </div>}

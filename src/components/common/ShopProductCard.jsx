@@ -80,11 +80,11 @@ export default function ShopProductCard({ product, className = '', preview = fal
         <div className="shop-card__purchase">
           <div className="shop-card__price">
             {preorder && validDeposit && inStock ? <>
-              <strong>{formatPrice(deposit)}</strong><small>deposit today</small>
               <small>{formatPrice(price)} total {product.originalPrice > price && <del>{formatPrice(product.originalPrice)}</del>}</small>
+              <div className="shop-card__final-price"><strong>{formatPrice(deposit)}</strong><span> deposit today</span></div>
             </> : <>
-              <strong>{priced ? formatPrice(price) : 'Price on enquiry'}</strong>
               {product.originalPrice > price && <small><del>{formatPrice(product.originalPrice)}</del></small>}
+              <div className="shop-card__final-price"><strong>{priced ? formatPrice(price) : 'Price on enquiry'}</strong></div>
             </>}
           </div>
           {preview ? <span className={`shop-card__action ${canAdd ? 'shop-card__action--add' : ''}`}>{canAdd ? 'Add' : preorder && inStock ? 'Pre-order details' : 'View details'}{canAdd && <Plus size={14} aria-hidden="true" />}</span> : canAdd ? (quantity

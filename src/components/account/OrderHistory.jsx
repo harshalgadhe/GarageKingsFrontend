@@ -89,8 +89,8 @@ const typeOf = order => order.orderKind === 'garage_shipment' ? 'shipments'
   : order.orderKind === 'preorder_balance' || order.bookingType === 'pre_order' || order.items?.some(item => item.isPrebook) ? 'preorder' : 'stock';
 const pageSize = 8;
 
-export default function OrderHistory({ orders }) {
-  const [filter, setFilter] = useState('all');
+export default function OrderHistory({ orders, initialFilter = 'all' }) {
+  const [filter, setFilter] = useState(initialFilter);
   const [page, setPage] = useState(1);
   const [paying, setPaying] = useState(null);
   const [error, setError] = useState('');

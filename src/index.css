@@ -366,6 +366,9 @@ h1, h2, h3, h4, h5, h6 {
 .shop-card__purchase .shop-card__price { margin-top: 0; padding-top: 0; line-height: 1.25; }
 .shop-card__purchase .shop-card__price strong { font-weight: 750; }
 .shop-card__purchase .shop-card__price small { font-size: .6875rem; }
+.shop-card__final-price { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: .25rem; }
+.shop-card__final-price strong { white-space: nowrap; }
+.shop-card__final-price span { font-size: .6875rem; font-weight: 500; color: var(--shop-muted); }
 .shop-card__purchase .shop-card__action { margin: 0 0 0 auto; padding-inline: .55rem; }
 .shop-card__purchase .shop-card-stepper {
   grid-template-columns: 28px minmax(18px, auto) 28px;
