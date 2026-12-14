@@ -1195,7 +1195,7 @@ h1, h2, h3, h4, h5, h6 {
 .catalog-heading h2 { font-size: clamp(1.35rem, 3vw, 2.05rem); overflow-wrap: anywhere; }
 .catalog-heading p { margin-top: .2rem; color: #61564c; font-size: .75rem; }
 .catalog-filters-trigger span { min-width: 1.15rem; border-radius: 1rem; padding: 0 .3rem; background: #fae2e0; color: #93202a; }
-.catalog-popup { width: min(100%, 35rem); max-width: none; max-height: min(90dvh, 45rem); border: 0; border-radius: 1rem; padding: 0; background: #fffcf6; color: #2e2722; overscroll-behavior: contain; }
+.catalog-popup { margin: auto; width: min(100%, 35rem); max-width: none; max-height: min(90dvh, 45rem); border: 0; border-radius: 1rem; padding: 0; background: #fffcf6; color: #2e2722; overscroll-behavior: contain; }
 .catalog-popup::backdrop { background: rgb(36 25 15 / 50%); }
 .catalog-popup__body { padding: 1rem 1rem max(1rem, env(safe-area-inset-bottom)); }
 .catalog-popup__heading, .catalog-search__form { display: flex; gap: .625rem; align-items: center; justify-content: space-between; }
