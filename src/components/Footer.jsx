@@ -27,7 +27,7 @@ export default function Footer() {
           <Link to="/account#website-orders">Your orders</Link>
           <Link to="/help">Help &amp; FAQ</Link>
           <Link to="/policies">Terms &amp; privacy</Link>
-          {analyticsEnabled && <button type="button" className="w-fit text-left" onClick={() => window.dispatchEvent(new Event(analyticsPreferencesEvent))}>Analytics preferences</button>}
+          {analyticsEnabled && <button type="button" className="w-fit text-left" onClick={() => window.dispatchEvent(new Event(analyticsPreferencesEvent))}>Cookie preferences</button>}
         </nav>
         <nav className="shop-footer__community" aria-label="Footer Garage Kings links">
           <h2>Garage Kings</h2>

@@ -10,12 +10,30 @@ import { getCurrentUser } from '../lib/auth'
 import { featuredBrands, brandLogo, brandSlug, getBrandDirectory } from '../lib/featuredBrands'
 import { readRecentlyViewed } from '../lib/recentlyViewed'
 
-function ModelLinks({ models, compact = false }) {
-  return <ul className={`catalog-search__list${compact ? ' catalog-search__list--recent' : ''}`}>{models.map(model => <li key={model.id}>
-    <Link to={`/product/${encodeURIComponent(model.id)}`} title={model.name}>
-      <ModelThumbnail item={model} /><span>{model.name}</span>
-    </Link>
-  </li>)}</ul>
+const money = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 2 })
+const priceLabel = value => money.format(value).replace(/\.00$/, '')
+
+function ModelLinks({ models, compact = false, showPrice = false }) {
+  return <ul className={`catalog-search__list${compact ? ' catalog-search__list--recent' : ''}${showPrice ? ' catalog-search__list--results' : ''}`}>
+    {models.map(model => {
+      const preorder = model.isPrebook || model.status === 'Pre-Order'
+      const soldOut = model.isSoldOut || Number(model.availableStock ?? model.stock) <= 0
+      const price = Number(model.price ?? model.sellingPrice)
+      const deposit = Number(model.deposit ?? model.poAmount ?? model.prebookDepositAmount)
+      return <li key={model.id}>
+        <Link to={`/product/${encodeURIComponent(model.id)}`} title={model.name}>
+          <ModelThumbnail item={model} />
+          {showPrice ? <div className="min-w-0">
+            <span className="block font-semibold">{model.name}</span>
+            <span className="mt-1 block text-xs text-[var(--shop-muted)]">{soldOut ? 'Sold out' : preorder ? 'Pre-order' : 'In stock'}</span>
+            {price > 0 && <span className="mt-1 block text-sm font-semibold">
+              {preorder && !soldOut && deposit > 0 && deposit <= price ? `${priceLabel(deposit)} deposit today` : priceLabel(price)}
+            </span>}
+          </div> : <span>{model.name}</span>}
+        </Link>
+      </li>
+    })}
+  </ul>
 }
 
 export default function SearchPage() {
@@ -52,27 +70,32 @@ export default function SearchPage() {
     const controller = new AbortController()
     const timer = window.setTimeout(() => {
       getCars({
-        search: term, limit: 6, page: 1, signal: controller.signal, throwOnError: true,
+        search: term, limit: 6, page: 1, paginated: true, signal: controller.signal, throwOnError: true,
         brand: brand === 'All' ? undefined : brand, scale: scale === 'All' ? undefined : scale,
         sort: sort === 'newest' ? undefined : sort, soldOut: availability === 'sold-out',
         inStock: orderType === 'in-stock' ? true : undefined, preBooking: orderType === 'pre-order' ? true : undefined,
       })
-        .then(items => { if (!controller.signal.aborted) setMatches({ key: requestKey, items }) })
+        .then(result => {
+          if (!controller.signal.aborted) setMatches({ key: requestKey, items: result.products, total: result.total })
+        })
         .catch(() => { if (!controller.signal.aborted) setMatches({ key: requestKey, error: true }) })
     }, 300)
     return () => { window.clearTimeout(timer); controller.abort() }
   }, [term, brand, scale, sort, availability, orderType, requestKey])
 
-  function submit(event) {
-    event.preventDefault()
-    if (!term) return
+  function fullResultsUrl() {
     const params = new URLSearchParams({ search: term })
     if (brand !== 'All') params.set('brand', brand)
     if (scale !== 'All') params.set('scale', scale)
     if (sort !== 'newest') params.set('sort', sort)
     if (availability !== 'available') params.set('availability', 'sold-out')
     if (orderType !== 'all') params.set('orderType', orderType)
-    navigate(`/marketplace?${params}`)
+    return `/marketplace?${params}`
+  }
+
+  function submit(event) {
+    event.preventDefault()
+    if (term) navigate(fullResultsUrl())
   }
 
   return <div className="shop-page shop-floor shop-warm flex min-h-[100svh] flex-col pt-16">
@@ -86,7 +109,17 @@ export default function SearchPage() {
         <h2 id="matching-models">Matching models</h2>
         {matches?.key !== requestKey ? <p role="status">Searching…</p>
           : matches.error ? <p role="status">Search is temporarily unavailable. Try again in a moment.</p>
-          : matches.items.length ? <ModelLinks models={matches.items} />
+          : matches.items.length ? <>
+            <p className="mb-3 text-sm text-[var(--shop-muted)]" role="status">
+              {matches.total > matches.items.length
+                ? `Showing ${matches.items.length} of ${matches.total.toLocaleString()} models`
+                : `${matches.items.length} ${matches.items.length === 1 ? 'model' : 'models'}`}
+            </p>
+            <ModelLinks models={matches.items} showPrice />
+            {matches.total > matches.items.length && <Link to={fullResultsUrl()} className="shop-primary mt-4 w-full sm:w-fit">
+              Show all {matches.total.toLocaleString()} models <ArrowRight size={16} aria-hidden="true" />
+            </Link>}
+          </>
           : <p role="status">No models match your search.</p>}
       </section></div>}
       {!term && <>

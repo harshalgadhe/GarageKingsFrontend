@@ -173,7 +173,7 @@ export default function Policies() {
                   <p>
                     We use necessary cookies to maintain secure authentication sessions. We do not use those session cookies to build cross-site advertising profiles.
                   </p>
-                  {analyticsEnabled && <p>With your permission, Google Analytics measures storefront page views and shopping interactions. You can change your choice under Analytics preferences in the footer.</p>}
+                  {analyticsEnabled && <p>With your permission, Google Analytics measures storefront page views and shopping interactions. You can change your choice under Cookie preferences in the footer.</p>}
                 </section>
 
                 <section className="space-y-2">

@@ -1522,3 +1522,7 @@ h1, h2, h3, h4, h5, h6 {
   }
   .collector-showcase__note { flex: 1; }
 }
+@media (max-width: 639px) {
+  .catalog-search-page .catalog-search__list--results { grid-template-columns: minmax(0, 1fr); }
+}
+.catalog-search__list--results .order-model-thumbnail { width: 3.5rem; height: 3.5rem; flex-shrink: 0; }
