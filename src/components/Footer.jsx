@@ -1,12 +1,15 @@
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { SiInstagram, SiWhatsapp } from 'react-icons/si';
 import { BRAND, CONTACT, WHATSAPP_URL } from '../data/content';
 import BrandWordmark from './common/BrandWordmark';
+import ShoppingTour from './common/ShoppingTour';
 import { analyticsEnabled, analyticsPreferencesEvent } from '../lib/analytics';
 
 export default function Footer() {
+  const { pathname } = useLocation();
   return (
     <footer className="shop-footer">
+      <ShoppingTour key={pathname} pathname={pathname} />
       <div className="shop-footer__content">
         <div className="shop-footer__brand">
           <Link to="/" aria-label="Garage Kings home"><BrandWordmark light /></Link>

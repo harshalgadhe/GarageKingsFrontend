@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
+import { ArrowRight, Map, X } from 'lucide-react'
 
 const dismissedKey = 'gk-shopping-tour-dismissed'
 const activeKey = 'gk-shopping-tour-active'
@@ -30,6 +31,18 @@ export default function ShoppingTour({ pathname }) {
     setActive(false)
     setDismissed(true)
   }
+
+  useEffect(() => {
+    function syncDismissal(event) {
+      if (event.key === dismissedKey && event.newValue === '1') {
+        sessionStorage.removeItem(activeKey)
+        setActive(false)
+        setDismissed(true)
+      }
+    }
+    window.addEventListener('storage', syncDismissal)
+    return () => window.removeEventListener('storage', syncDismissal)
+  }, [])
 
   useEffect(() => {
     if (!active || !step) return
@@ -70,12 +83,19 @@ export default function ShoppingTour({ pathname }) {
   const panelTop = box ? Math.min(Math.max(76, window.innerHeight - 210), Math.max(76, box.bottom + 12)) : 78
 
   return <>
-    {!active && <aside className="shopping-guide" aria-label="Shopping guide">
+    {!active && <aside className="shopping-guide" aria-labelledby="shopping-guide-title">
+      <span className="shopping-guide__icon" aria-hidden="true"><Map size={20} /></span>
+      <div className="shopping-guide__copy">
+        <h2 id="shopping-guide-title">First time ordering?</h2>
+        <p>Follow a quick tour from choosing a model to checkout.</p>
+      </div>
       <button type="button" className="shopping-tour-start" onClick={() => {
         sessionStorage.setItem(activeKey, '1')
         setActive(true)
-      }}>Show me how to order</button>
-      <button type="button" onClick={finish}>Dismiss</button>
+      }}>Start tour <ArrowRight size={16} aria-hidden="true" /></button>
+      <button type="button" className="shopping-guide__dismiss" onClick={finish} aria-label="Dismiss ordering tour">
+        <X size={18} aria-hidden="true" />
+      </button>
     </aside>}
     {active && createPortal(<>
       {box && <div className="shopping-tour-highlight" aria-hidden="true" style={{

@@ -2,7 +2,6 @@ import { useEffect, useState, useSyncExternalStore } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { Search, ShoppingCart, Store, Tags, User } from 'lucide-react'
 import { countCartModels, subscribeCart } from '../lib/cart'
-import ShoppingTour from './common/ShoppingTour'
 import BrandWordmark from './common/BrandWordmark'
 
 const destinations = [
@@ -108,7 +107,6 @@ export default function Navigation({ theme, shopFloor = true, searchField }) {
         </div>
         {date === '15/08' && <div className="absolute inset-x-0 bottom-0 h-0.5 bg-[linear-gradient(90deg,#ff9933_33%,white_33%,white_66%,#138808_66%)]" title="Independence Day" />}
       </header>
-      {shopFloor && <ShoppingTour key={pathname} pathname={pathname} />}
       <nav className={`shop-nav ${shopFloor ? 'shop-floor-nav' : ''} gk-mobile-dock fixed inset-x-0 bottom-0 z-[90] grid h-[calc(64px+var(--gk-dock-inset))] grid-cols-4 items-center px-1 pb-[var(--gk-dock-inset)] lg:hidden`}
         style={theme?.navigation ? { backgroundColor: theme.navigation } : undefined} aria-label="Mobile navigation">
         {destinations.map(item => renderDestination(item, true))}
