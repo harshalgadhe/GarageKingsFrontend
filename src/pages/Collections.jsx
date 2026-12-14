@@ -50,7 +50,7 @@ export default function Collections() {
                 {product.image ? <img src={product.image} alt="" width="480" height="360" loading="lazy" decoding="async" /> : <Image aria-hidden="true" />}
               </Link>
               <div className="collector-showcase__details">
-                <h2><Link to={`/product/${encodeURIComponent(product.id)}`}>{product.name}<ArrowUpRight size={16} aria-hidden="true" /></Link></h2>
+                <h2><Link to={`/product/${encodeURIComponent(product.id)}`} title={product.name}><span>{product.name}</span><ArrowUpRight size={16} aria-hidden="true" /></Link></h2>
                 {product.collectorNote && <div className="collector-showcase__note">
                   <h3>Why we picked it</h3><p>{product.collectorNote}</p>
                 </div>}
