@@ -1,6 +1,10 @@
 {
   "headers": [
     {
+      "source": "/:page(admin|account|cart|checkout|search|marketplace|preview-sign-in|storefront-html)/:rest*",
+      "headers": [{ "key": "X-Robots-Tag", "value": "noindex" }]
+    },
+    {
       "source": "/index.html",
       "headers": [
         {
@@ -10,8 +14,13 @@
       ]
     }
   ],
+  "redirects": [
+    { "source": "/about", "destination": "/", "permanent": true }
+  ],
   "rewrites": [
     { "source": "/sitemap.xml", "destination": "/api/sitemap" },
+    { "source": "/", "destination": "/storefront-html/home.html" },
+    { "source": "/:page(brands|collections|help|policies)", "destination": "/storefront-html/:page.html" },
     {
       "source": "/product/:id",
       "destination": "/api/product-preview?id=:id"

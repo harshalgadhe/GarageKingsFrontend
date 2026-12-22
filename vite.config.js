@@ -1,6 +1,7 @@
 import { defineConfig, loadEnv } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
+import { storefrontSeo } from './scripts/storefront-seo.mjs'
 
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '')
@@ -10,7 +11,7 @@ export default defineConfig(({ mode }) => {
   }
   const proxy = { '/api/v1': { target: target.origin, changeOrigin: true } }
   return {
-    plugins: [react(), tailwindcss()],
+    plugins: [react(), tailwindcss(), storefrontSeo()],
     define: { __VERCEL_TELEMETRY__: JSON.stringify(process.env.VERCEL === '1') },
     server: { proxy },
     preview: { proxy },
