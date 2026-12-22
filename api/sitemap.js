@@ -18,7 +18,7 @@ function xmlText(value) {
 
 export default async function handler(_request, response) {
   try {
-    const [brands, firstPage] = await Promise.all([catalog('brands?directory=true'), productPage(1)]);
+    const [brands, firstPage] = await Promise.all([catalog('brands'), productPage(1)]);
     if (!Array.isArray(brands) || !Array.isArray(firstPage.products) || !Number.isSafeInteger(firstPage.totalPages) ||
         firstPage.totalPages < 0 || firstPage.totalPages > 500) {
       throw new Error('Unexpected sitemap catalog response');
@@ -26,7 +26,7 @@ export default async function handler(_request, response) {
 
     const paths = new Set(publicPages);
     for (const brand of brands) {
-      if (brand.slug) paths.add(`/brands/${encodeURIComponent(brand.slug)}`);
+      if (brand.slug && brand.productCount > 0) paths.add(`/brands/${encodeURIComponent(brand.slug)}`);
     }
     for (let page = 1; page <= Math.max(1, firstPage.totalPages); page++) {
       const result = page === 1 ? firstPage : await productPage(page);

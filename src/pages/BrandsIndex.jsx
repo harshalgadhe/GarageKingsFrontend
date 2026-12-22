@@ -16,7 +16,7 @@ export default function BrandsIndex() {
 
   useEffect(() => {
     let active = true
-    getBrands(false, { directory: true })
+    getBrands(false, { directory: 'all' })
       .then((records) => {
         if (active) setBrands((Array.isArray(records) ? records : []).map(buildBrandTheme).filter(Boolean))
       })

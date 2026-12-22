@@ -1,5 +1,6 @@
 import { useEffect, useState, useSyncExternalStore } from 'react'
-import { Link, useLocation } from 'react-router-dom'
+import { flushSync } from 'react-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { Search, ShoppingCart, Store, Tags, User } from 'lucide-react'
 import { countCartModels, subscribeCart } from '../lib/cart'
 import BrandWordmark from './common/BrandWordmark'
@@ -71,6 +72,13 @@ function NavbarSearch({ query, setQuery, submit, autoFocus }) {
 
 export default function Navigation({ theme, shopFloor = true, searchField }) {
   const { pathname } = useLocation()
+  const navigate = useNavigate()
+  function openSearch(event) {
+    if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.altKey || event.ctrlKey || event.shiftKey) return
+    event.preventDefault()
+    // Commit the input's autofocus while this tap still has user activation.
+    flushSync(() => navigate('/search', { state: { focusSearch: true } }))
+  }
   const cartCount = useSyncExternalStore(subscribeCart, countCartModels)
   const date = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Kolkata', day: 'numeric', month: 'numeric' }).format(new Date())
   const renderDestination = ({ to, label, Icon, selected }, mobile = false) => {
@@ -95,7 +103,7 @@ export default function Navigation({ theme, shopFloor = true, searchField }) {
           </Link>
           {shopFloor && (searchField
             ? <NavbarSearch {...searchField} />
-            : <Link to="/search" state={{ focusSearch: true }} className="storefront-navbar-search" aria-label="Search models">
+            : <Link to="/search" onClick={openSearch} className="storefront-navbar-search" aria-label="Search models">
                 <Search size={18} aria-hidden="true" />
                 <AnimatedSearchText />
               </Link>)}

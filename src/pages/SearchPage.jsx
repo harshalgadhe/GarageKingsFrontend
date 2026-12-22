@@ -55,6 +55,10 @@ export default function SearchPage() {
     brandsRequest.current = getBrandDirectory().then(setBrands).catch(() => { brandsRequest.current = null })
   }, [])
 
+  useEffect(() => { if (!term) loadBrands() }, [term, loadBrands])
+  const shortcuts = featuredBrands.filter(name =>
+    brands.some(item => item.slug === brandSlug(name)))
+
   useEffect(() => {
     const controller = new AbortController()
     getRecommendations(Boolean(getCurrentUser()), controller.signal)
@@ -124,18 +128,18 @@ export default function SearchPage() {
       </section></div>}
       {!term && <>
         {recent.length > 0 && <section className="catalog-search__group" aria-labelledby="recent-search-heading"><h2 id="recent-search-heading">Recently viewed</h2><ModelLinks models={recent} compact /></section>}
-        <section className="catalog-search__group" aria-labelledby="search-brands-heading">
+        {shortcuts.length > 0 && <section className="catalog-search__group" aria-labelledby="search-brands-heading">
           <div className="catalog-search__section-head">
             <h2 id="search-brands-heading">Browse by brand</h2>
             <Link className="shop-secondary" to="/brands">More brands <ArrowRight size={14} aria-hidden="true" /></Link>
           </div>
-          <ul className="catalog-search__brands">{featuredBrands.map(name => <li key={name}>
+          <ul className="catalog-search__brands">{shortcuts.map(name => <li key={name}>
             <Link to={`/brands/${brandSlug(name)}`}>
               <img src={brandLogo(name)} alt="" width="88" height="48" decoding="async" />
               <span>{name}</span>
             </Link>
           </li>)}</ul>
-        </section>
+        </section>}
         {picks.length > 0 && <section className="catalog-search__group"><h2>{picks[0].reason === 'personal' ? 'Picked for your Garage' : 'Discover models'}</h2><ModelLinks models={picks} /></section>}
       </>}
     </main>

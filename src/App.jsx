@@ -6,6 +6,7 @@ import { SmoothScrollProvider } from './providers/SmoothScroll'
 import { LoadingProvider } from './providers/LoadingProvider'
 import Marketplace from './pages/Marketplace'
 import BrandsIndex from './pages/BrandsIndex'
+import SearchPage from './pages/SearchPage'
 import PreviewSignIn from './pages/PreviewSignIn'
 import StorefrontAnalytics from './components/StorefrontAnalytics'
 import PageLoader from './components/PageLoader'
@@ -39,7 +40,6 @@ function lazyWithDeploymentRecovery(importPage) {
 // and defers parsing of heavy admin/account/product pages until needed.
 // Primary navigation destinations ship with the app shell so moving between
 // Home, Brands and Garage never blanks the page while a route chunk downloads.
-const SearchPage = lazyWithDeploymentRecovery(() => import('./pages/SearchPage'))
 const Collections = lazyWithDeploymentRecovery(() => import('./pages/Collections'))
 const ProductDetail = lazyWithDeploymentRecovery(() => import('./pages/ProductDetail'))
 const Cart       = lazyWithDeploymentRecovery(() => import('./pages/Cart'))
@@ -71,7 +71,7 @@ function LegacyHashRedirect() {
 
 export default function App() {
   return (
-    <Router>
+    <Router useTransitions={false}>
       <LegacyHashRedirect />
       {analyticsEnabled && <StorefrontAnalytics />}
       <SmoothScrollProvider>

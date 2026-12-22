@@ -32,7 +32,7 @@ export default function BrandPage() {
     let active = true
     setBrandLoading(true)
     setBrandError(false)
-    getBrands()
+    getBrands(false, { directory: 'all' })
       .then((records) => {
         const record = (Array.isArray(records) ? records : []).find((brand) => brand.slug === slug)
         if (active) setTheme(buildBrandTheme(record))
@@ -124,7 +124,9 @@ export default function BrandPage() {
             ) : products.length ? <>
               <p className="mb-3 text-sm text-[var(--shop-muted)]">{total} {total === 1 ? 'model' : 'models'}</p>
               <div className="shop-grid shop-brand-grid" data-four-columns={products.length >= 4 && products.length % 4 === 0}>{products.map(product => <ShopProductCard key={product.id} product={product} />)}</div>
-            </> : <p role="status" className="text-[var(--shop-muted)]">No models match these filters.</p>}
+            </> : <p role="status" className="text-[var(--shop-muted)]">
+              {debouncedSearch || availability !== 'all' ? 'No models match these filters.' : `No ${theme.name} models are available right now.`}
+            </p>}
           </div>
           {!productsError && totalPages > 1 && <nav aria-label="Collection pages" className="mt-8 flex items-center justify-center gap-4">
             <button type="button" disabled={loading || page <= 1} onClick={() => setPage(page - 1)} className="shop-field px-3 disabled:opacity-50">Previous</button>
