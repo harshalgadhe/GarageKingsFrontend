@@ -52,7 +52,7 @@ export default function Checkout() {
   const [now, setNow] = useState(Date.now)
   const paymentDeadline = Date.parse(order?.paymentDueAt)
   const remainingSeconds = Number.isFinite(paymentDeadline) ? Math.max(0, Math.ceil((paymentDeadline - now) / 1000)) : 0
-  const paymentExpired = Boolean(order && remainingSeconds === 0)
+  const paymentExpired = Boolean(order && (order.paymentExpired || (Number.isFinite(paymentDeadline) && remainingSeconds === 0)))
 
   useEffect(() => {
     if (!order || loading) return
@@ -137,9 +137,11 @@ export default function Checkout() {
       <div className={!order && !loading ? 'shop-order-grid' : 'min-w-0'}>
         <section className="min-w-0">
           <h1 ref={checkoutHeading} tabIndex={-1} className="shop-heading scroll-mt-20">
-            {complete ? 'Order submitted' : order?.status === 'payment_rejected' ? 'Replace payment screenshot' : order ? 'Pay by UPI' : 'Checkout'}
+            {complete ? 'Order submitted' : paymentExpired ? 'Payment window expired' : order?.status === 'payment_rejected' ? 'Replace payment screenshot' : order ? 'Pay by UPI' : 'Checkout'}
           </h1>
-          <p className="mt-3 max-w-xl text-sm leading-6 text-[var(--shop-muted)]">{order?.status === 'payment_rejected'
+          <p className="mt-3 max-w-xl text-sm leading-6 text-[var(--shop-muted)]">{paymentExpired && !complete
+            ? 'Already paid? Report the original transfer below before paying again. Stock may have been released while the order was unpaid.'
+            : order?.status === 'payment_rejected'
             ? order.rejectionReason || 'Upload a clearer screenshot of your original payment.'
             : order?.orderKind === 'garage_shipment'
             ? 'Pay the delivery charge to ship your selected Garage models together.'
@@ -152,7 +154,7 @@ export default function Checkout() {
               Wi-Fi preview using a real UPI ID. Check the recipient and amount in the app without sending money.
             </p>
           )}
-          {order && !complete && !paymentExpired && <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-[var(--shop-muted)]">
+          {order && !complete && !paymentExpired && Number.isFinite(paymentDeadline) && <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-[var(--shop-muted)]">
             {order.orderNumber && <span className="[overflow-wrap:anywhere]">Order {order.orderNumber}</span>}
             <p className="rounded-lg border border-amber-400/25 px-3 py-2">Time to upload proof <span className="ml-1 font-semibold tabular-nums text-[var(--shop-text)]">{Math.floor(remainingSeconds / 60)}:{String(remainingSeconds % 60).padStart(2, '0')}</span></p>
           </div>}
@@ -160,13 +162,23 @@ export default function Checkout() {
             <CancelUnpaidOrder order={order} className="mt-3" />
           )}
           {error && <div role="alert" className="mt-4 rounded-xl border border-red-400/20 bg-red-400/[.06] p-4 text-sm text-red-800">{error}</div>}
-          {loading ? <PageLoader label="Loading checkout…" /> : complete ? <div className="mt-8 rounded-3xl border border-emerald-400/20 bg-emerald-400/[.05] p-8"><CheckCircle2 className="text-emerald-800" /><h2 className="mt-4 text-2xl font-semibold">Payment sent for review</h2><p className="mt-2 text-sm text-[var(--shop-muted)]">Order {order?.orderNumber} is now in your order history. We’ll update the status after verifying payment.</p><button onClick={() => navigate('/account')} className="mt-6 rounded-full bg-white px-6 py-3 text-xs font-bold text-black">View account</button></div> : paymentExpired ? <div role="status" className="mt-8 space-y-3 rounded-2xl border border-amber-400/25 p-5"><h2 className="text-lg font-semibold">Payment window expired</h2><p className="text-sm text-[var(--shop-muted)]">If you already paid, report the transfer for order {order.orderNumber} below.</p><ReportLatePayment orderId={order.id} /><Link to="/marketplace" className="shop-secondary">Back to shop</Link></div> : order ? (
+          {loading ? <PageLoader label="Loading checkout…" /> : complete ? <div className="mt-8 rounded-3xl border border-emerald-400/20 bg-emerald-400/[.05] p-8"><CheckCircle2 className="text-emerald-800" /><h2 className="mt-4 text-2xl font-semibold">Payment sent for review</h2><p className="mt-2 text-sm text-[var(--shop-muted)]">Order {order?.orderNumber} is now in your order history. We’ll update the status after verifying payment.</p><button onClick={() => navigate('/account')} className="mt-6 rounded-full bg-white px-6 py-3 text-xs font-bold text-black">View account</button></div> : paymentExpired ? (
+            <section className="shop-panel mt-5 max-w-xl space-y-3 p-4" aria-label="Report a payment for this order">
+              <p className="text-sm font-semibold">Order {order.orderNumber}</p>
+              <ReportLatePayment key={order.id} orderId={order.id} initiallyOpen />
+              <Link to="/account#website-orders" className="shop-secondary">View My Orders</Link>
+            </section>
+          ) : order ? (
             <div className="shop-stage-enter mt-5 grid max-w-4xl items-start gap-4 sm:grid-cols-2">
               {order.status !== 'payment_rejected' && <PaymentInstructions upiId={order.paymentUpiId} price={order.amountDue} orderNumber={order.orderNumber} />}
               <section className="shop-panel p-4 sm:p-5" aria-labelledby="proof-heading">
                 <h2 id="proof-heading" className="text-lg font-semibold">{order.status === 'payment_rejected' ? 'Original payment proof' : '2. Upload payment proof'}</h2>
                 <p className="mb-4 mt-1 text-sm text-[var(--shop-muted)]">{order.status === 'payment_rejected' ? 'Choose a screenshot that shows the original transfer details.' : 'Choose the screenshot from your UPI app after paying.'}</p>
                 <ScreenshotUploader orderId={order.id} endpoint="payment-proof" onUploadSuccess={() => setComplete(true)} />
+                <details className="mt-4 border-t border-[var(--shop-border)] pt-3 text-sm">
+                  <summary className="min-h-11 cursor-pointer py-2 font-semibold">Already paid but running out of time?</summary>
+                  <p className="text-[var(--shop-muted)]">Upload the original screenshot if the timer is still running. If it expires, you can report the same transfer here with your screenshot and bank reference. Please don’t pay again.</p>
+                </details>
               </section>
             </div>
           ) : (
@@ -196,7 +208,9 @@ export default function Checkout() {
                   setFulfillmentMode('hold')
                   if (coupon?.scope === 'shipping') setCoupon(null)
                 }} />
-                <span>Hold in My Garage <span className="block text-xs text-[var(--shop-muted)]">Pay shipping when you request delivery.</span></span>
+                <span>Hold in My Garage <span className="block text-xs text-[var(--shop-muted)]">
+                  Pay any pre-order balance after arrival. Combine ready models into one delivery{shippingFee != null ? ` for ${money(shippingFee)}` : ''}.
+                </span></span>
               </label>
               <label className="shop-choice flex min-h-12 cursor-pointer items-center gap-3 rounded-xl border border-[var(--shop-border)] p-3 text-sm">
                 <input type="radio" name="fulfillment" disabled={!canShipNow} checked={fulfillmentMode === 'ship_now'} onChange={() => setFulfillmentMode('ship_now')} />

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { reportLatePayment } from '../../lib/db';
 
-export default function ReportLatePayment({ orderId }) {
+export default function ReportLatePayment({ orderId, initiallyOpen = false }) {
   const [sent, setSent] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -19,7 +19,7 @@ export default function ReportLatePayment({ orderId }) {
 
   if (sent) return <p role="status" className="text-sm text-emerald-800">Payment report sent. We’ll verify the transfer and update this order.</p>;
 
-  return <details className="w-full rounded-xl border border-[var(--shop-border)] bg-[var(--shop-surface)] px-3">
+  return <details open={initiallyOpen || undefined} className="w-full rounded-xl border border-[var(--shop-border)] bg-[var(--shop-surface)] px-3">
     <summary className="flex min-h-11 cursor-pointer items-center font-semibold">Report a payment</summary>
     <form onSubmit={submit} className="grid gap-3 pb-3 text-sm">
       <p className="text-[var(--shop-muted)]">If you already paid, upload your screenshot and enter the bank reference. We’ll check the transfer and whether the models are still available.</p>

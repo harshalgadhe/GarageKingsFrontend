@@ -62,8 +62,8 @@ export default function CommandBar({ filters, orderType, onOrderType, onApply, b
   const apply = (event) => {
     event.preventDefault();
     const { orderType: nextType, ...nextFilters } = draft;
-    onApply(nextFilters);
-    onOrderType(nextType);
+    onApply(nextFilters, nextType);
+    if (!searchMode) onOrderType(nextType);
     if (!desktop) close();
   };
   const fields = <>

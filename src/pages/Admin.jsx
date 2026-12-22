@@ -1215,7 +1215,17 @@ export default function Admin() {
 
   const fetchCacheRef = useRef({});
   const inventoryRequest = useRef(null);
+  const [inventoryResult, setInventoryResult] = useState(null);
 
+  const inventoryParams = (page, search) => {
+    const params = new URLSearchParams({ page: String(page), limit: '10', search });
+    if (adminTab === 'catalog') {
+      if (missingCatalogPrice) params.set('missingPrice', 'true');
+      if (missingCatalogPhoto) params.set('missingPhoto', 'true');
+    }
+    return params;
+  };
+  const visibleInventoryKey = inventoryParams(inventoryPage, inventorySearchQuery).toString();
   const isDuplicateCall = (key) => {
     const now = Date.now();
     if (fetchCacheRef.current[key] && (now - fetchCacheRef.current[key] < 300)) {
@@ -1226,15 +1236,12 @@ export default function Admin() {
   };
 
   const fetchInventory = async (page, search) => {
-    const params = new URLSearchParams({ page: String(page), limit: '10', search });
-    if (adminTab === 'catalog') {
-      if (missingCatalogPrice) params.set('missingPrice', 'true');
-      if (missingCatalogPhoto) params.set('missingPhoto', 'true');
-    }
+    const params = inventoryParams(page, search);
     const key = params.toString();
-    if (inventoryRequest.current?.key === key && Date.now() - inventoryRequest.current.startedAt < 300) return;
+    if (inventoryRequest.current?.key === key) return;
     const request = { key, startedAt: Date.now() };
     inventoryRequest.current = request;
+    setInventoryResult({ key, status: 'loading' });
     try {
       const res = await fetch(`${API_BASE_URL}/admin/products?${params}`, { credentials: 'include' });
       if (res.ok) {
@@ -1243,9 +1250,15 @@ export default function Admin() {
         setCars(data.products || []);
         setInventoryTotalPages(data.totalPages || 1);
         setInventoryTotal(data.total || 0);
+        setInventoryResult({ key, status: 'ready' });
+      } else if (request === inventoryRequest.current) {
+        setInventoryResult({ key, status: 'error' });
       }
     } catch (e) {
+      if (request === inventoryRequest.current) setInventoryResult({ key, status: 'error' });
       console.error("Error loading inventory:", e);
+    } finally {
+      if (request === inventoryRequest.current) inventoryRequest.current = null;
     }
   };
 
@@ -2045,6 +2058,7 @@ export default function Admin() {
               onMissingPriceChange={value => { setInventoryPage(1); setMissingCatalogPrice(value); }}
               onMissingPhotoChange={value => { setInventoryPage(1); setMissingCatalogPhoto(value); }}
               filteredCars={cars}
+              inventoryStatus={inventoryResult?.key === visibleInventoryKey ? inventoryResult.status : 'loading'}
               handleConvertPoToStock={product => { setArrivalError(''); setArrivalProduct(product); }}
               handleEditProduct={handleEditProduct}
               handleDeleteProduct={handleDeleteProduct}

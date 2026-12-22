@@ -75,7 +75,10 @@ export default function ShopProductCard({ product, className = '', preview = fal
       <div className="shop-card__body">
         <p className="shop-card__meta">{[product.brand, product.scale].filter(Boolean).join(' · ')}</p>
         <h3>{preview ? <span>{product.name}</span> : <Link to={path} title={product.name}>{product.name}</Link>}</h3>
-        <p className="shop-card__availability">{!inStock ? 'Out of stock' : preorder ? 'Pre-order' : 'In stock'}</p>
+        <p className="shop-card__availability">
+          {!inStock ? 'Out of stock' : preorder ? 'Pre-order' : 'In stock'}
+          {preorder && inStock && <span className="block">Est. arrival: {product.customerEta || 'To be confirmed'}</span>}
+        </p>
         {note && <div className="collector-note"><strong>Why we picked it</strong><p>{note}</p></div>}
         <div className="shop-card__purchase">
           <div className="shop-card__price">

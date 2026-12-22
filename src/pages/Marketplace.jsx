@@ -1,5 +1,5 @@
-import { useState, useEffect, useRef, useSyncExternalStore, useCallback } from 'react'
-import { ArrowRight, ShoppingBag } from 'lucide-react'
+import { useState, useEffect, useLayoutEffect, useRef, useSyncExternalStore, useCallback } from 'react'
+import { ArrowRight, ShoppingBag, X } from 'lucide-react'
 import { getCars } from '../lib/db'
 import { getBrandDirectory } from '../lib/featuredBrands'
 import { logError } from '../lib/telemetry'
@@ -20,42 +20,62 @@ function catalogOrderType(params) {
 }
 const catalogAvailability = params => params.get('availability') === 'sold-out' ? 'sold-out' : 'available'
 const catalogSort = params => ['price-asc', 'price-desc'].includes(params.get('sort')) ? params.get('sort') : 'newest'
+let lastCatalog
 
 export default function Marketplace() {
   const cartCount = useSyncExternalStore(subscribeCart, countCartModels)
-  const [cars, setCars] = useState([])
+  const location = useLocation()
+  const initial = useRef(lastCatalog && (!location.search || lastCatalog.search === location.search) ? lastCatalog : null).current
+  const [isMobile, setIsMobile] = useState(() => window.matchMedia('(max-width: 767px)').matches)
+  const cached = useRef(initial?.mobile === isMobile && Date.now() - initial.savedAt < 60_000 ? initial : null)
+  const [cars, setCars] = useState(() => cached.current?.cars || [])
   const [backendBrands, setBackendBrands] = useState([])
-  const [isLoading, setIsLoading] = useState(true)
-  const [loadedFilters, setLoadedFilters] = useState(null)
+  const [isLoading, setIsLoading] = useState(() => !cached.current)
+  const [loadedFilters, setLoadedFilters] = useState(() => cached.current?.filtersKey ?? null)
   const [error, setError] = useState('')
   const initialSearch = new URLSearchParams(window.location.search).get('search') || ''
-  const [searchQuery, setSearchQuery] = useState(initialSearch)
+  const [searchQuery, setSearchQuery] = useState(initialSearch || initial?.searchQuery || '')
   
   // Pagination & Filtering States
-  const [page, setPage] = useState(1)
-  const [isMobile, setIsMobile] = useState(() => window.matchMedia('(max-width: 767px)').matches)
+  const [page, setPage] = useState(() => cached.current?.page || 1)
   const [retry, setRetry] = useState(0)
-  const [totalPages, setTotalPages] = useState(1)
-  const [totalItems, setTotalItems] = useState(0)
+  const [totalPages, setTotalPages] = useState(() => cached.current?.totalPages || 1)
+  const [totalItems, setTotalItems] = useState(() => cached.current?.totalItems || 0)
   const [brandFilter, setBrandFilter] = useState(() => {
     const params = new URLSearchParams(window.location.search);
-    return params.get('brand') || 'All';
+    return initial?.brandFilter ?? (params.get('brand') || 'All');
   })
-  const [scaleFilter, setScaleFilter] = useState(() => new URLSearchParams(window.location.search).get('scale') || 'All')
-  const [availability, setAvailability] = useState(() => catalogAvailability(new URLSearchParams(window.location.search)))
-  const [orderType, setOrderType] = useState(() => catalogOrderType(new URLSearchParams(window.location.search)))
-  const [sort, setSort] = useState(() => catalogSort(new URLSearchParams(window.location.search)))
+  const [scaleFilter, setScaleFilter] = useState(() => initial?.scaleFilter ?? (new URLSearchParams(location.search).get('scale') || 'All'))
+  const [availability, setAvailability] = useState(() => initial?.availability ?? catalogAvailability(new URLSearchParams(location.search)))
+  const [orderType, setOrderType] = useState(() => initial?.orderType ?? catalogOrderType(new URLSearchParams(location.search)))
+  const [sort, setSort] = useState(() => initial?.sort ?? catalogSort(new URLSearchParams(location.search)))
 
   const brandsRequest = useRef(null)
   const catalog = useRef(null)
-  const sentinel = useRef(null)
-  const location = useLocation()
+  const previousSearch = useRef(location.search)
+  const snapshot = useRef(null)
+  const loadedAt = useRef(cached.current?.savedAt || 0)
   const navigate = useNavigate()
   const filtersKey = JSON.stringify([brandFilter, scaleFilter, searchQuery, availability, orderType, sort])
   const filterLoading = loadedFilters !== null && loadedFilters !== filtersKey
   const pageLoading = isLoading && (!isMobile || page === 1)
   const updatingResults = pageLoading || filterLoading
   const showOpening = (page === 1 || isMobile) && !searchQuery
+  useLayoutEffect(() => {
+    snapshot.current = { search: location.search, mobile: isMobile, cars: loadedFilters === filtersKey ? cars : [],
+      page: isLoading || error || loadedFilters !== filtersKey ? Math.max(1, isMobile && loadedFilters === filtersKey ? page - 1 : 1) : page,
+      totalPages, totalItems, filtersKey, brandFilter, scaleFilter, availability, orderType, sort, searchQuery,
+      savedAt: loadedFilters === filtersKey && cars.length ? loadedAt.current : 0 }
+  })
+  useLayoutEffect(() => () => {
+    lastCatalog = { ...snapshot.current, scroll: window.scrollY }
+  }, [])
+  useEffect(() => {
+    const scroll = cached.current?.scroll
+    if (!scroll) return
+    const frame = requestAnimationFrame(() => window.scrollTo({ top: scroll, behavior: 'instant' }))
+    return () => cancelAnimationFrame(frame)
+  }, [])
 
   useEffect(() => {
     const media = window.matchMedia('(max-width: 767px)')
@@ -68,6 +88,8 @@ export default function Marketplace() {
   }, [])
 
   useEffect(() => {
+    if (location.search === previousSearch.current) return
+    previousSearch.current = location.search
     const params = new URLSearchParams(location.search)
     const nextSearch = params.get('search') || ''
     setSearchQuery(nextSearch)
@@ -88,6 +110,8 @@ export default function Marketplace() {
   useEffect(() => { if (showOpening) loadBrands() }, [showOpening, loadBrands])
 
   useEffect(() => {
+    if (cached.current?.filtersKey === filtersKey && cached.current.page === page && cached.current.mobile === isMobile && retry === 0) return
+    cached.current = null
     const controller = new AbortController()
     async function load() {
       setIsLoading(true)
@@ -111,6 +135,7 @@ export default function Marketplace() {
         const carData = await getCars(params)
 
         if (controller.signal.aborted) return
+        loadedAt.current = Date.now()
 
         const rawProducts = (carData.products || []).map(p => ({
           ...p,
@@ -141,15 +166,6 @@ export default function Marketplace() {
     return () => controller.abort()
   }, [page, brandFilter, scaleFilter, searchQuery, availability, orderType, sort, isMobile, retry, filtersKey])
 
-  useEffect(() => {
-    if (!isMobile || isLoading || error || page >= totalPages || !sentinel.current || !('IntersectionObserver' in window)) return
-    const observer = new IntersectionObserver(([entry]) => {
-      if (entry.isIntersecting) setPage(current => current === page ? current + 1 : current)
-    }, { rootMargin: '0px 0px 160px' })
-    observer.observe(sentinel.current)
-    return () => observer.disconnect()
-  }, [isMobile, isLoading, error, page, totalPages])
-
   function changePage(nextPage) {
     setPage(nextPage)
     catalog.current?.focus()
@@ -166,6 +182,13 @@ export default function Marketplace() {
     setSearchQuery('');
     setPage(1);
   };
+  const applied = [
+    orderType !== 'all' && [orderType === 'pre-order' ? 'Pre-orders' : 'In stock', () => setOrderType('all')],
+    brandFilter !== 'All' && [brandFilter, () => setBrandFilter('All')],
+    scaleFilter !== 'All' && [scaleFilter, () => setScaleFilter('All')],
+    sort !== 'newest' && [sort === 'price-asc' ? 'Price: low to high' : 'Price: high to low', () => setSort('newest')],
+    availability === 'sold-out' && ['Sold-out models only', () => setAvailability('available')],
+  ].filter(Boolean)
 
   return (
     <div className="shop-page garage-storefront shop-floor shop-warm min-h-[100svh] pt-16">
@@ -207,6 +230,14 @@ export default function Marketplace() {
           <h2>{searchQuery ? `Results for “${searchQuery}”` : 'Latest models'}</h2>
           <p role="status">{updatingResults ? 'Updating results…' : `${totalItems} ${totalItems === 1 ? 'model' : 'models'}`}</p>
         </div>
+        {applied.length > 0 && <ul aria-label="Applied filters" className="mb-3 flex flex-wrap gap-2">
+          {applied.map(([label, remove], index) => <li key={`${index}-${label}`}>
+            <button type="button" aria-label={`Remove ${label} filter`} onClick={() => { remove(); setPage(1) }}
+              className="shop-secondary min-h-11 max-w-[85vw] gap-1.5 px-3 text-sm">
+              <span className="truncate">{label}</span><X size={14} className="shrink-0" aria-hidden="true" />
+            </button>
+          </li>)}
+        </ul>}
         {error && (!isMobile || page === 1 || !cars.length) ? (
           <div className="text-center py-20">
             <div className="garage-empty inline-block max-w-lg rounded-xl p-6">
@@ -242,7 +273,7 @@ export default function Marketplace() {
 
             {/* Pagination Controls */}
             {isMobile && (page < totalPages || isLoading || error) && (
-              <div ref={sentinel} className="mt-6 flex flex-col items-center gap-2 text-sm">
+              <div className="mt-6 flex flex-col items-center gap-2 text-sm">
                 {error && <p role="status">More models could not be loaded.</p>}
                 {isLoading ? <div className="flex min-h-11 items-center gap-2" role="status"><span className="shop-loading__spinner" aria-hidden="true" /> Loading more models…</div> : <button type="button" className="shop-field px-4"
                   onClick={() => error ? setRetry(value => value + 1) : setPage(current => current === page ? current + 1 : current)}>

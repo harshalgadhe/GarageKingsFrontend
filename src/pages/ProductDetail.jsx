@@ -10,7 +10,7 @@ import PageLoader from '../components/PageLoader'
 import { CONTACT, createProductEnquiryUrl } from '../data/content'
 import { getCars, getProduct } from '../lib/db'
 import ProductPhotoPlaceholder from '../components/common/ProductPhotoPlaceholder'
-import { trackProductAnalytics } from '../lib/analytics'
+import { trackProductAnalytics, trackShoppingClick } from '../lib/analytics'
 import { addModelToCart, readCart, subscribeCart, writeCart } from '../lib/cart'
 import { logError } from '../lib/telemetry'
 import { rememberViewedModel } from '../lib/recentlyViewed'
@@ -151,13 +151,33 @@ export default function ProductDetail() {
     return result
   }, [product, variant])
 
+  const photoDetails = useMemo(() => {
+    const sources = [...(product?.images || []), ...(variant.images || [])]
+    return new Map(sources.filter(image => image && typeof image === 'object').map(image => [imageUrl(image), image]))
+  }, [product, variant])
+  const photoStrip = useRef(null)
   useEffect(() => setActiveImage(images[0] || null), [images])
+  useEffect(() => {
+    const strip = photoStrip.current
+    const selected = strip?.querySelector('[aria-pressed="true"]')
+    if (!selected) return
+    const viewport = strip.getBoundingClientRect()
+    const item = selected.getBoundingClientRect()
+    if (item.left < viewport.left) strip.scrollLeft += item.left - viewport.left
+    if (item.right > viewport.right) strip.scrollLeft += item.right - viewport.right
+  }, [activeImage])
+
+  function selectPhoto(image) {
+    if (image === activeImage) return
+    trackShoppingClick('product_gallery')
+    setActiveImage(image)
+  }
 
   const changeImage = (direction) => {
     if (images.length < 2) return
     const currentIndex = Math.max(0, images.indexOf(activeImage))
     const nextIndex = (currentIndex + direction + images.length) % images.length
-    setActiveImage(images[nextIndex])
+    selectPhoto(images[nextIndex])
   }
 
   const handleGalleryTouchStart = (event) => {
@@ -213,8 +233,8 @@ export default function ProductDetail() {
   const balance = Math.max(0, total - deposit)
   const modelId = product.sku || ''
   const activePhotoIndex = Math.max(0, images.indexOf(activeImage))
-  const visibleDotCount = 5
-  const firstVisibleDot = Math.max(0, Math.min(activePhotoIndex - 2, images.length - visibleDotCount))
+  const activePhotoDescription = String(photoDetails.get(activeImage)?.alt || '').trim()
+    || `${product.name}, photo ${activePhotoIndex + 1} of ${images.length}`
   const description = product.description?.trim()
   const hasDescription = Boolean(description && description.toLowerCase() !== product.name?.trim().toLowerCase())
 
@@ -235,7 +255,7 @@ export default function ProductDetail() {
     <div className="shop-page shop-floor shop-warm product-detail-page min-h-[100svh] pt-16">
       <Navigation shopFloor />
 
-      <main className={canPurchase ? 'product-with-purchase-bar' : undefined}>
+      <main className={canPurchase ? `product-with-purchase-bar${preOrder ? ' product-with-preorder-bar' : ''}` : undefined}>
         <div className="shop-wrap hidden pb-3 lg:block">
           <Link to="/marketplace" className="shop-back"><ArrowLeft size={15} aria-hidden="true" /> Back to shop</Link>
         </div>
@@ -253,7 +273,7 @@ export default function ProductDetail() {
               >
                 {activeImage && activeImage !== failedImage ? (
                   <div key={activeImage} className="model-photo-enter flex max-h-full max-w-full overflow-hidden rounded-xl">
-                    <img src={activeImage} alt={`${product.brand || ''} ${product.name}`} onError={() => setFailedImage(activeImage)} draggable="false" className="block max-h-full max-w-full object-contain" />
+                    <img src={activeImage} alt={activePhotoDescription} onError={() => setFailedImage(activeImage)} draggable="false" className="block max-h-full max-w-full object-contain" />
                   </div>
                 ) : (
                   <ProductPhotoPlaceholder />
@@ -261,21 +281,19 @@ export default function ProductDetail() {
               </div>
             </div>
 
-            <div className="product-gallery-controls relative mt-2 grid min-h-11 grid-cols-[1fr_minmax(0,auto)_1fr] items-center gap-1">
+            <div className="product-gallery-controls relative mt-2 grid min-h-11 grid-cols-[minmax(0,1fr)_auto] items-center gap-2 sm:grid-cols-[1fr_minmax(0,auto)_1fr]">
               {images.length > 1 && (
-                <div role="group" aria-label="Product photos" className="product-gallery-strip col-start-2 flex max-w-full items-center overflow-x-auto sm:gap-2 sm:px-1 sm:py-1">
+                <div ref={photoStrip} role="group" aria-label="Product photos" className="product-gallery-strip flex min-w-0 max-w-full items-center gap-1 overflow-x-auto p-1 sm:col-start-2 sm:gap-2">
                   {images.map((image, index) => (
-                    <button key={image} type="button" onClick={() => setActiveImage(image)}
-                      className="product-gallery-option grid shrink-0 grid-rows-[minmax(0,1fr)] place-items-center overflow-hidden sm:h-14 sm:w-16 sm:rounded-lg sm:border sm:bg-white sm:p-1"
-                      data-mobile-dot={index >= firstVisibleDot && index < firstVisibleDot + visibleDotCount}
-                      aria-label={`View image ${index + 1}`} aria-pressed={activeImage === image}>
-                      <span className="product-gallery-dot rounded-full sm:hidden" aria-hidden="true" />
-                      <img src={image} alt="" loading="lazy" decoding="async" className="hidden h-full max-h-full min-h-0 w-full object-contain sm:block" />
+                    <button key={image} type="button" onClick={() => selectPhoto(image)}
+                      className="product-gallery-option grid size-11 shrink-0 grid-rows-[minmax(0,1fr)] place-items-center overflow-hidden rounded-lg border bg-white p-1 sm:h-14 sm:w-16"
+                      aria-label={`View photo ${index + 1} of ${images.length}`} aria-pressed={activeImage === image}>
+                      <img src={photoDetails.get(image)?.thumbnailUrl || photoDetails.get(image)?.mediumUrl || image} alt="" loading="lazy" decoding="async" className="h-full min-h-0 w-full object-contain" />
                     </button>
                   ))}
                 </div>
               )}
-              <div className="col-start-3 row-start-1 justify-self-end"><ShareModel key={product.id} name={product.name} /></div>
+              <div className="col-start-2 row-start-1 justify-self-end sm:col-start-3"><ShareModel key={product.id} name={product.name} /></div>
             </div>
           </motion.div>
 
@@ -333,16 +351,22 @@ export default function ProductDetail() {
                 <dt className="text-[var(--shop-muted)]">Estimated arrival</dt>
                 <dd className="break-words font-semibold">{eta || 'To be confirmed'}</dd>
               </dl>}
+              {preOrder && canPurchase && <p className="mt-2 text-sm leading-relaxed text-[var(--shop-muted)]">
+                Pay the deposit now and any remaining balance after the model arrives. Delivery is paid separately when you request shipping from My Garage. Arrival estimates can change. See our <Link to="/policies" className="font-semibold underline underline-offset-2">cancellation and refund policy</Link>.
+              </p>}
               {canPurchase && <>
                 <div className="mt-4 flex items-center justify-between gap-3">
                   <span className="text-sm font-semibold">Quantity</span>
-                <div className="product-quantity grid h-11 w-28 min-w-0 grid-cols-[minmax(1.65rem,1fr)_auto_minmax(1.65rem,1fr)] items-center rounded-xl border border-[var(--shop-border)] bg-[#fffdf8] text-center text-sm font-semibold" role="group" aria-label="Quantity" data-order-tour="quantity">
+                <div className="product-quantity grid h-[46px] w-32 min-w-0 grid-cols-[44px_1fr_44px] items-center rounded-xl border border-[var(--shop-border)] bg-[#fffdf8] text-center text-sm font-semibold" role="group" aria-label="Quantity" data-order-tour="quantity">
                   <button type="button" aria-label="Decrease quantity" className="grid h-full place-items-center disabled:opacity-35" disabled={quantity === 1} onClick={() => setRequestedQuantity(quantity - 1)}><Minus size={16} aria-hidden="true" /></button>
                   <output aria-live="polite" className="min-w-4 tabular-nums">{quantity}</output>
                   <button type="button" aria-label="Increase quantity" className="grid h-full place-items-center disabled:opacity-35" disabled={quantity >= quantityLimit} onClick={() => setRequestedQuantity(quantity + 1)}><Plus size={16} aria-hidden="true" /></button>
                 </div>
                 </div>
                 <div className="product-purchase-bar grid grid-cols-2 items-center gap-2 max-lg:fixed max-lg:inset-x-0 max-lg:bottom-[calc(64px+var(--gk-dock-inset))] max-lg:z-[81] max-lg:border-t max-lg:border-[var(--shop-border)] max-lg:bg-[#fffcf6] max-lg:px-2.5 max-lg:py-2 lg:mt-3">
+              {preOrder && <p className="col-span-full text-xs leading-snug text-[var(--shop-muted)] lg:hidden">
+                {money(deposit * quantity)} deposit · {money(balance * quantity, true)} on arrival · {money(total * quantity)} total
+              </p>}
               <Link to="/cart" data-order-tour="add" onClick={event => {
                 if (cartQuantity !== null) {
                   if (cartQuantity !== quantity) {

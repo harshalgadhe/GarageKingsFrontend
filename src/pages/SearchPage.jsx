@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { ArrowRight } from 'lucide-react'
-import { Link, useLocation, useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate, useNavigationType, useSearchParams } from 'react-router-dom'
 import Navigation from '../components/Navigation'
 import Footer from '../components/Footer'
 import ModelThumbnail from '../components/account/ModelThumbnail'
@@ -12,8 +12,9 @@ import { readRecentlyViewed } from '../lib/recentlyViewed'
 
 const money = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 2 })
 const priceLabel = value => money.format(value).replace(/\.00$/, '')
+const resultPositions = new Map()
 
-function ModelLinks({ models, compact = false, showPrice = false }) {
+function ModelLinks({ models, compact = false, showPrice = false, onOpenModel }) {
   return <ul className={`catalog-search__list${compact ? ' catalog-search__list--recent' : ''}${showPrice ? ' catalog-search__list--results' : ''}`}>
     {models.map(model => {
       const preorder = model.isPrebook || model.status === 'Pre-Order'
@@ -21,14 +22,15 @@ function ModelLinks({ models, compact = false, showPrice = false }) {
       const price = Number(model.price ?? model.sellingPrice)
       const deposit = Number(model.deposit ?? model.poAmount ?? model.prebookDepositAmount)
       return <li key={model.id}>
-        <Link to={`/product/${encodeURIComponent(model.id)}`} title={model.name}>
+        <Link to={`/product/${encodeURIComponent(model.id)}`} title={model.name} onClick={onOpenModel}>
           <ModelThumbnail item={model} />
           {showPrice ? <div className="min-w-0">
             <span className="block font-semibold">{model.name}</span>
             <span className="mt-1 block text-xs text-[var(--shop-muted)]">{soldOut ? 'Sold out' : preorder ? 'Pre-order' : 'In stock'}</span>
             {price > 0 && <span className="mt-1 block text-sm font-semibold">
-              {preorder && !soldOut && deposit > 0 && deposit <= price ? `${priceLabel(deposit)} deposit today` : priceLabel(price)}
+              {preorder && !soldOut && deposit > 0 && deposit <= price ? `${priceLabel(price)} total · ${priceLabel(deposit)} deposit` : priceLabel(price)}
             </span>}
+            {preorder && model.customerEta && <span className="mt-1 block text-xs">Est. arrival {model.customerEta}</span>}
           </div> : <span>{model.name}</span>}
         </Link>
       </li>
@@ -38,18 +40,52 @@ function ModelLinks({ models, compact = false, showPrice = false }) {
 
 export default function SearchPage() {
   const navigate = useNavigate()
-  const { state } = useLocation()
-  const [query, setQuery] = useState('')
+  const { state, key } = useLocation()
+  const navigationType = useNavigationType()
+  const [params, setParams] = useSearchParams()
+  const query = params.get('search') || ''
   const [recent] = useState(readRecentlyViewed)
   const [matches, setMatches] = useState(null)
   const [picks, setPicks] = useState([])
-  const [filters, setFilters] = useState(defaultCatalogFilters)
-  const [orderType, setOrderType] = useState('all')
+  const sortParam = params.get('sort')
+  const filters = {
+    brand: params.get('brand') || 'All',
+    scale: params.get('scale') || 'All',
+    sort: ['price-asc', 'price-desc'].includes(sortParam) ? sortParam : 'newest',
+    availability: params.get('availability') === 'sold-out' ? 'sold-out' : 'available',
+  }
+  const typeParam = params.get('orderType')
+  const orderType = ['in-stock', 'pre-order'].includes(typeParam) ? typeParam : 'all'
   const [brands, setBrands] = useState([])
   const brandsRequest = useRef(null)
   const term = query.trim()
   const { brand, scale, sort, availability } = filters
   const requestKey = JSON.stringify([term, brand, scale, sort, availability, orderType])
+  function updateSearch(nextQuery, nextFilters = filters, nextType = orderType) {
+    const next = new URLSearchParams()
+    if (nextQuery) next.set('search', nextQuery)
+    for (const [field, value] of Object.entries(nextFilters)) {
+      if (value !== defaultCatalogFilters[field]) next.set(field, value)
+    }
+    if (nextType !== 'all') next.set('orderType', nextType)
+    setParams(next, { replace: true })
+  }
+
+  function rememberResultPosition(event) {
+    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+    resultPositions.clear()
+    resultPositions.set(key, window.scrollY)
+  }
+
+  useEffect(() => {
+    if (navigationType !== 'POP' || matches?.key !== requestKey || !resultPositions.has(key)) return
+    const position = resultPositions.get(key)
+    const frame = requestAnimationFrame(() => {
+      window.scrollTo({ top: position, behavior: 'instant' })
+      resultPositions.delete(key)
+    })
+    return () => cancelAnimationFrame(frame)
+  }, [key, matches, navigationType, requestKey])
   const loadBrands = useCallback(() => {
     if (brandsRequest.current) return
     brandsRequest.current = getBrandDirectory().then(setBrands).catch(() => { brandsRequest.current = null })
@@ -103,12 +139,12 @@ export default function SearchPage() {
   }
 
   return <div className="shop-page shop-floor shop-warm flex min-h-[100svh] flex-col pt-16">
-    <Navigation shopFloor searchField={{ query, setQuery, submit, autoFocus: state?.focusSearch === true }} />
+    <Navigation shopFloor searchField={{ query, setQuery: updateSearch, submit, autoFocus: navigationType !== 'POP' && state?.focusSearch === true }} />
     <main className="shop-wrap catalog-search-page dock-aware-content flex-1 pb-10">
       <h1 className="sr-only">Search models</h1>
-      {term && <div className="catalog-search-layout"><CommandBar searchMode filters={filters} orderType={orderType} onOrderType={setOrderType}
-        onApply={setFilters} brands={brands} onOpenBrands={loadBrands}
-        onClear={() => { setFilters(defaultCatalogFilters); setOrderType('all') }} />
+      {term && <div className="catalog-search-layout"><CommandBar searchMode filters={filters} orderType={orderType} onOrderType={value => updateSearch(query, filters, value)}
+        onApply={(value, type) => updateSearch(query, value, type)} brands={brands} onOpenBrands={loadBrands}
+        onClear={() => updateSearch(query, defaultCatalogFilters, 'all')} />
       <section className="catalog-search__group" aria-labelledby="matching-models">
         <h2 id="matching-models">Matching models</h2>
         {matches?.key !== requestKey ? <p role="status">Searching…</p>
@@ -119,8 +155,8 @@ export default function SearchPage() {
                 ? `Showing ${matches.items.length} of ${matches.total.toLocaleString()} models`
                 : `${matches.items.length} ${matches.items.length === 1 ? 'model' : 'models'}`}
             </p>
-            <ModelLinks models={matches.items} showPrice />
-            {matches.total > matches.items.length && <Link to={fullResultsUrl()} className="shop-primary mt-4 w-full sm:w-fit">
+            <ModelLinks models={matches.items} showPrice onOpenModel={rememberResultPosition} />
+            {matches.total > matches.items.length && <Link to={fullResultsUrl()} onClick={rememberResultPosition} className="shop-primary mt-4 w-full sm:w-fit">
               Show all {matches.total.toLocaleString()} models <ArrowRight size={16} aria-hidden="true" />
             </Link>}
           </>

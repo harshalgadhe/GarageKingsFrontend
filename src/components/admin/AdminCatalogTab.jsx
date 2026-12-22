@@ -19,6 +19,7 @@ export default function AdminCatalogTab({
   onMissingPriceChange,
   onMissingPhotoChange,
   filteredCars,
+  inventoryStatus,
   handleConvertPoToStock,
   handleEditProduct,
   handleDeleteProduct,
@@ -460,8 +461,15 @@ export default function AdminCatalogTab({
           </fieldset>
 
           {/* Marketplace-style catalog grid */}
-          <div className="grid gap-3 md:grid-cols-2 md:gap-4 2xl:grid-cols-3">
-            {filteredCars.length === 0 ? (
+          <div className="grid gap-3 md:grid-cols-2 md:gap-4 2xl:grid-cols-3" aria-busy={inventoryStatus === 'loading'}>
+            {inventoryStatus === 'loading' ? (
+              <p role="status" className="col-span-full py-8 text-center text-sm text-[var(--shop-muted)]">Loading products…</p>
+            ) : inventoryStatus === 'error' ? (
+              <div role="alert" className="col-span-full space-y-3 py-8 text-center text-sm">
+                <p>Products couldn’t be loaded.</p>
+                <button type="button" className="shop-secondary" onClick={onCatalogChanged}>Try again</button>
+              </div>
+            ) : filteredCars.length === 0 ? (
               <div className="rounded-2xl border border-dashed border-[var(--shop-border)] bg-[var(--shop-surface)] px-5 py-10 text-center">
                 <p className="text-sm font-semibold text-[var(--shop-text)]">No products found</p>
                 <p className="mt-1 text-xs text-[var(--shop-muted)]">Change the filters or search by another name, product code, or brand.</p>

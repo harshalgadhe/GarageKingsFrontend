@@ -160,7 +160,8 @@ async function orderRequest(path, options = {}) {
 export async function prepareCheckout(buyNow, orderId) {
   const orders = await orderRequest('/orders/my?includeBalances=false');
   if (orderId) {
-    const selected = orders.find(item => item.id === orderId && ['payment_pending', 'payment_rejected'].includes(item.status));
+    const selected = orders.find(item => item.id === orderId &&
+      (item.paymentExpired === true || ['payment_pending', 'payment_rejected'].includes(item.status)));
     if (!selected) throw new Error('This payment is no longer open. Check the latest status in My Orders.');
     return { order: selected, items: [] };
   }
