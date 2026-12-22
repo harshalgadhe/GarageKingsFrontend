@@ -115,7 +115,7 @@ export default {
           headers: { accept: 'application/json' },
           signal: AbortSignal.timeout(5000),
         }),
-        fetch(new URL('/index.html', requestUrl), { signal: AbortSignal.timeout(5000) }),
+        fetch(new URL('/storefront-html/shell.html', requestUrl), { signal: AbortSignal.timeout(5000) }),
       ]);
       if (!app.ok) throw new Error('Storefront shell unavailable');
       const shell = await app.text();

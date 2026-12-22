@@ -19,7 +19,6 @@
   ],
   "rewrites": [
     { "source": "/sitemap.xml", "destination": "/api/sitemap" },
-    { "source": "/", "destination": "/storefront-html/home.html" },
     { "source": "/:page(brands|collections|help|policies)", "destination": "/storefront-html/:page.html" },
     {
       "source": "/product/:id",
@@ -31,7 +30,7 @@
     },
     {
       "source": "/(.*)",
-      "destination": "/index.html"
+      "destination": "/storefront-html/shell.html"
     }
   ]
 }

@@ -83,8 +83,12 @@ export function storefrontSeo() {
       if (!shell.includes('<div id="root"></div>')) throw new Error('Storefront shell is missing its root')
       const directory = resolve(outputDirectory, 'storefront-html')
       await mkdir(directory, { recursive: true })
-      await Promise.all(Object.entries(pages).map(([key, page]) =>
-        writeFile(resolve(directory, `${key}.html`), render(shell, page))))
+      await Promise.all([
+        writeFile(resolve(directory, 'shell.html'), shell),
+        writeFile(resolve(outputDirectory, 'index.html'), render(shell, pages.home)),
+        ...Object.entries(pages).filter(([key]) => key !== 'home').map(([key, page]) =>
+          writeFile(resolve(directory, `${key}.html`), render(shell, page))),
+      ])
     },
   }
 }
