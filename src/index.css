@@ -1305,6 +1305,14 @@ h1, h2, h3, h4, h5, h6 {
 .storefront-navbar-search input { width: 100%; min-width: 0; background: transparent; }
 .shop-page .storefront-navbar-search input:focus-visible { outline: none; }
 .shop-page .storefront-navbar-search--active:has(input:focus-visible) { border-color: #897767; }
+
+/* iOS zooms focused form controls whose text is smaller than 16px. */
+@media (max-width: 1023px) and (pointer: coarse) {
+  .shop-page :is(input, select, textarea),
+  .storefront-navbar-search input {
+    font-size: max(16px, 1rem);
+  }
+}
 .catalog-model-type { display: grid; gap: .15rem; margin: 0 0 .9rem; padding: 0; border: 0; }
 .catalog-model-type legend { margin-bottom: .3rem; font-size: .85rem; font-weight: 650; }
 .catalog-model-type label { display: flex; min-height: 36px; align-items: center; gap: .55rem; font-size: .875rem; }
