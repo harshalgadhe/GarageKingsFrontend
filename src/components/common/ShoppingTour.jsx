@@ -1,15 +1,18 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useSyncExternalStore } from 'react'
 import { createPortal } from 'react-dom'
 import { ArrowRight, Map } from 'lucide-react'
-import { useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
+import { analyticsEnabled, getAnalyticsPreference, subscribeAnalyticsPreference } from '../../lib/analytics'
+import { readCart, subscribeCart, writeCart } from '../../lib/cart'
+import { isShoppingTourActive, tourActiveKey, tourItemKey, tourProductKey } from '../../lib/shoppingTour'
 
 const dismissedKey = 'gk-shopping-tour-dismissed'
-const activeKey = 'gk-shopping-tour-active'
 const openModel = { selector: '.shop-grid a.shop-card__media', title: 'Open a model', text: 'Tap a product photo to see its price, availability, and photos.' }
 const pickQuantity = { selector: '[data-order-tour="quantity"]', title: 'Choose a quantity', text: 'Use the minus and plus buttons to choose how many you want.' }
 const addToCart = { selector: '[data-order-tour="add"]', title: 'Add the model to your cart', text: 'Tap the highlighted button to review your selection in the cart.' }
 const checkout = { selector: '[data-order-tour="checkout"]', title: 'Go to checkout', text: 'Review your cart, then tap Proceed to Checkout. Sign in if prompted.' }
 const delivery = { selector: '[data-order-tour="delivery"]', title: 'Choose how to receive your models', text: 'Ship eligible models now, or hold them in My Garage. At payment, follow the UPI instructions and upload your screenshot for review.' }
+const steps = [openModel, pickQuantity, addToCart, checkout, delivery]
 
 function positionOf(element) {
   const { left, top, right, bottom } = element.getBoundingClientRect()
@@ -32,27 +35,62 @@ function tourViewport() {
 
 export default function ShoppingTour({ pathname }) {
   const navigate = useNavigate()
+  const { search } = useLocation()
   const [invitationBottom, setInvitationBottom] = useState(16)
   const onCatalog = pathname === '/' || pathname === '/marketplace'
   const onProduct = pathname.startsWith('/product/')
-  const [active, setActive] = useState(() => sessionStorage.getItem(activeKey) === '1')
+  const [active, setActive] = useState(isShoppingTourActive)
   const [dismissed, setDismissed] = useState(() => localStorage.getItem(dismissedKey) === '1')
   const [quantitySeen, setQuantitySeen] = useState(false)
   const [target, setTarget] = useState(null)
   const step = onCatalog ? openModel : onProduct ? (quantitySeen ? addToCart : pickQuantity)
     : pathname === '/cart' ? checkout : pathname === '/checkout' ? delivery : null
+  const analyticsPreference = useSyncExternalStore(subscribeAnalyticsPreference, getAnalyticsPreference)
+  const waitingForCookies = analyticsEnabled && !analyticsPreference && !active
+  const atSignInGate = pathname === '/account' && /^\/checkout(?:\?|$)/.test(new URLSearchParams(search).get('returnTo') || '')
+  const canRemoveTourItem = useSyncExternalStore(subscribeCart, () => Boolean(tourCartItem()))
+
+  function tourCartItem() {
+    try {
+      const saved = JSON.parse(sessionStorage.getItem(tourItemKey) || 'null')
+      return saved && readCart().find(item => item.id === saved.id && item.quantity === saved.quantity)
+    } catch { return null }
+  }
+
+  function goBack() {
+    const product = sessionStorage.getItem(tourProductKey) || ''
+    if (step === addToCart) setQuantitySeen(false)
+    else if (step === delivery) navigate('/cart')
+    else if (step === checkout && /^\/product\/[a-z0-9-]+$/i.test(product)) navigate(product)
+    else navigate('/marketplace')
+  }
 
   function finish() {
-    sessionStorage.removeItem(activeKey)
+    sessionStorage.removeItem(tourActiveKey)
+    sessionStorage.removeItem(tourProductKey)
+    sessionStorage.removeItem(tourItemKey)
     localStorage.setItem(dismissedKey, '1')
     setActive(false)
     setDismissed(true)
   }
 
+  function removeItemAndFinish() {
+    const item = tourCartItem()
+    if (item) writeCart(readCart().filter(cartItem => cartItem.id !== item.id))
+    finish()
+    if (item && pathname === '/checkout') navigate('/cart', { replace: true })
+  }
+
+  useEffect(() => {
+    if (active && onProduct) sessionStorage.setItem(tourProductKey, pathname)
+  }, [active, onProduct, pathname])
+
   useEffect(() => {
     function syncDismissal(event) {
       if (event.key === dismissedKey && event.newValue === '1') {
-        sessionStorage.removeItem(activeKey)
+        sessionStorage.removeItem(tourActiveKey)
+        sessionStorage.removeItem(tourProductKey)
+        sessionStorage.removeItem(tourItemKey)
         setActive(false)
         setDismissed(true)
       }
@@ -62,7 +100,7 @@ export default function ShoppingTour({ pathname }) {
   }, [])
 
   useEffect(() => {
-    if (!active || !step) return
+    if (!active || !step || waitingForCookies) return
     let element
     function measure() {
       const next = document.querySelector(step.selector)
@@ -96,7 +134,7 @@ export default function ShoppingTour({ pathname }) {
       window.removeEventListener('resize', measure)
       window.removeEventListener('keydown', onKey)
     }
-  }, [active, step])
+  }, [active, step, waitingForCookies])
 
   const box = target?.step === step ? target : null
   const showInvitation = !active || !step || !box
@@ -118,7 +156,7 @@ export default function ShoppingTour({ pathname }) {
     }
   }, [showInvitation, dismissed])
 
-  if (dismissed) return null
+  if (dismissed || atSignInGate || waitingForCookies) return null
   const inView = box && box.bottom > box.safeTop && box.top < box.safeBottom
   const highlightTop = inView ? Math.max(box.top - 3, box.safeTop) : 0
   const highlightBottom = inView ? Math.min(box.bottom + 3, box.safeBottom) : 0
@@ -134,14 +172,15 @@ export default function ShoppingTour({ pathname }) {
       <span className="shopping-guide__icon" aria-hidden="true"><Map size={20} /></span>
       <div className="shopping-guide__copy">
         <h2 id="shopping-guide-title">{active ? 'Ordering tour in progress' : 'First time ordering?'}</h2>
-        <p>{active ? 'Return to the highlighted control to continue.' : 'Follow a quick tour from choosing a model to checkout.'}</p>
+        <p>{active && step ? 'This step will appear when its controls are ready.' : active ? 'Continue from your current step.' : 'Walk through ordering. Adding a model puts a real item in your cart.'}</p>
       </div>
-      <button type="button" className="shopping-tour-start" onClick={() => {
-        sessionStorage.setItem(activeKey, '1')
-        if (onCatalog || onProduct) setActive(true)
+      {(!active || !step) && <button type="button" className="shopping-tour-start" onClick={() => {
+        sessionStorage.setItem(tourActiveKey, '1')
+        if (step) setActive(true)
         else navigate('/marketplace')
-      }}>{active ? 'Resume tour' : 'Start tour'} <ArrowRight size={16} aria-hidden="true" /></button>
-      <button type="button" className="shopping-guide__dismiss" onClick={finish}>Dismiss</button>
+      }}>{active ? 'Resume tour' : 'Start tour'} <ArrowRight size={16} aria-hidden="true" /></button>}
+      <button type="button" className="shopping-guide__dismiss" onClick={finish}>{active ? 'Skip tour' : 'Dismiss'}</button>
+      {active && canRemoveTourItem && <button type="button" className="shopping-guide__remove min-h-11 text-sm font-semibold" onClick={removeItemAndFinish}>Remove tour item and exit</button>}
     </aside>, document.body)}
     {active && box && createPortal(<>
       {inView && <div className="shopping-tour-highlight" aria-hidden="true" style={{
@@ -155,13 +194,16 @@ export default function ShoppingTour({ pathname }) {
           : { top: box?.safeTop ?? 80 }),
       }}>
         <div aria-live="polite">
+          <p>Step {steps.indexOf(step) + 1} of {steps.length}</p>
           <h2>{step.title}</h2>
           <p>{step.text}</p>
         </div>
         <div className="shopping-tour-actions">
-          <button type="button" onClick={finish}>{step === delivery && box ? 'Done' : 'End tour'}</button>
+          {step !== openModel && <button type="button" onClick={goBack}>Back</button>}
+          <button type="button" onClick={finish}>{step === delivery ? 'Done' : 'Skip tour'}</button>
           {step === pickQuantity && box && <button type="button" className="shopping-tour-next" onClick={() => setQuantitySeen(true)}>Next</button>}
         </div>
+        {canRemoveTourItem && <button type="button" className="min-h-11 text-sm" onClick={removeItemAndFinish}>Remove tour item and exit</button>}
       </section>
     </>, document.body)}
   </>

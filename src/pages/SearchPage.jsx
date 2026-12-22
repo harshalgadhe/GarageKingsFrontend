@@ -110,13 +110,13 @@ export default function SearchPage() {
     const controller = new AbortController()
     const timer = window.setTimeout(() => {
       getCars({
-        search: term, limit: 6, page: 1, paginated: true, signal: controller.signal, throwOnError: true,
+        search: term, page: 1, paginated: true, signal: controller.signal, throwOnError: true,
         brand: brand === 'All' ? undefined : brand, scale: scale === 'All' ? undefined : scale,
         sort: sort === 'newest' ? undefined : sort, soldOut: availability === 'sold-out',
         inStock: orderType === 'in-stock' ? true : undefined, preBooking: orderType === 'pre-order' ? true : undefined,
       })
         .then(result => {
-          if (!controller.signal.aborted) setMatches({ key: requestKey, items: result.products, total: result.total })
+          if (!controller.signal.aborted) setMatches({ key: requestKey, items: result.products.slice(0, 6), total: result.total })
         })
         .catch(() => { if (!controller.signal.aborted) setMatches({ key: requestKey, error: true }) })
     }, 300)

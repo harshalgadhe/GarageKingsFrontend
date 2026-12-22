@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useLocation, useNavigate, Link } from 'react-router-dom';
+import { isShoppingTourActive } from '../lib/shoppingTour';
 import { getCurrentUser, signOutCognito } from '../lib/auth';
 import { getCustomerOrders, getCustomerProfile, updateCustomerProfile } from '../lib/db';
 import Navigation from '../components/Navigation';
@@ -187,6 +188,7 @@ export default function Account() {
 
   // Render Login Prompt if Not Authenticated
   if (!loading && !user) {
+    const tourCheckout = isShoppingTourActive() && /^\/checkout(?:\?|$)/.test(new URLSearchParams(search).get('returnTo') || '');
     return (
       <div className="shop-page shop-floor shop-warm flex min-h-screen flex-col justify-between pt-16">
         <Navigation shopFloor activeSection="account" />
@@ -200,13 +202,13 @@ export default function Account() {
             </div>
             <h1 className="shop-heading mb-3">Your account</h1>
             <p className="mb-6 text-sm leading-6 text-[var(--shop-muted)]">
-              Sign in to see your orders, ship models from your Garage, or update your profile.
+              {tourCheckout ? 'Sign in to continue the ordering tour. You’ll return to checkout and choose how to receive your models.' : 'Sign in to see your orders, ship models from your Garage, or update your profile.'}
             </p>
             <button 
               onClick={() => setAuthOpen(true)}
               className="shop-primary w-full"
             >
-              Sign In to Account
+              {tourCheckout ? 'Sign in to continue' : 'Sign In to Account'}
             </button>
           </div>
         </main>

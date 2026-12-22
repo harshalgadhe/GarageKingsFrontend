@@ -52,6 +52,8 @@ export default function Marketplace() {
 
   const brandsRequest = useRef(null)
   const catalog = useRef(null)
+  const catalogEnd = useRef(null)
+  const mobilePager = useRef(null)
   const previousSearch = useRef(location.search)
   const snapshot = useRef(null)
   const loadedAt = useRef(cached.current?.savedAt || 0)
@@ -61,6 +63,8 @@ export default function Marketplace() {
   const pageLoading = isLoading && (!isMobile || page === 1)
   const updatingResults = pageLoading || filterLoading
   const showOpening = (page === 1 || isMobile) && !searchQuery
+  const showMobilePager = isMobile && !updatingResults && cars.length > 0 &&
+    (page < totalPages || isLoading || (page > 1 && error))
   useLayoutEffect(() => {
     snapshot.current = { search: location.search, mobile: isMobile, cars: loadedFilters === filtersKey ? cars : [],
       page: isLoading || error || loadedFilters !== filtersKey ? Math.max(1, isMobile && loadedFilters === filtersKey ? page - 1 : 1) : page,
@@ -120,7 +124,6 @@ export default function Marketplace() {
       try {
         const params = {
           page,
-          limit: 12,
           paginated: true,
           throwOnError: true,
           brand: brandFilter !== 'All' ? brandFilter : undefined,
@@ -170,6 +173,17 @@ export default function Marketplace() {
     setPage(nextPage)
     catalog.current?.focus()
     catalog.current?.scrollIntoView({ block: 'start' })
+  }
+
+  function loadMore() {
+    if (isLoading) return
+    const end = catalogEnd.current
+    const pager = mobilePager.current
+    if (end && pager && end.getBoundingClientRect().top < pager.getBoundingClientRect().top - 8) {
+      end.scrollIntoView({ block: 'start', behavior: 'instant' })
+    }
+    if (error) setRetry(value => value + 1)
+    else setPage(current => current === page ? current + 1 : current)
   }
 
   const handleResetFilters = () => {
@@ -225,7 +239,7 @@ export default function Marketplace() {
       />
 
       {/* ── Grid Container ── */}
-      <div className="catalog-layout-results pb-10 pt-4 sm:pt-6" aria-busy={isLoading}>
+      <div className={`catalog-layout-results pt-4 sm:pt-6 ${showMobilePager ? 'pb-3' : 'pb-10'}`} aria-busy={isLoading}>
         <div className="catalog-desktop-heading">
           <h2>{searchQuery ? `Results for “${searchQuery}”` : 'Latest models'}</h2>
           <p role="status">{updatingResults ? 'Updating results…' : `${totalItems} ${totalItems === 1 ? 'model' : 'models'}`}</p>
@@ -272,15 +286,6 @@ export default function Marketplace() {
             </div>
 
             {/* Pagination Controls */}
-            {isMobile && (page < totalPages || isLoading || error) && (
-              <div className="mt-6 flex flex-col items-center gap-2 text-sm">
-                {error && <p role="status">More models could not be loaded.</p>}
-                {isLoading ? <div className="flex min-h-11 items-center gap-2" role="status"><span className="shop-loading__spinner" aria-hidden="true" /> Loading more models…</div> : <button type="button" className="shop-field px-4"
-                  onClick={() => error ? setRetry(value => value + 1) : setPage(current => current === page ? current + 1 : current)}>
-                  {error ? 'Retry loading models' : 'Load more models'}
-                </button>}
-              </div>
-            )}
             {!isMobile && totalPages > 1 && (
               <nav aria-label="Catalog pages" className="mt-8 flex flex-wrap items-center justify-center gap-2 border-t border-[var(--shop-border)] pt-5">
                 <button
@@ -307,6 +312,16 @@ export default function Marketplace() {
       </div>
         </div>
       </main>
+      {showMobilePager && <>
+        <div ref={catalogEnd} className="scroll-mt-[calc(4rem+env(safe-area-inset-top))]" aria-hidden="true" />
+        <div ref={mobilePager} className="sticky top-[calc(4rem+env(safe-area-inset-top))] z-30 flex flex-col items-center gap-1 border-b border-[var(--shop-border)] bg-[var(--shop-surface)] px-4 py-2">
+          {error && <p role="status" className="text-sm text-[var(--shop-muted)]">More models couldn’t be loaded.</p>}
+          <button type="button" className="shop-secondary min-h-11 gap-2 px-4" onClick={loadMore} disabled={isLoading} aria-live="polite">
+            {isLoading && <span className="shop-loading__spinner" aria-hidden="true" />}
+            {isLoading ? 'Loading more models…' : error ? 'Retry loading models' : 'Load more models'}
+          </button>
+        </div>
+      </>}
       <Footer />
     </div>
   )

@@ -9,7 +9,7 @@ async function catalog(path) {
 }
 
 function productPage(page) {
-  return catalog(`products?limit=100&page=${page}&sort=newest`);
+  return catalog(`products?page=${page}&sort=newest`);
 }
 
 function xmlText(value) {
@@ -28,11 +28,17 @@ export default async function handler(_request, response) {
     for (const brand of brands) {
       if (brand.slug && brand.productCount > 0) paths.add(`/brands/${encodeURIComponent(brand.slug)}`);
     }
-    for (let page = 1; page <= Math.max(1, firstPage.totalPages); page++) {
-      const result = page === 1 ? firstPage : await productPage(page);
+    function addProducts(result) {
+      if (!Array.isArray(result.products)) throw new Error('Unexpected sitemap product page');
       for (const product of result.products) {
         if (product.id) paths.add(`/product/${encodeURIComponent(product.id)}`);
       }
+    }
+    addProducts(firstPage);
+    for (let page = 2; page <= firstPage.totalPages; page += 4) {
+      const size = Math.min(4, firstPage.totalPages - page + 1);
+      const batch = await Promise.all(Array.from({ length: size }, (_, index) => productPage(page + index)));
+      batch.forEach(addProducts);
     }
     const urls = [...paths].map(path => `  <url><loc>${xmlText(new URL(path, siteOrigin).href)}</loc></url>`);
     response.setHeader('Content-Type', 'application/xml; charset=utf-8');

@@ -1464,7 +1464,8 @@ h1, h2, h3, h4, h5, h6 {
   font-size: .875rem;
 }
 .shopping-tour-panel h2 { margin-bottom: .3rem; font-size: 1rem; font-weight: 700; }
-.shopping-tour-actions { display: flex; justify-content: flex-end; gap: .5rem; margin-top: .6rem; }
+.shopping-guide__remove { grid-column: 2 / -1; justify-self: start; }
+.shopping-tour-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .5rem; margin-top: .6rem; }
 .shopping-tour-actions button { min-height: 44px; padding: .3rem .7rem; border-radius: .55rem; }
 .shopping-tour-next { background: #ad232e; color: white; }
 .product-contact-icon {

@@ -14,6 +14,7 @@ import { trackProductAnalytics, trackShoppingClick } from '../lib/analytics'
 import { addModelToCart, readCart, subscribeCart, writeCart } from '../lib/cart'
 import { logError } from '../lib/telemetry'
 import { rememberViewedModel } from '../lib/recentlyViewed'
+import { trackTourCartAddition } from '../lib/shoppingTour'
 
 function imageUrl(image) {
   if (typeof image === 'string') return image
@@ -98,7 +99,7 @@ export default function ProductDetail() {
     if (product?.id !== id) return
     const controller = new AbortController()
     const { brand, scale, series } = product
-    const options = { page: 1, limit: 12, signal: controller.signal }
+    const options = { page: 1, signal: controller.signal }
     const matches = (cars) => cars.filter(car => car.id !== id)
     const relevance = (car) => Number(Boolean(scale && car.scale === scale)) * 2
       + Number(Boolean(series && car.series === series))
@@ -376,6 +377,7 @@ export default function ProductDetail() {
                 }
                 const result = addModelToCart({ ...product, image: images[0], price: total }, quantity)
                 if (result === 'added') {
+                  trackTourCartAddition(id, quantity)
                   trackProductAnalytics('add_to_cart', [{ ...product, quantity }])
                 }
                 if (result === 'full') {

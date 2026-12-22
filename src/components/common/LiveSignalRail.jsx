@@ -9,7 +9,7 @@ export default function LiveSignalRail() {
   useEffect(() => {
     let active = true
 
-    getCars({ page: 1, limit: 1, paginated: true })
+    getCars({ page: 1, paginated: true })
       .then((data) => {
         const total = Number(data?.total)
         if (active && Number.isFinite(total)) setTotalEntries(total)

@@ -278,8 +278,6 @@ export async function getCars(params = {}) {
   try {
     const queryParams = new URLSearchParams();
     if (queryOptions.page) queryParams.append('page', queryOptions.page);
-    if (queryOptions.limit) queryParams.append('limit', queryOptions.limit);
-    if (queryOptions.offset !== undefined) queryParams.append('offset', queryOptions.offset);
     if (queryOptions.brand) queryParams.append('brand', queryOptions.brand);
     if (queryOptions.scale) queryParams.append('scale', queryOptions.scale);
     if (queryOptions.tag) queryParams.append('tag', queryOptions.tag);

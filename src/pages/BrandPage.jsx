@@ -60,7 +60,6 @@ export default function BrandPage() {
     getCars({
       signal: controller.signal,
       page,
-      limit: 24,
       paginated: true,
       throwOnError: true,
       brand: theme.catalogBrand || theme.name,
