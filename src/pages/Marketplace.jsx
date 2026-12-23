@@ -219,7 +219,7 @@ export default function Marketplace() {
           <ArrowRight size={16} aria-hidden="true" />
         </Link>}
         <div className="catalog-desktop-layout mx-auto max-w-7xl px-4 sm:px-6">
-        {showOpening ? <div className="catalog-layout-hero pt-4">
+        {showOpening ? <div className="catalog-layout-hero pt-4" data-season={season}>
           {season ? <HolidayHero key={season} season={season} /> : <CatalogHero />}
           <BrandRail brands={backendBrands} />
         </div> : <h1 className="sr-only">Diecast models</h1>}

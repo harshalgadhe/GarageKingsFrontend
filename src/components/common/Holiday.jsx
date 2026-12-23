@@ -101,11 +101,13 @@ export function HolidayHero({ season }) {
 }
 
 export function Snowfall() {
-  const [finished, setFinished] = useState(false)
-  if (finished) return null
-  return <div className="shop-snow" aria-hidden="true" onAnimationEnd={event => {
-    if (event.target === event.currentTarget) setFinished(true)
-  }}>
+  const [hidden, setHidden] = useState(document.hidden)
+  useEffect(() => {
+    const update = () => setHidden(document.hidden)
+    document.addEventListener('visibilitychange', update)
+    return () => document.removeEventListener('visibilitychange', update)
+  }, [])
+  return <div className="shop-snow" aria-hidden="true" hidden={hidden}>
     {Array.from({ length: 46 }, (_, i) => <i key={i} style={{
       left: `${(i * 37) % 100}%`, animationDelay: `-${i * .37}s`,
       animationDuration: `${5 + i % 6}s`,
