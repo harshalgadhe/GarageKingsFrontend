@@ -1,0 +1,112 @@
+.season-feature {
+  position: relative;
+  overflow: hidden;
+  border-radius: 16px;
+  background: #f6f5f1;
+  box-shadow: 0 3px 12px #34221812;
+}
+.season-feature[data-dark=true] { background: #151518; }
+.season-link {
+  display: flex;
+  align-items: center;
+  min-height: clamp(210px,26vw,320px);
+  position: relative;
+  color: #30261f;
+  touch-action: pan-y pinch-zoom;
+}
+.season-copy { padding-left: 4%; width: 36%; }
+.season-copy strong { font-size: .78rem; text-transform: uppercase; letter-spacing: .08em; color: #992b32; }
+.season-copy h1 { font: 500 clamp(1.65rem,3.5vw,3rem)/1.1 Georgia,serif; margin: .4em 0; letter-spacing: -.035em; }
+.season-copy p { font-size: clamp(.875rem,1.4vw,1.2rem); }
+[data-dark=true] .season-copy { color: #fffbef; }
+[data-dark=true] .season-copy strong { color: #aadcc6; }
+.season-photos { display:flex; width: 64%; overflow:hidden; }
+.season-photos img {
+  width: 50%; min-width: 0; aspect-ratio: 2; object-fit: cover; object-position: center 35%;
+  mask-image: linear-gradient(90deg,transparent,#000 12% 88%,transparent),linear-gradient(transparent,#000 10% 90%,transparent);
+  mask-composite: intersect;
+}
+.season-photos img:only-child { width: 100%; aspect-ratio: 3.7; object-position: center 89.5%; }
+.tree-run { position:relative; height: 56px; pointer-events:none; overflow:hidden; }
+.wagon { position:absolute; bottom:-2px; left: 78%; width: min(22%,105px); }
+.wagon i { display:block; aspect-ratio: 12/7; background:url('/holiday/wagon.webp') left center/1000% 100%; }
+.parcel { position:absolute; bottom:2px; left:42%; width:26px; height:20px; border-radius:2px;
+  background:linear-gradient(90deg,#8e202f 43%,#ebca82 43% 58%,#ae2b37 58%); box-shadow:0 2px 3px #49231430; }
+.parcel::before { content:''; position:absolute; inset:-5px -2px auto; height:7px; background:linear-gradient(90deg,#b12c37 43%,#ffe3a4 43% 58%,#991527 58%); border-radius:2px; }
+.parcel::after { content:'∞'; position:absolute; top:-25px; left:2px; color:#ba8430; font: bold 24px Georgia; }
+.parcel:last-child { left: 68%; }
+.shop-snow { position: fixed; inset: 66px 0 70px; z-index: 5; pointer-events:none; overflow:hidden; }
+.shop-snow i { position:absolute; width:4px; height:4px; border-radius:50%; background:white; box-shadow:0 1px 2px #89653a55; }
+.shop-snow i:nth-child(odd) { width: 6px; height:6px; filter:blur(.6px); }
+.winter-grid { position:relative; }
+.winter-grid::before {
+  content:''; position:absolute; z-index:2; pointer-events:none; inset:-6px 10px auto; height:8px;
+  background:radial-gradient(ellipse 18px 6px at 22px 100%,white 94%,transparent) 0 0/57px 100%,
+    radial-gradient(ellipse 24px 4px at 25px 100%,#f7fbff 94%,transparent) 0 0/42px 100%;
+  filter:drop-shadow(0 1px 1px #8293a443); transform-origin: bottom;
+}
+.sky-bursts { position:absolute; inset:0; pointer-events:none; }
+.sky-bursts i { position:absolute; top:18%; left:54%; width:10%; aspect-ratio:1; opacity:0;
+  background:repeating-conic-gradient(#dd9d34 0deg 2deg,transparent 2deg 14deg);
+  mask-image:radial-gradient(transparent 32%,black 55%,transparent 70%); }
+.sky-bursts i:nth-child(2) { left:84%; top:3%; animation-delay:.8s; }
+.sky-bursts i:last-child { left:66%; top:-5%; animation-delay:1.6s; }
+@media (min-width:768px) {
+  .winter-grid::before {
+    --columns: 2;
+    --gap: .75rem;
+    inset-inline: 0;
+    mask-image:linear-gradient(90deg,transparent 7px,black 12px calc(100% - var(--gap) - 12px),transparent calc(100% - var(--gap) - 7px));
+    mask-size:calc((100% + var(--gap))/var(--columns)) 100%;
+  }
+  .winter-grid:has(> :only-child)::before { width:calc((100% + var(--gap))/var(--columns)); mask-size:100% 100%; }
+}
+@media (min-width:1024px) {
+  .tree-run { margin:-62px 0 0 15rem; height:62px; }
+  .winter-grid::before { --columns:3; --gap:1.5rem; }
+  .winter-grid:has(> :nth-child(2):last-child)::before { width:calc((100% + var(--gap))*2/3); mask-size:50% 100%; }
+}
+@media (min-width:1280px) { .winter-grid::before { --gap:1rem; } }
+@media (max-width:767px) {
+  .season-link { flex-direction:column; justify-content:center; min-height:196px; padding:12px 0 4px; }
+  .season-copy { width:100%; text-align:center; padding:0; }
+  .season-copy h1 { margin:.15em 0; }
+  .season-copy strong { font-size:.68rem; }
+  .season-photos { width:100%; margin:auto 0; }
+  .sky-bursts i { left:2%; top:16%; width:16%; }
+  .sky-bursts i:last-child { display:none; }
+  .tree-run { height:44px; }
+  .wagon { max-width:78px; left:73%; }
+  .parcel:last-child { display:none; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .wagon { animation: drive 2.8s ease-out both; }
+  .wagon i { animation: wheels .4s steps(10) 7; }
+  .parcel { animation: drop-gift .45s 1.85s both; }
+  .parcel:last-child { animation-delay:2.45s; }
+  .parcel::before { animation: lift-lid .85s 3s; }
+  .winter-grid::before { animation: settle 4.5s ease-out both; }
+  .shop-snow i { animation: snowfall linear infinite; }
+  .shop-snow { animation: thaw 5s forwards; }
+  .sky-bursts i { animation-name: burst; animation-duration:1.5s; }
+  .season-photos { animation: appear .35s; }
+  .festive-shop .shop-nav__count { display:inline-block; position:relative; animation: cart-glow .7s; }
+  .festive-shop .shop-nav__count::after {
+    content:''; position:absolute; inset:50% auto auto 50%; pointer-events:none;
+    width:42px; height:42px; margin:-21px; opacity:0;
+    background:repeating-conic-gradient(#ba7921 0deg 5deg,transparent 5deg 40deg);
+    mask-image:radial-gradient(transparent 40%,black 45% 60%,transparent 65%);
+    animation:burst .65s;
+  }
+}
+@media (prefers-reduced-motion: reduce) { .shop-snow { display:none; } }
+@keyframes drive { from { left:-25%; } }
+@keyframes wheels { to { background-position:111.111% center; } }
+@keyframes drop-gift { from { transform:translateY(-12px) scale(.1); opacity:0; } 70% { transform:scale(1.08); } }
+@keyframes lift-lid { 45% { transform:translateY(-8px) rotate(-8deg); } }
+@keyframes snowfall { from { transform:translate(-16px,-10px); } to { transform:translate(18px,100vh); } }
+@keyframes thaw { 80% { opacity:1; } 100% { opacity:0; visibility:hidden; } }
+@keyframes settle { from { transform:scaleY(0); } }
+@keyframes appear { from { opacity:.4; } }
+@keyframes burst { from { transform:scale(.1); opacity:1; } to { transform:scale(1.5); opacity:0; } }
+@keyframes cart-glow { 45% { transform:scale(1.4); text-shadow:0 0 7px #f6b332; } }

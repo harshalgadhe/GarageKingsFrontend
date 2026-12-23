@@ -13,6 +13,7 @@ import CommandBar from '../components/common/CommandBar'
 import { countCartModels, subscribeCart } from '../lib/cart'
 import BrandRail from '../components/common/BrandRail'
 import CatalogHero from '../components/common/CatalogHero'
+import { HolidayHero, Snowfall, TreeRun, useHoliday } from '../components/common/Holiday'
 
 function catalogOrderType(params) {
   const value = params.get('orderType') || params.get('availability')
@@ -63,6 +64,8 @@ export default function Marketplace() {
   const pageLoading = isLoading && (!isMobile || page === 1)
   const updatingResults = pageLoading || filterLoading
   const showOpening = (page === 1 || isMobile) && !searchQuery
+  const season = useHoliday()
+  const christmas = showOpening && season === 'christmas'
   const showMobilePager = isMobile && !updatingResults && cars.length > 0 &&
     (page < totalPages || isLoading || (page > 1 && error))
   useLayoutEffect(() => {
@@ -205,7 +208,8 @@ export default function Marketplace() {
   ].filter(Boolean)
 
   return (
-    <div className="shop-page garage-storefront shop-floor shop-warm min-h-[100svh] pt-16">
+    <div className={`shop-page garage-storefront shop-floor shop-warm min-h-[100svh] pt-16${season ? ' festive-shop' : ''}`}>
+      {christmas && <Snowfall />}
       <Navigation shopFloor />
       <main ref={catalog} id="catalog" tabIndex={-1} className={`scroll-mt-20${cartCount ? ' catalog-cart-visible' : ''}`}>
         {cartCount > 0 && <Link to="/cart" data-analytics-action="view_cart" className="catalog-cart-dock shop-primary lg:hidden">
@@ -216,7 +220,7 @@ export default function Marketplace() {
         </Link>}
         <div className="catalog-desktop-layout mx-auto max-w-7xl px-4 sm:px-6">
         {showOpening ? <div className="catalog-layout-hero pt-4">
-          <CatalogHero />
+          {season ? <HolidayHero key={season} season={season} /> : <CatalogHero />}
           <BrandRail brands={backendBrands} />
         </div> : <h1 className="sr-only">Diecast models</h1>}
       <CommandBar
@@ -281,7 +285,8 @@ export default function Marketplace() {
           </div>
         ) : (
           <>
-            <div className="shop-grid">
+            {christmas && !applied.length && <TreeRun />}
+            <div className={christmas ? 'shop-grid winter-grid' : 'shop-grid'}>
               {cars.map(car => <ShopProductCard key={car.id} product={car} />)}
             </div>
 
