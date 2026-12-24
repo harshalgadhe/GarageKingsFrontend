@@ -31,7 +31,6 @@
   .storefront-header-row .storefront-search-prompt { overflow: hidden; }
 }
 @media (min-width: 1024px) and (max-width: 1199px) {
-  .shop-floor-nav .storefront-header-row { grid-template-columns: 1fr minmax(16rem, 32vw) 1fr; }
   .storefront-header-actions, .storefront-header-actions nav { gap: 0; }
   .storefront-header-actions .shop-nav__link { padding-inline: .4rem; }
 }
