@@ -1,3 +1,4 @@
+import { ThemeToggle } from './StorefrontTheme'
 import { useEffect, useState, useSyncExternalStore } from 'react'
 import { flushSync } from 'react-dom'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
@@ -107,10 +108,11 @@ export default function Navigation({ theme, shopFloor = true, searchField }) {
                 <Search size={18} aria-hidden="true" />
                 <AnimatedSearchText />
               </Link>)}
-          <div className="hidden items-center gap-2 lg:flex storefront-header-actions">
+          <div className="flex items-center gap-2 storefront-header-actions">
             <nav className="hidden items-center gap-2 lg:flex" aria-label="Primary navigation">
               {destinations.map(item => renderDestination(item))}
             </nav>
+            {shopFloor && <ThemeToggle />}
           </div>
         </div>
         {date === '15/08' && <div className="absolute inset-x-0 bottom-0 h-0.5 bg-[linear-gradient(90deg,#ff9933_33%,white_33%,white_66%,#138808_66%)]" title="Independence Day" />}

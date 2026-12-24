@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client'
 import { initTelemetry } from './lib/telemetry.js'
 import './lib/db.js'
 import './index.css'
+import './graphite.css'
 import App from './App.jsx'
 
 initTelemetry()

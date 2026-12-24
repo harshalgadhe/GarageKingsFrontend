@@ -60,6 +60,19 @@ export function HolidayHero({ season }) {
   }, [index])
 
   return <section className="season-feature" data-dark={index === 1}>
+    {/* Match the outlines in the 1200 × 800 studio shots cropped to 2:1 at 35%. */}
+    {index === 0 && <svg width="0" height="0" className="absolute" aria-hidden="true">
+      <defs>
+        <clipPath id="peanuts-blue" clipPathUnits="objectBoundingBox">
+          <path transform="scale(.0008333333 .0016666667) translate(0 -70)" clipRule="evenodd"
+            d="M220 499L245 490 247 478 237 480Q215 467 247 433L248 418Q284 345 372 341L427 320 432 300 425 296Q424 284 449 292L515 247Q569 209 760 236L807 240 813 205 736 192 735 199 699 210 698 182 738 164 1003 210 998 247 961 260 960 233 879 218 867 247Q961 267 955 359L956 389 927 418 915 420Q896 457 853 455L609 530 599 530Q589 551 529 553L481 566 373 554 242 520Z M831 241L845 244 853 213 839 210Z" />
+        </clipPath>
+        <clipPath id="peanuts-red" clipPathUnits="objectBoundingBox">
+          <path transform="scale(.0008333333 .0016666667) translate(0 -70)"
+            d="M252 484L253 456 259 453Q244 420 280 367L309 357 299 337 254 325 254 340 205 347 199 309 253 305 370 334Q537 209 718 292L749 288Q943 309 956 379L980 398 965 395 966 413 991 427 992 432 949 446 943 441Q925 472 874 470L612 535Q593 563 531 548L402 542 284 513Z" />
+        </clipPath>
+      </defs>
+    </svg>}
     <Link ref={hero} to={`/product/${model.id}`} className="season-link" aria-label={`View ${model.name} pre-order`}
       draggable={false}
       onKeyDown={event => {

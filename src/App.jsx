@@ -1,3 +1,4 @@
+import { StorefrontTheme } from './components/StorefrontTheme'
 import { Suspense, lazy, useEffect } from 'react'
 import { BrowserRouter as Router, Navigate, Routes, Route, useLocation, useNavigate } from 'react-router-dom'
 import { SpeedInsights } from '@vercel/speed-insights/react'
@@ -74,32 +75,34 @@ export default function App() {
     <Router useTransitions={false}>
       <LegacyHashRedirect />
       {analyticsEnabled && <StorefrontAnalytics />}
-      <SmoothScrollProvider>
-        <LoadingProvider>
-          {/* Suspense must be inside LoadingProvider so lazy pages can call useLoading() */}
-          <Suspense fallback={<PageLoader className="h-[100dvh]" />}>
-            <Routes>
-              <Route path="/"            element={<Marketplace />} />
-              <Route path="/about"       element={<Navigate to="/" replace />} />
-              <Route path="/admin"       element={<Admin />} />
-              <Route path="/account"     element={<Account />} />
-              <Route path="/account/orders/:id/receipt" element={<OrderReceipt />} />
-              <Route path="/marketplace" element={<Marketplace />} />
-              <Route path="/search" element={<SearchPage />} />
-              <Route path="/brands" element={<BrandsIndex />} />
-              <Route path="/brands/:slug" element={<BrandPage />} />
-              <Route path="/collections" element={<Collections />} />
-              <Route path="/help"        element={<Help />} />
-              <Route path="/policies"    element={<Policies />} />
-              <Route path="/product/:id" element={<ProductDetail />} />
-              <Route path="/cart"        element={<Cart />} />
-              <Route path="/checkout"    element={<Checkout />} />
-              {import.meta.env.VITE_WIFI_PREVIEW === 'true' && <Route path="/preview-sign-in" element={<PreviewSignIn />} />}
-              <Route path="*"            element={<NotFound />} />
-            </Routes>
-          </Suspense>
-        </LoadingProvider>
-      </SmoothScrollProvider>
+      <StorefrontTheme>
+        <SmoothScrollProvider>
+          <LoadingProvider>
+            {/* Suspense must be inside LoadingProvider so lazy pages can call useLoading() */}
+            <Suspense fallback={<PageLoader className="h-[100dvh]" />}>
+              <Routes>
+                <Route path="/"            element={<Marketplace />} />
+                <Route path="/about"       element={<Navigate to="/" replace />} />
+                <Route path="/admin"       element={<Admin />} />
+                <Route path="/account"     element={<Account />} />
+                <Route path="/account/orders/:id/receipt" element={<OrderReceipt />} />
+                <Route path="/marketplace" element={<Marketplace />} />
+                <Route path="/search" element={<SearchPage />} />
+                <Route path="/brands" element={<BrandsIndex />} />
+                <Route path="/brands/:slug" element={<BrandPage />} />
+                <Route path="/collections" element={<Collections />} />
+                <Route path="/help"        element={<Help />} />
+                <Route path="/policies"    element={<Policies />} />
+                <Route path="/product/:id" element={<ProductDetail />} />
+                <Route path="/cart"        element={<Cart />} />
+                <Route path="/checkout"    element={<Checkout />} />
+                {import.meta.env.VITE_WIFI_PREVIEW === 'true' && <Route path="/preview-sign-in" element={<PreviewSignIn />} />}
+                <Route path="*"            element={<NotFound />} />
+              </Routes>
+            </Suspense>
+          </LoadingProvider>
+        </SmoothScrollProvider>
+      </StorefrontTheme>
       {__VERCEL_TELEMETRY__ && <><SpeedInsights /><Analytics /></>}
     </Router>
   )

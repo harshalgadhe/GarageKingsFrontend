@@ -131,3 +131,16 @@
 @keyframes appear { from { opacity:.4; } }
 @keyframes burst { from { transform:scale(.1); opacity:1; } to { transform:scale(1.5); opacity:0; } }
 @keyframes cart-glow { 45% { transform:scale(1.4); text-shadow:0 0 7px #f6b332; } }
+
+/* Peanuts uses its own night sky in both themes so falling snow stays visible. */
+.season-feature[data-dark="false"] {
+  background: radial-gradient(ellipse at 69% 57%, #343e4d, #12161d 48%, #080a0e 95%);
+}
+.season-feature[data-dark="false"] .season-link { color: white; }
+.season-feature[data-dark="false"] .season-copy strong { color: #ff9298; }
+.season-feature[data-dark="false"] .season-photos {
+  filter: drop-shadow(0 7px 5px #000b);
+}
+.season-feature[data-dark="false"] .season-photos img { mask-image: none; }
+.season-photos img[src="/holiday/blue.webp"] { clip-path: url(#peanuts-blue); }
+.season-photos img[src="/holiday/red.webp"] { clip-path: url(#peanuts-red); }
