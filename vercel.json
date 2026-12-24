@@ -27,6 +27,7 @@
     { "source": "/about", "destination": "/", "permanent": true }
   ],
   "rewrites": [
+    { "source": "/merchant-feed.xml", "destination": "/api/merchant-feed" },
     { "source": "/sitemap.xml", "destination": "/api/sitemap" },
     { "source": "/:page(brands|collections|help|policies)", "destination": "/storefront-html/:page.html" },
     {
