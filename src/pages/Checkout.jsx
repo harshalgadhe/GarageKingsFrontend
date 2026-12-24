@@ -27,6 +27,7 @@ export default function Checkout() {
   }, [search])
   const [cart, setCart] = useState([])
   const [order, setOrder] = useState(null)
+  const attempt = useRef(null)
   const checkoutHeading = useRef(null)
   const [loading, setLoading] = useState(true)
   const [submitting, setSubmitting] = useState(false)
@@ -114,7 +115,12 @@ export default function Checkout() {
       const fulfillment = fulfillmentMode === 'ship_now'
         ? { fulfillmentMode, shippingAddress: delivery.address, shippingPhone: delivery.phone, shippingRecipient: delivery.recipient, shippingQuote: shippingFee }
         : { fulfillmentMode }
-      const created = await createOrderFromCart({ ...fulfillment, buyNow, amountQuote: totals.now + shippingTotal - (coupon?.discount || 0), ...(coupon ? { couponCode: coupon.code, couponQuote: coupon.discount } : {}) })
+      const payload = { ...fulfillment, buyNow, amountQuote: totals.now + shippingTotal - (coupon?.discount || 0), ...(coupon ? { couponCode: coupon.code, couponQuote: coupon.discount } : {}) }
+      const signature = JSON.stringify([payload, cart.map(item => [item.productId || item.id, item.quantity])])
+      if (attempt.current?.signature !== signature) {
+        attempt.current = { signature, key: crypto.randomUUID?.() }
+      }
+      const created = await createOrderFromCart({ ...payload, checkoutKey: attempt.current.key })
       setOrder(created)
       if (!buyNow) clearCart()
     }

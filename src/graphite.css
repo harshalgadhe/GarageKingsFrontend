@@ -1,5 +1,6 @@
 /* The icon shows the theme the button will switch to. */
 .theme-toggle {
+  flex: 0 0 44px;
   display: grid;
   place-items: center;
   width: 44px;
@@ -17,7 +18,7 @@
 [data-store-theme="dark"] .theme-toggle .lucide-sun { transform: none; opacity: 1; }
 .theme-toggle:focus-visible { outline: 2px solid var(--shop-accent); }
 @media (hover: hover) {
-  .theme-toggle:hover { background: color-mix(in srgb, currentColor 8%, transparent); }
+  .theme-toggle:hover { background: color-mix(in srgb, currentColor 13%, transparent); }
 }
 @media (prefers-reduced-motion: no-preference) {
   .theme-toggle { transition: background-color .2s, transform .16s; }
@@ -83,7 +84,7 @@
       .catalog-filters-inline .catalog-filter-fields > div > span, .shopping-guide__copy p,
       .storefront-pick__note, .catalog-opening p) { color: var(--shop-muted); }
     & .shop-floor-nav :is(.shop-nav__link, .shop-nav__dock-link)[aria-current="page"],
-    & :is(.shop-nav__count, .shop-footer a:hover, .catalog-filters-inline .shop-options li svg, .season-copy strong) { color: var(--shop-accent); }
+    & :is(.shop-footer a:hover, .catalog-filters-inline .shop-options li svg, .season-copy strong) { color: var(--shop-accent); }
     & :is(.shop-card, .recent-model-tile, .storefront-navbar-search, .catalog-brand-rail__group a,
       .catalog-search__brands a, .catalog-search__list a, .catalog-filter-block .catalog-filters-inline,
       .catalog-popup, .catalog-popup .shop-secondary, .catalog-filter-fields select, .shop-secondary, .shop-field,

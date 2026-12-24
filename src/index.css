@@ -310,6 +310,26 @@ h1, h2, h3, h4, h5, h6 {
 .shop-nav__link:hover, .shop-nav__link[aria-current="page"] { color: #f4f1ec; background: #262623; }
 .shop-nav__dock-link { color: #b3aea4; }
 .shop-nav__dock-link[aria-current="page"] { color: #f1d584; }
+.nav-cart-icon { position: relative; display: inline-flex; }
+.shop-nav .nav-cart-icon .shop-nav__count {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  left: calc(100% - 5px);
+  top: -8px;
+  min-width: 17px;
+  height: 17px;
+  padding-inline: 3px;
+  border-radius: 999px;
+  background: #ba202e;
+  color: white;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1;
+}
+@media (min-width: 1024px) {
+  .nav-cart-icon:has(.shop-nav__count) { margin-right: 13px; }
+}
 .shop-nav__count { color: #f1d584; font-variant-numeric: tabular-nums; }
 .shop-nav :focus-visible { outline: 2px solid #f1d584; outline-offset: -2px; }
 .shop-primary {

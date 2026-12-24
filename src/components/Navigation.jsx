@@ -89,8 +89,13 @@ export default function Navigation({ theme, shopFloor = true, searchField }) {
     return (
       <Link key={to} to={to} className={mobile ? 'gk-dock-item shop-nav__dock-link' : 'shop-nav__link'}
         aria-current={active ? 'page' : undefined}>
-        {(mobile || to === '/cart' || to === '/account') && <DestinationIcon size={mobile ? 19 : 17} aria-hidden="true" />}
-        <span>{isShop ? 'Shop' : label}{to === '/cart' && cartCount > 0 && <span className="shop-nav__count"> {cartCount}</span>}</span>
+        {to === '/cart' ? (
+          <span className="nav-cart-icon">
+            <DestinationIcon size={mobile ? 19 : 17} aria-hidden="true" />
+            {cartCount > 0 && <span className="shop-nav__count">{cartCount}</span>}
+          </span>
+        ) : (mobile || to === '/account') && <DestinationIcon size={mobile ? 19 : 17} aria-hidden="true" />}
+        <span>{isShop ? 'Shop' : label}</span>
       </Link>
     )
   }
