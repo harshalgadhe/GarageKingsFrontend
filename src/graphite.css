@@ -72,17 +72,18 @@
       background: radial-gradient(ellipse at var(--shop-gradient-origin), #222a36, transparent 65%) top / 100% 65rem no-repeat,
         radial-gradient(ellipse at 16% 90%, #1c232e, transparent 67%) bottom / 100% 42rem no-repeat, var(--shop-bg);
     }
-    & .brand-wordmark--light { background: #fff; filter: drop-shadow(0 0 .4px #ffffffbf); }
+    & .brand-wordmark--light { background: linear-gradient(to bottom, #d8b777 0 48%, #fff 48% 100%); filter: none; }
     & .shop-warm :is(.shop-floor-nav, .shop-footer) {
       background: linear-gradient(110deg, #111419, #1b2028);
       border-color: var(--shop-border);
       color: var(--shop-text);
     }
     & :is(.shop-footer__copyright, .shop-footer__community, .catalog-filter-actions, .catalog-filter-fields, .catalog-sidebar-title, .storefront-picks) { border-color: var(--shop-border); }
-    & :is(.shop-footer__brand p, .shop-footer__copyright, .shop-nav__link, .shop-nav__dock-link,
+    & :is(.shop-footer__brand p, .shop-footer__copyright,
       .catalog-heading p, .storefront-search-example, .catalog-filters-inline .shop-field svg,
       .catalog-filters-inline .catalog-filter-fields > div > span, .shopping-guide__copy p,
       .storefront-pick__note, .catalog-opening p) { color: var(--shop-muted); }
+    & .shop-floor-nav :is(.shop-nav__link, .shop-nav__dock-link) { color: #fff; }
     & .shop-floor-nav :is(.shop-nav__link, .shop-nav__dock-link)[aria-current="page"],
     & :is(.shop-footer a:hover, .catalog-filters-inline .shop-options li svg, .season-copy strong) { color: var(--shop-accent); }
     & :is(.shop-card, .recent-model-tile, .storefront-navbar-search, .catalog-brand-rail__group a,
