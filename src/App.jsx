@@ -6,9 +6,6 @@ import { Analytics } from '@vercel/analytics/react'
 import { SmoothScrollProvider } from './providers/SmoothScroll'
 import { LoadingProvider } from './providers/LoadingProvider'
 import Marketplace from './pages/Marketplace'
-import BrandsIndex from './pages/BrandsIndex'
-import SearchPage from './pages/SearchPage'
-import PreviewSignIn from './pages/PreviewSignIn'
 import StorefrontAnalytics from './components/StorefrontAnalytics'
 import PageLoader from './components/PageLoader'
 import { analyticsEnabled } from './lib/analytics'
@@ -39,8 +36,10 @@ function lazyWithDeploymentRecovery(importPage) {
 
 // Lazy-loaded page routes keep the initial JS bundle smaller
 // and defers parsing of heavy admin/account/product pages until needed.
-// Primary navigation destinations ship with the app shell so moving between
-// Home, Brands and Garage never blanks the page while a route chunk downloads.
+// Keep the catalog in the app shell. Other destinations load with the existing page spinner.
+const BrandsIndex = lazyWithDeploymentRecovery(() => import('./pages/BrandsIndex'))
+const SearchPage = lazyWithDeploymentRecovery(() => import('./pages/SearchPage'))
+const PreviewSignIn = lazyWithDeploymentRecovery(() => import('./pages/PreviewSignIn'))
 const Collections = lazyWithDeploymentRecovery(() => import('./pages/Collections'))
 const ProductDetail = lazyWithDeploymentRecovery(() => import('./pages/ProductDetail'))
 const Cart       = lazyWithDeploymentRecovery(() => import('./pages/Cart'))
