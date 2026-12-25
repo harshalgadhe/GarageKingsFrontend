@@ -334,7 +334,7 @@ export default function AdminOrdersTab({
                 <div className="space-y-3">
                   <a className="shop-secondary" target="_blank" rel="noreferrer" href={`${API_BASE_URL}/admin/orders/${order.id}/payment-proof`}>View payment screenshot</a>
                   <ProofPreview url={`${API_BASE_URL}/admin/orders/${order.id}/payment-proof`} />
-                  {order.status === 'late_payment_review' && <p className="text-sm text-[var(--shop-muted)]">Reported bank reference: {order.reportedPaymentReference}. Inventory was released at expiry.</p>}
+                  {order.status === 'late_payment_review' && <p className="text-sm text-[var(--shop-muted)]">Reported bank reference: {order.reportedPaymentReference || 'Not provided — review the screenshot'}. Inventory was released at expiry.</p>}
                   <PaymentVerification amount={order.amountDue} disabled={reviewing}
                     late={order.status === 'late_payment_review'} refundOnly={Boolean(order.orderKind)}
                     onRefund={details => reviewPayment(order, 'refund', details)}

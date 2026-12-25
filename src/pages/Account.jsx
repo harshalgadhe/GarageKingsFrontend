@@ -260,19 +260,21 @@ export default function Account() {
               </div>
             )}
           </header>
-          {(paymentToFinish || recentlyExpired) && !noticeDismissed && <section aria-labelledby="account-payment-alert" className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-300 bg-amber-50 p-4 text-amber-950">
+          {(paymentToFinish || recentlyExpired) && !noticeDismissed && <section aria-labelledby="account-payment-alert" className="mb-5 flex flex-col gap-3 rounded-xl border border-[var(--shop-border)] bg-[var(--shop-surface)] p-4 text-[var(--shop-text)] sm:flex-row sm:items-center">
             <div className="min-w-0">
-              <h2 id="account-payment-alert" className="font-semibold">{paymentToFinish
+              <h2 id="account-payment-alert" className="text-sm font-semibold">{paymentToFinish
                 ? paymentToFinish.status === 'payment_rejected' ? 'A new payment screenshot is needed' : 'Finish your payment'
                 : 'A payment window expired'}</h2>
-              <p className="mt-1 text-sm">{paymentToFinish
+              <p className="mt-1 text-sm leading-relaxed text-[var(--shop-muted)]">{paymentToFinish
                 ? paymentToFinish.status === 'payment_rejected' ? 'Upload a clearer screenshot of the original transfer.' : 'Resume checkout to pay by UPI or upload your screenshot if you already paid.'
                 : 'If you already paid, open Expired payments in My Orders to report your transfer.'}</p>
             </div>
+            <div className="flex shrink-0 items-center gap-1 sm:ml-auto">
             {paymentToFinish
               ? <Link className="shop-primary shrink-0" to={`/checkout?order=${encodeURIComponent(paymentToFinish.id)}`}>{paymentToFinish.status === 'payment_rejected' ? 'Replace screenshot' : 'Resume payment'}</Link>
               : <Link className="shop-secondary shrink-0" to="/account?orders=expired#website-orders">View expired payments</Link>}
-            <button type="button" className="shop-secondary min-h-11 shrink-0" onClick={dismissPaymentNotice}>Dismiss</button>
+            <button type="button" className="inline-flex min-h-11 items-center justify-center rounded-lg px-3 text-sm text-[var(--shop-muted)] underline-offset-4 hover:text-[var(--shop-text)] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2" onClick={dismissPaymentNotice}>Dismiss</button>
+            </div>
           </section>}
           <nav aria-label="Account sections" className="account-tabs mb-6">
             {accountSections.map(([id, label]) => (

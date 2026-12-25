@@ -183,7 +183,7 @@ export default function Checkout() {
                 <ScreenshotUploader orderId={order.id} endpoint="payment-proof" onUploadSuccess={() => setComplete(true)} />
                 <details className="mt-4 border-t border-[var(--shop-border)] pt-3 text-sm">
                   <summary className="min-h-11 cursor-pointer py-2 font-semibold">Already paid but running out of time?</summary>
-                  <p className="text-[var(--shop-muted)]">Upload the original screenshot if the timer is still running. If it expires, you can report the same transfer here with your screenshot and bank reference. Please don’t pay again.</p>
+                  <p className="text-[var(--shop-muted)]">Upload the original screenshot if the timer is still running. If it expires, you can report the same transfer here with your payment screenshot. Please don’t pay again.</p>
                 </details>
               </section>
             </div>
