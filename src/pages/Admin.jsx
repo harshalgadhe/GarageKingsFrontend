@@ -63,8 +63,7 @@ export default function Admin() {
   };
   
   // Tab controller & Sidebar State
-  const [adminTab, setAdminTab] = useState('dashboard');
-  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
+  const [adminTab, setAdminTab] = useState('orders');
 
   // Supplier Purchases State
   const [supplierPurchases, setSupplierPurchases] = useState([]);
@@ -2008,8 +2007,6 @@ export default function Admin() {
         <AdminSidebar
           adminTab={adminTab}
           setAdminTab={setAdminTab}
-          isSidebarCollapsed={isSidebarCollapsed}
-          setIsSidebarCollapsed={setIsSidebarCollapsed}
           handleLogout={handleLogout}
           unresolvedErrorCount={telemetrySummary.unresolvedGroups || 0}
         />
@@ -2023,7 +2020,7 @@ export default function Admin() {
             <div>
 
               <h1 className="mt-2 text-3xl font-semibold capitalize tracking-[-0.035em] text-[var(--shop-text)]">
-                {adminTab === 'collector-picks' ? 'Collector Picks' : adminTab.replace('_', ' ')}
+                {adminTab === 'dashboard' ? 'Overview' : adminTab === 'collector-picks' ? 'Collector Picks' : adminTab.replace('_', ' ')}
               </h1>
             </div>
           </div>          {/* 1. DASHBOARD TAB */}
