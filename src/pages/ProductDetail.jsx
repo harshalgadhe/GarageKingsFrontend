@@ -262,7 +262,7 @@ export default function ProductDetail() {
         </div>
         <section className="shop-wrap grid gap-5 pb-10 lg:grid-cols-12 lg:gap-8 lg:pt-0!">
           <motion.div initial={reduceMotion ? false : { opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: reduceMotion ? 0 : 0.22 }} className="relative min-w-0 self-start lg:col-span-7">
-            <div className="shop-panel shop-product-photo product-detail-photo relative flex h-[clamp(190px,56vw,280px)] flex-col overflow-hidden p-3 sm:h-[clamp(280px,44vw,440px)] sm:p-5">
+            <div className="shop-panel shop-product-photo product-detail-photo relative flex aspect-square flex-col overflow-hidden p-2 sm:p-3">
               <button onClick={() => navigate('/marketplace')} aria-label="Back to shop" className="absolute left-4 top-4 z-30 grid h-11 w-11 place-items-center rounded-full border border-[var(--shop-border)] bg-white text-[var(--shop-muted)] backdrop-blur-md transition hover:border-[var(--shop-border)] hover:text-[var(--shop-text)] lg:hidden">
                 <ArrowLeft size={16} />
               </button>
@@ -273,8 +273,8 @@ export default function ProductDetail() {
                 onTouchCancel={() => { galleryTouchStart.current = null }}
               >
                 {activeImage && activeImage !== failedImage ? (
-                  <div key={activeImage} className="model-photo-enter flex max-h-full max-w-full overflow-hidden rounded-xl">
-                    <img src={activeImage} alt={activePhotoDescription} onError={() => setFailedImage(activeImage)} draggable="false" className="block max-h-full max-w-full object-contain" />
+                  <div key={activeImage} className="model-photo-enter flex h-full min-h-0 w-full overflow-hidden rounded-xl">
+                    <img src={activeImage} alt={activePhotoDescription} onError={() => setFailedImage(activeImage)} draggable="false" className="block h-full w-full object-contain" />
                   </div>
                 ) : (
                   <ProductPhotoPlaceholder />

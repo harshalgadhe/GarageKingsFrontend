@@ -18,6 +18,7 @@ const accountSections = [
 ];
 
 export default function Account() {
+  const [dismissedNotice, setDismissedNotice] = useState('');
   const [user, setUser] = useState(null);
   const [dbOrders, setDbOrders] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -141,6 +142,18 @@ export default function Account() {
     return () => window.clearTimeout(timer);
   }, [openPaymentDeadline]);
   const recentlyExpired = ordersWithExpiry?.some(order => order.paymentExpired && Date.parse(order.paymentDueAt) > paymentClock - 86_400_000);
+  const noticeId = paymentToFinish ? paymentToFinish.id + ':' + paymentToFinish.status : ordersWithExpiry
+    ?.filter(order => order.paymentExpired && Date.parse(order.paymentDueAt) > paymentClock - 86_400_000)
+    .map(order => order.id).sort().join('|');
+  const noticeStorageKey = 'gk-payment-notice:' + (user?.id || user?.email || '');
+  let storedDismissal = '';
+  try { storedDismissal = localStorage.getItem(noticeStorageKey) || ''; } catch {}
+  const noticeDismissed = noticeId && (dismissedNotice === noticeId || storedDismissal === noticeId);
+  const dismissPaymentNotice = () => {
+    setDismissedNotice(noticeId);
+    try { localStorage.setItem(noticeStorageKey, noticeId); } catch {}
+  };
+
 
   const handleProfileSave = async (e) => {
     e.preventDefault();
@@ -247,7 +260,7 @@ export default function Account() {
               </div>
             )}
           </header>
-          {(paymentToFinish || recentlyExpired) && <section aria-labelledby="account-payment-alert" className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-300 bg-amber-50 p-4 text-amber-950">
+          {(paymentToFinish || recentlyExpired) && !noticeDismissed && <section aria-labelledby="account-payment-alert" className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-300 bg-amber-50 p-4 text-amber-950">
             <div className="min-w-0">
               <h2 id="account-payment-alert" className="font-semibold">{paymentToFinish
                 ? paymentToFinish.status === 'payment_rejected' ? 'A new payment screenshot is needed' : 'Finish your payment'
@@ -259,6 +272,7 @@ export default function Account() {
             {paymentToFinish
               ? <Link className="shop-primary shrink-0" to={`/checkout?order=${encodeURIComponent(paymentToFinish.id)}`}>{paymentToFinish.status === 'payment_rejected' ? 'Replace screenshot' : 'Resume payment'}</Link>
               : <Link className="shop-secondary shrink-0" to="/account?orders=expired#website-orders">View expired payments</Link>}
+            <button type="button" className="shop-secondary min-h-11 shrink-0" onClick={dismissPaymentNotice}>Dismiss</button>
           </section>}
           <nav aria-label="Account sections" className="account-tabs mb-6">
             {accountSections.map(([id, label]) => (
