@@ -1,6 +1,5 @@
 import { createContext, useContext, useEffect, useLayoutEffect, useState } from 'react'
 import { flushSync } from 'react-dom'
-import { useLocation } from 'react-router-dom'
 import { Moon, Sun } from 'lucide-react'
 
 const key = 'gk-storefront-theme'
@@ -16,14 +15,12 @@ function readMode() {
 
 export function StorefrontTheme({ children }) {
   const [mode, setMode] = useState(readMode)
-  const { pathname } = useLocation()
-  const admin = /^\/admin(?:\/|$)/i.test(pathname)
   useLayoutEffect(() => {
     const root = document.documentElement
-    if (!admin && mode === 'dark') root.dataset.storeTheme = 'dark'
+    if (mode === 'dark') root.dataset.storeTheme = 'dark'
     else delete root.dataset.storeTheme
     return () => { delete root.dataset.storeTheme }
-  }, [mode, admin])
+  }, [mode])
 
   useEffect(() => {
     const sync = event => {
@@ -45,7 +42,7 @@ export function StorefrontTheme({ children }) {
     }
     try { localStorage.setItem(key, value) } catch { /* Keep the in-memory choice. */ }
   }
-  return <ThemeContext.Provider value={admin ? null : { mode, choose }}>{children}</ThemeContext.Provider>
+  return <ThemeContext.Provider value={{ mode, choose }}>{children}</ThemeContext.Provider>
 }
 
 export function ThemeToggle() {

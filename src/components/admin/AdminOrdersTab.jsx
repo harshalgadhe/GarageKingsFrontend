@@ -15,6 +15,7 @@ const statusBadgeClasses = {
 };
 const websiteStatuses = {
   payment_pending: 'Awaiting screenshot',
+  awaiting_review: 'Awaiting review (all)',
   payment_review: 'Ready for review',
   late_payment_review: 'Late payment report',
   payment_refunded: 'Refund recorded',
@@ -24,7 +25,7 @@ const websiteStatuses = {
   cancelled: 'Cancelled',
   payment_timeout: 'Payment expired',
 };
-const orderFilters = ['all', 'payment_review', 'late_payment_review', 'overdue_review', 'payment_refunded', 'payment_pending', 'payment_rejected', 'approved',
+const orderFilters = ['all', 'awaiting_review', 'payment_review', 'late_payment_review', 'overdue_review', 'payment_refunded', 'payment_pending', 'payment_rejected', 'approved',
   'packing', 'Shipped', 'Delivered', 'payment_timeout', 'cancelled', 'Verification Pending', 'Confirmed', 'Pre-Order', 'Awaiting Stock'];
 const shippingStatuses = { packing: 'Preparing to ship', shipped: 'Shipped', delivered: 'Delivered' };
 

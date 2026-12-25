@@ -1545,3 +1545,66 @@ h1, h2, h3, h4, h5, h6 {
   .catalog-search-page .catalog-search__list--results { grid-template-columns: minmax(0, 1fr); }
 }
 .catalog-search__list--results .order-model-thumbnail { width: 3.5rem; height: 3.5rem; flex-shrink: 0; }
+
+
+/* Search wrappers own their focus ring so a nested input does not draw a second rectangle. */
+.gk-admin-shell :is(input, select, textarea):focus-visible {
+  outline: 2px solid var(--shop-accent);
+  outline-offset: 2px;
+}
+.gk-admin-shell .relative:has(> input:focus-visible) {
+  border-radius: .75rem;
+  box-shadow: 0 0 0 2px var(--shop-accent);
+}
+.gk-admin-shell .relative > input:focus-visible { outline: none; box-shadow: none; }
+@media screen {
+  html[data-store-theme="dark"] .gk-admin-shell {
+    background: var(--shop-bg);
+    color: var(--shop-text);
+  }
+  html[data-store-theme="dark"] .gk-admin-shell :is(input, select, textarea) { color-scheme: dark; }
+  html[data-store-theme="dark"] .gk-admin-shell :is(.bg-white, .bg-gray-50, .bg-gray-100, .bg-zinc-50, .bg-zinc-100) {
+    background: var(--shop-surface);
+  }
+  html[data-store-theme="dark"] .gk-admin-shell :is(.text-black, .text-gray-900, .text-gray-800, .text-zinc-900) {
+    color: var(--shop-text);
+  }
+  html[data-store-theme="dark"] .gk-admin-shell :is(.text-gray-400, .text-gray-500, .text-gray-600, .text-gray-700, .text-zinc-500) {
+    color: var(--shop-muted);
+  }
+  html[data-store-theme="dark"] .gk-admin-shell :is(.border-gray-200, .border-gray-300, .border-zinc-200) {
+    border-color: var(--shop-border);
+  }
+  html[data-store-theme="dark"] .gk-admin-shell button[aria-current="page"] {
+    color: var(--shop-accent);
+    border-color: #70353c;
+    background: #342026;
+  }
+}
+
+@media (max-width: 1023px) {
+  .gk-admin-shell > .mx-auto { padding-bottom: calc(80px + env(safe-area-inset-bottom)); }
+  .admin-review-banner > div { flex-basis: calc(100% - 40px); }
+  .admin-review-banner > button { margin-left: 31px; }
+}
+@media screen {
+  html[data-store-theme="dark"] .gk-admin-shell :is(.text-amber-800, .text-yellow-800) { color: #ffcf85; }
+  html[data-store-theme="dark"] .gk-admin-shell :is(.text-red-800, .text-rose-800) { color: #ff969e; }
+  html[data-store-theme="dark"] .gk-admin-shell .text-emerald-800 { color: #8ce0b4; }
+  html[data-store-theme="dark"] .gk-admin-shell :is(.bg-amber-50, .bg-yellow-50) { background: #3b3021; }
+  html[data-store-theme="dark"] .gk-admin-shell :is(.bg-red-50, .bg-rose-50) { background: #382329; }
+  html[data-store-theme="dark"] .gk-admin-shell .bg-emerald-50 { background: #1e342b; }
+}
+
+.gk-admin-shell label:has(> input[type="search"]):focus-within {
+  border-color: var(--shop-accent);
+  box-shadow: 0 0 0 2px var(--shop-accent);
+}
+.gk-admin-shell label > input[type="search"]:focus-visible { outline: none; box-shadow: none; }
+
+.gk-admin-shell :is(label, div):has(> svg):has(> input:focus-visible) {
+  border-color: var(--shop-accent);
+  border-radius: .75rem;
+  box-shadow: 0 0 0 2px var(--shop-accent);
+}
+.gk-admin-shell :is(label, div):has(> svg) > input:focus-visible { outline: none; box-shadow: none; }

@@ -1,3 +1,4 @@
+import AdminPaymentReviewBanner from '../components/admin/AdminPaymentReviewBanner';
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -1997,8 +1998,8 @@ export default function Admin() {
   }
 
   return (
-    <div className="gk-admin-shell shop-page shop-floor flex min-h-screen flex-col font-sans text-[var(--shop-text)] selection:bg-[#C8AE7D] selection:text-black">
-      <Navigation activeSection="garage" />
+    <div className="gk-admin-shell shop-page shop-floor shop-warm flex min-h-screen flex-col font-sans text-[var(--shop-text)] selection:bg-[#C8AE7D] selection:text-black">
+      <Navigation activeSection="garage" shopFloor />
 
       {/* Main Container Layout */}
       <div className="mx-auto flex w-full max-w-[1600px] flex-1 flex-col gap-5 px-4 pb-10 pt-20 md:px-8 lg:flex-row lg:pt-24">
@@ -2016,6 +2017,7 @@ export default function Admin() {
         {/* Right Side Content Panel */}
         <main className="relative min-w-0 flex-1 rounded-xl border border-[var(--shop-border)] bg-[var(--shop-surface)] p-4 md:p-6">
           
+          <AdminPaymentReviewBanner revision={orders} onReview={() => { setOrderFilter('awaiting_review'); setOrderSource('online'); setOrdersPage(1); setAdminTab('orders'); }} />
           {/* Header */}
           <div className="mb-5 flex items-end justify-between border-b border-[var(--shop-border)] pb-4">
             <div>
