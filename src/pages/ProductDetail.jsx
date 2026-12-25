@@ -353,7 +353,7 @@ export default function ProductDetail() {
                 <dd className="break-words font-semibold">{eta || 'To be confirmed'}</dd>
               </dl>}
               {preOrder && canPurchase && <p className="mt-2 text-sm leading-relaxed text-[var(--shop-muted)]">
-                Pay the deposit now and any remaining balance after the model arrives. Delivery is paid separately when you request shipping from My Garage. Arrival estimates can change. See our <Link to="/policies" className="font-semibold underline underline-offset-2">cancellation and refund policy</Link>.
+                For cancellations and refunds, see our <Link to="/policies" className="font-semibold underline underline-offset-2">policy</Link>.
               </p>}
               {canPurchase && <>
                 <div className="mt-4 flex items-center justify-between gap-3">
