@@ -7,7 +7,9 @@
     "dev": "vite",
     "dev:preview": "vite --mode preview --strictPort",
     "build": "vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "prebuild": "node scripts/check-public-secrets.mjs",
+    "postbuild": "node scripts/check-public-secrets.mjs --dist"
   },
   "dependencies": {
     "@react-three/drei": "^10.7.7",
