@@ -341,6 +341,7 @@ export default function Admin() {
   // Dashboard Aggregates
   const [dashboardAggregates, setDashboardAggregates] = useState(null);
   const [dashboardAggregatesLoading, setDashboardAggregatesLoading] = useState(true);
+  const [dashboardAggregatesError, setDashboardAggregatesError] = useState('');
 
   // Variants list (operational inventory & catalog)
   const [variantsList, setVariantsList] = useState([]);
@@ -1260,13 +1261,23 @@ export default function Admin() {
     }
   };
 
+  useEffect(() => {
+    if (adminTab !== 'dashboard') return;
+    const refresh = () => { if (document.visibilityState !== 'hidden') fetchDashboardAggregates(); };
+    const timer = setInterval(refresh, 60000);
+    document.addEventListener('visibilitychange', refresh);
+    return () => { clearInterval(timer); document.removeEventListener('visibilitychange', refresh); };
+  }, [adminTab]);
+
   const fetchDashboardAggregates = async () => {
     setDashboardAggregatesLoading(true);
+    setDashboardAggregatesError('');
     try {
       const data = await getDashboardAggregates();
       setDashboardAggregates(data);
     } catch (e) {
       console.error("Error loading aggregates:", e);
+      setDashboardAggregatesError('Dashboard totals could not be loaded.');
     } finally {
       setDashboardAggregatesLoading(false);
     }
@@ -1995,13 +2006,15 @@ export default function Admin() {
           {adminTab === 'analytics' && <StorefrontFunnel />}
           {adminTab === 'dashboard' && (
             <AdminDashboardTab
-              dashboardStats={dashboardAggregates?.receiptStats || dashboardStats}
-              chartData={dashboardAggregates?.receiptCharts?.[chartTimeframe] || chartData}
+              dashboardStats={dashboardAggregates?.receiptStats}
+              chartData={dashboardAggregates?.receiptCharts?.[chartTimeframe] || []}
               chartTimeframe={chartTimeframe}
               setChartTimeframe={setChartTimeframe}
               hoveredPointIndex={hoveredPointIndex}
               setHoveredPointIndex={setHoveredPointIndex}
-              isLoading={dashboardAggregatesLoading || !dashboardAggregates}
+              isLoading={dashboardAggregatesLoading}
+              error={dashboardAggregatesError}
+              onRefresh={fetchDashboardAggregates}
               operations={dashboardAggregates || {}}
               onNavigate={setAdminTab}
               telemetrySummary={telemetrySummary}

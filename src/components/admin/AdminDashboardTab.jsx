@@ -9,6 +9,8 @@ export default function AdminDashboardTab({
   hoveredPointIndex,
   setHoveredPointIndex,
   isLoading = false,
+  error = '',
+  onRefresh,
   onNewReceiptClick,
   operations = {},
   onNavigate,
@@ -16,6 +18,13 @@ export default function AdminDashboardTab({
 }) {
   const [chartMetric, setChartMetric] = useState('all'); // 'all', 'stock', 'po'
 
+  if (!isLoading && !operations.ready) {
+    return <div className="space-y-3 rounded-xl border border-[var(--shop-border)] p-6">
+      <h2 className="text-lg font-semibold">{error ? 'Dashboard unavailable' : 'Preparing dashboard totals'}</h2>
+      <p className="text-sm text-[var(--shop-muted)]">{error || 'Totals are calculated in the background. Check again shortly.'}</p>
+      <button type="button" className="shop-secondary" onClick={onRefresh}>Check again</button>
+    </div>;
+  }
   if (isLoading || !dashboardStats || !operations || Object.keys(operations).length === 0) {
     return (
       <div className="space-y-8 animate-pulse">
@@ -109,7 +118,7 @@ export default function AdminDashboardTab({
     { label: 'Unresolved system errors', value: telemetrySummary.unresolvedGroups || 0, detail: `${telemetrySummary.occurrences24h || 0} occurrences in the last 24 hours`, icon: AlertTriangle, tab: 'diagnostics', tone: (telemetrySummary.unresolvedGroups || 0) > 0 ? 'text-rose-800 bg-rose-400/10 border-rose-400/20' : 'text-emerald-800 bg-emerald-400/10 border-emerald-400/20' },
     { label: 'Low-stock variants', value: operations.lowStockAlerts || 0, detail: 'Review inventory before accepting enquiries', icon: AlertTriangle, tab: 'catalog', tone: 'text-amber-800 bg-amber-400/10 border-amber-400/20' },
     { label: 'Catalog data missing', value: (operations.productsWithoutSKU || 0) + (operations.productsWithoutPrice || 0), detail: `${operations.productsWithoutSKU || 0} without SKU, ${operations.productsWithoutPrice || 0} without price`, icon: Tag, tab: 'catalog', tone: 'text-rose-800 bg-rose-400/10 border-rose-400/20' },
-    { label: 'Pending receipt balance', value: `₹${Number(operations.pendingReceiptBalance || 0).toLocaleString('en-IN')}`, detail: `${operations.pendingReceiptCount || 0} receipts need follow-up`, icon: ReceiptText, tab: 'receipts', tone: 'text-[#805d23] bg-[#C8AE7D]/10 border-[#C8AE7D]/25' },
+    { label: 'Pending PO balance', value: `₹${Number(operations.pendingReceiptBalance || 0).toLocaleString('en-IN')}`, detail: `${operations.pendingReceiptCount || 0} receipts need follow-up`, icon: ReceiptText, tab: 'receipts', tone: 'text-[#805d23] bg-[#C8AE7D]/10 border-[#C8AE7D]/25' },
     { label: 'Purchase orders delayed', value: operations.overduePurchaseOrders || 0, detail: `${operations.incomingInventory || 0} incoming units across ${operations.totalPurchaseOrders || 0} open POs`, icon: Package, tab: 'catalog', tone: 'text-[var(--shop-text)] bg-[var(--shop-elevated)] border-[var(--shop-border)]' }
   ];
 
@@ -167,6 +176,10 @@ export default function AdminDashboardTab({
 
   return (
     <div className="space-y-8">
+      <div className="flex flex-wrap items-center justify-between gap-3 text-sm text-[var(--shop-muted)]">
+        <p>{error || `Last change processed: ${new Date(operations.updatedAt).toLocaleString('en-IN')}. Totals update in the background.`}</p>
+        <button type="button" className="shop-secondary" onClick={onRefresh}>Refresh totals</button>
+      </div>
       {/* Top Row: Key Metrics Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {/* Stock Revenue */}
