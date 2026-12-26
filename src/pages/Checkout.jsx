@@ -36,12 +36,15 @@ export default function Checkout() {
   const [shippingFee, setShippingFee] = useState(null)
   const [fulfillmentMode, setFulfillmentMode] = useState('hold')
   const [savedProfile, setSavedProfile] = useState(undefined)
+  const [receiptName, setReceiptName] = useState('')
+  const [receiptPhone, setReceiptPhone] = useState('')
+  const receiptReady = receiptName.trim().length >= 2 && /^[6-9]\d{9}$/.test(receiptPhone)
   const profileRequested = useRef(false)
   const delivery = useDeliveryAddress(savedProfile)
   useEffect(() => {
-    if (fulfillmentMode !== 'ship_now' || profileRequested.current) return
+    if (profileRequested.current) return
     profileRequested.current = true
-    getCustomerProfile().then(setSavedProfile)
+    getCustomerProfile().then(profile => { setSavedProfile(profile); setReceiptName(value => value || profile?.fullName || profile?.full_name || getCurrentUser()?.displayName || ''); setReceiptPhone(value => value || (/^[6-9]\d{9}$/.test(profile?.phone || '') ? profile.phone : '')) }).catch(() => setSavedProfile(null))
   }, [fulfillmentMode])
   const [couponCode, setCouponCode] = useState('')
   const [coupon, setCoupon] = useState(null)
@@ -110,12 +113,13 @@ export default function Checkout() {
 
   const submit = async () => {
     if (submitting) return
+    if (!receiptReady) { setError('Enter your receipt name and a valid 10-digit mobile number.'); return }
     setSubmitting(true); setError('')
     try {
       const fulfillment = fulfillmentMode === 'ship_now'
         ? { fulfillmentMode, shippingAddress: delivery.address, shippingPhone: delivery.phone, shippingRecipient: delivery.recipient, shippingQuote: shippingFee }
         : { fulfillmentMode }
-      const payload = { ...fulfillment, buyNow, amountQuote: totals.now + shippingTotal - (coupon?.discount || 0), ...(coupon ? { couponCode: coupon.code, couponQuote: coupon.discount } : {}) }
+      const payload = { ...fulfillment, receiptName: receiptName.trim(), receiptPhone, buyNow, amountQuote: totals.now + shippingTotal - (coupon?.discount || 0), ...(coupon ? { couponCode: coupon.code, couponQuote: coupon.discount } : {}) }
       const signature = JSON.stringify([payload, cart.map(item => [item.productId || item.id, item.quantity])])
       if (attempt.current?.signature !== signature) {
         attempt.current = { signature, key: crypto.randomUUID?.() }
@@ -224,6 +228,12 @@ export default function Checkout() {
                   {!canShipNow && <span className="block text-xs text-[var(--shop-muted)]">{cart.some(item => item.isPrebook) ? 'Pre-orders ship after arrival.' : 'Delivery is currently unavailable.'}</span>}
                 </span>
               </label>
+            </fieldset>}
+            {cart.length > 0 && <fieldset className="space-y-3 rounded-xl border border-[var(--shop-border)] p-4" disabled={submitting}>
+              <legend className="px-1 font-semibold">Receipt details</legend>
+              <label className="block text-sm">Full name<input required autoComplete="name" value={receiptName} maxLength={100} onChange={event => setReceiptName(event.target.value)} className="shop-field mt-1 w-full px-3" /></label>
+              <label className="block text-sm">Mobile number<input required type="tel" inputMode="tel" autoComplete="tel-national" value={receiptPhone} onChange={event => setReceiptPhone(event.target.value.replace(/\D/g, '').replace(/^(?:0091|91)(?=\d{10}$)/, '').slice(0, 10))} className="shop-field mt-1 w-full px-3" /></label>
+              <p className="text-xs text-[var(--shop-muted)]">These details appear on your receipt. Your signed-in email is used for order updates.</p>
             </fieldset>}
             {cart.length > 0 && <CouponEntry code={couponCode} coupon={coupon} busy={couponBusy} error={couponError} disabled={submitting}
               onCode={value => { setCouponCode(value); setCoupon(null); setCouponError(''); }} onApply={applyCoupon} />}

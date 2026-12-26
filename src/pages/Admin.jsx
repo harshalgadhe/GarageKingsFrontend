@@ -497,12 +497,13 @@ export default function Admin() {
     }
 
     const items = rawItems.map(it => ({
+        ...it,
       qty: Number(it.qty !== undefined ? it.qty : (it.quantity !== undefined ? it.quantity : 1)) || 1,
       description: String(it.description || it.name || it.item_name || it.itemDescription || it.product_name || it.title || it.item || ''),
-      amount: Number(it.amount !== undefined ? it.amount : (it.unit_price !== undefined ? it.unit_price : (it.price !== undefined ? it.price : 0))) || 0
+      amount: it.linePaidAmount != null ? Number(it.linePaidAmount) / Math.max(1, Number(it.qty ?? it.quantity) || 1) : Number(it.amount !== undefined ? it.amount : (it.unit_price !== undefined ? it.unit_price : (it.price !== undefined ? it.price : 0))) || 0
     }));
 
-    const totalAmount = r.totalAmount !== undefined ? Number(r.totalAmount) : (r.total_amount !== undefined ? Number(r.total_amount) : (r.total !== undefined ? Number(r.total) : 0));
+    const totalAmount = r.amountPaid != null ? Number(r.amountPaid) : r.totalAmount !== undefined ? Number(r.totalAmount) : (r.total_amount !== undefined ? Number(r.total_amount) : (r.total !== undefined ? Number(r.total) : 0));
     const shippingCharges = r.shippingCharges !== undefined ? Number(r.shippingCharges) : (r.shipping_charges !== undefined ? Number(r.shipping_charges) : 0);
     const pendingBalance = r.pendingBalance !== undefined ? Number(r.pendingBalance) : (r.pending_balance !== undefined ? Number(r.pending_balance) : 0);
 
@@ -744,6 +745,7 @@ export default function Admin() {
 
     try {
       const itemsPayload = validItems.map(it => ({
+        ...it,
         qty: Number(it.qty) || 1,
         description: it.description.trim(),
         amount: Number(it.amount) || 0
@@ -811,6 +813,7 @@ export default function Admin() {
       customerInsta: r.customerInsta || '',
       customerAddress: r.customerAddress || '',
       items: Array.isArray(r.items) && r.items.length > 0 ? r.items.map(it => ({
+        ...it,
         qty: it.qty || 1,
         description: it.description || '',
         amount: it.amount !== undefined ? it.amount : ''

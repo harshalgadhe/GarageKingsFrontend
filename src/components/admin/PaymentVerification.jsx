@@ -6,11 +6,11 @@ export default function PaymentVerification({ amount, disabled, onApprove, onRej
   const [customerMessage, setCustomerMessage] = useState('')
   const [rejectionReason, setRejectionReason] = useState('')
   const [refundReference, setRefundReference] = useState('')
-  const verified = /^[a-z0-9]{6,40}$/i.test(reference.trim()) && received && Math.round(Number(received) * 100) === Math.round(Number(amount) * 100)
+  const verified = (!reference.trim() || /^[a-z0-9]{6,40}$/i.test(reference.trim())) && Number(amount) > 0 && received && Math.round(Number(received) * 100) === Math.round(Number(amount) * 100)
   const details = { paymentReference: reference.trim(), receivedAmount: Number(received), reviewNote, customerMessage }
   return <div className="space-y-3 rounded-xl border border-[var(--shop-border)] p-3">
     <p className="text-xs text-[var(--shop-muted)]">Check the bank credit before approving. Expected: ₹{Number(amount).toLocaleString('en-IN')}.</p>
-    <label className="block text-xs text-[var(--shop-muted)]">Bank transaction reference<input value={reference} onChange={e => setReference(e.target.value)} maxLength={40} autoComplete="off" className="mt-1 w-full rounded border border-[var(--shop-border)] bg-black p-2 text-white" /></label>
+    <label className="block text-xs text-[var(--shop-muted)]">Bank transaction reference (optional)<input value={reference} onChange={e => setReference(e.target.value)} maxLength={40} autoComplete="off" className="mt-1 w-full rounded border border-[var(--shop-border)] bg-black p-2 text-white" /></label>
     <label className="block text-xs text-[var(--shop-muted)]">Amount received (₹)<input type="number" min="0.01" step="0.01" value={received} onChange={e => setReceived(e.target.value)} className="mt-1 w-full rounded border border-[var(--shop-border)] bg-black p-2 text-white" /></label>
     <label className="block text-xs text-[var(--shop-muted)]">Internal review note (optional)
       <textarea value={reviewNote} onChange={event => setReviewNote(event.target.value)} rows={2} maxLength={500}

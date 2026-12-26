@@ -189,6 +189,13 @@ export default function Marketplace() {
     else setPage(current => current === page ? current + 1 : current)
   }
 
+  const clearTextSearch = () => {
+    const params = new URLSearchParams(location.search);
+    params.delete('search');
+    setSearchQuery(''); setPage(1);
+    previousSearch.current = params.toString() ? `?${params}` : '';
+    navigate({ pathname: location.pathname, search: previousSearch.current }, { replace: true });
+  };
   const handleResetFilters = () => {
     if (location.search) navigate(location.pathname, { replace: true });
     setBrandFilter('All');
@@ -200,6 +207,7 @@ export default function Marketplace() {
     setPage(1);
   };
   const applied = [
+    searchQuery && [`Search: ${searchQuery}`, clearTextSearch],
     orderType !== 'all' && [orderType === 'pre-order' ? 'Pre-orders' : 'In stock', () => setOrderType('all')],
     brandFilter !== 'All' && [brandFilter, () => setBrandFilter('All')],
     scaleFilter !== 'All' && [scaleFilter, () => setScaleFilter('All')],
