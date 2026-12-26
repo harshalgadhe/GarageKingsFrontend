@@ -41,15 +41,14 @@ export default function ReceiptBody({ r, forPrint = false }) {
       <div style={{ position:"relative", zIndex:10, display:"flex", flexDirection:"column", justifyContent:"space-between", minHeight: forPrint ? "240mm" : "536px" }}>
         <div>
           {/* Header */}
-          <div style={{ display:"flex", justifyContent:"space-between", alignItems:"flex-start", marginBottom:"24px" }}>
-            <div>
-              <h1 style={{ fontSize:"26px", fontWeight:"900", margin:0, color:"#000" }}>{r.companyName || "Garage Kings India"}</h1>
-              <p style={{ fontSize:"13px", margin:"4px 0 0", color:"#4b5563" }}>{r.companyLocation || "Delhi"}</p>
+          <div style={{ marginBottom: 22 }}>
+            <div style={{ borderBottom: '1px solid #d1d5db', paddingBottom: 12, marginBottom: 12 }}>
+              <h1 style={{ fontSize: 24, fontWeight: 800, margin: 0, color: '#111827' }}>{r.companyName || 'Garage Kings India'}</h1>
+              <p style={{ fontSize: 11, margin: '4px 0 0', color: '#4b5563' }}>{r.companyLocation || 'Delhi'}</p>
             </div>
-            <div style={{ textAlign:"right" }}>
-              <h2 style={{ fontSize:"20px", fontWeight:"900", margin:"0 0 4px", color:"#1f2937" }}>{r.formatType === 'prebooking' ? 'Pre-order receipt' : 'Receipt'}</h2>
-              <p style={{ fontSize:"12px", margin:0, color:"#4b5563" }}>Receipt #&nbsp;{r.receiptNumber}</p>
-              <p style={{ fontSize:"11px", margin:"4px 0 0", color:"#6b7280" }}>Date&nbsp;{r.dateString}</p>
+            <h2 style={{ fontSize: 17, fontWeight: 700, margin: '0 0 6px', color: '#1f2937' }}>{r.formatType === 'prebooking' ? 'Pre-order receipt' : 'Receipt'}</h2>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '5px 20px', fontSize: 10, color: '#4b5563' }}>
+              <span>Receipt # {r.receiptNumber}</span><span>Date {r.dateString}</span>
             </div>
           </div>
 

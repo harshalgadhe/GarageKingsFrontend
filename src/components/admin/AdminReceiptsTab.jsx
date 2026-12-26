@@ -1,3 +1,4 @@
+import PaymentTotals from './PaymentTotals';
 import React from "react";
 import { createPortal } from "react-dom";
 import { motion, AnimatePresence } from "framer-motion";
@@ -644,7 +645,7 @@ export default function AdminReceiptsTab({
               <th className="p-4 font-bold">Date</th>
               <th className="p-4 font-bold">Customer</th>
               <th className="p-4 font-bold">Format</th>
-              <th className="p-4 font-bold text-right">Total</th>
+              <th className="p-4 font-bold text-right">Payment overview</th>
               <th className="p-4 font-bold text-center">Actions</th>
             </tr>
           </thead>
@@ -682,10 +683,10 @@ export default function AdminReceiptsTab({
                   {r.status === 'Voided' ? (
                     <span className="text-[8px] font-black uppercase px-2 py-0.5 rounded bg-[var(--shop-elevated)] border border-[var(--shop-border)] text-[var(--shop-muted)]">Voided</span>
                   ) : (
-                    <span className={`text-[8px] font-black uppercase px-2 py-0.5 rounded ${r.formatType === "prebooking" ? "bg-amber-500/10 border border-amber-500/20 text-amber-900" : "bg-emerald-500/10 border border-emerald-500/20 text-emerald-800"}`}>{r.formatType === "prebooking" ? "Prebooking / PO" : "Standard Sale"}</span>
+                    <span className={`text-[8px] font-black uppercase px-2 py-0.5 rounded ${r.formatType === "prebooking" ? "bg-amber-500/10 border border-amber-500/20 text-amber-900" : "bg-emerald-500/10 border border-emerald-500/20 text-emerald-800"}`}>{r.formatType === "prebooking" ? "Prebooking / PO" : r.formatType === "mixed" ? "PO + stock" : "Standard Sale"}</span>
                   )}
                 </td>
-                <td className="p-4 text-right font-mono font-bold text-[var(--shop-text)]">&#x20B9;{Number(r.totalAmount || 0).toLocaleString("en-IN", { minimumFractionDigits:2 })}</td>
+                <td className="p-4 min-w-52"><PaymentTotals record={r} receipt /></td>
                 <td className="p-4 text-center">
                   <button onClick={event => { event.stopPropagation(); setActionReceipt(r); }} className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--shop-border)] bg-[var(--shop-elevated)] px-3 py-2 text-[9px] font-bold uppercase tracking-wider text-[var(--shop-text)] transition hover:border-[var(--shop-border)] hover:bg-[var(--shop-elevated)] hover:text-[var(--shop-text)]">
                     Actions <MoreHorizontal size={14} />
@@ -716,7 +717,7 @@ export default function AdminReceiptsTab({
                 <span className="font-mono font-bold text-[#ff5500] text-sm block">{r.receiptNumber}</span>
                 <span className="text-[10px] text-[var(--shop-muted)] font-mono mt-0.5 block">{r.dateString || new Date(r.createdAt || r.created_at).toLocaleDateString("en-IN")}</span>
               </div>
-              <span className={`text-[8px] font-black uppercase px-2 py-0.5 rounded ${r.status === 'Voided' ? 'bg-[var(--shop-elevated)] border border-[var(--shop-border)] text-[var(--shop-muted)]' : r.formatType === "prebooking" ? "bg-amber-500/10 border border-amber-500/20 text-amber-900" : "bg-emerald-500/10 border border-emerald-500/20 text-emerald-800"}`}>{r.status === 'Voided' ? 'Voided' : r.formatType === "prebooking" ? "Prebooking / PO" : "Standard Sale"}</span>
+              <span className={`text-[8px] font-black uppercase px-2 py-0.5 rounded ${r.status === 'Voided' ? 'bg-[var(--shop-elevated)] border border-[var(--shop-border)] text-[var(--shop-muted)]' : r.formatType === "prebooking" ? "bg-amber-500/10 border border-amber-500/20 text-amber-900" : "bg-emerald-500/10 border border-emerald-500/20 text-emerald-800"}`}>{r.status === 'Voided' ? 'Voided' : r.formatType === "prebooking" ? "Prebooking / PO" : r.formatType === "mixed" ? "PO + stock" : "Standard Sale"}</span>
             </div>
 
             <div className="border-t border-b border-[var(--shop-border)] py-2.5 space-y-1">
@@ -732,10 +733,7 @@ export default function AdminReceiptsTab({
             </div>
 
             <div className="flex justify-between items-center pt-1">
-              <div>
-                <span className="text-[9px] uppercase font-bold text-[var(--shop-muted)] block">Total Amount</span>
-                <span className="text-base font-mono font-black text-[var(--shop-text)]">₹{Number(r.totalAmount || 0).toLocaleString("en-IN", { minimumFractionDigits: 2 })}</span>
-              </div>
+<div className="min-w-0 flex-1 pr-4"><PaymentTotals record={r} receipt /></div>
 
               <button onClick={event => { event.stopPropagation(); setActionReceipt(r); }} className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--shop-border)] bg-[var(--shop-elevated)] px-3 py-2 text-[10px] font-bold uppercase tracking-wider text-[var(--shop-text)]">
                 Actions <MoreHorizontal size={15} />

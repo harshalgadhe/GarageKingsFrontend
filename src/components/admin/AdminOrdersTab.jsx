@@ -1,3 +1,4 @@
+import PaymentTotals from './PaymentTotals';
 import PaymentReminder from './PaymentReminder';
 import React, { useState } from 'react';
 import PaymentVerification from './PaymentVerification';
@@ -254,8 +255,8 @@ export default function AdminOrdersTab({
               {/* Order Card Header */}
               <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 border-b border-[var(--shop-border)] pb-3">
                 <div>
-                  <div className="flex items-center gap-2">
-                    <span className="font-mono font-black text-white text-xs">{order.orderNumber || `ORDER ${order.id.slice(0, 8)}`}</span>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="font-mono font-black text-[var(--shop-text)] text-xs">{order.orderNumber || `ORDER ${order.id.slice(0, 8)}`}</span>
                     <span className={`text-[8px] font-black uppercase px-2 py-0.5 rounded border ${statusBadgeClasses[order.status] || 'border-[var(--shop-border)] text-[var(--shop-muted)]'}`}>
                       {order.status === 'cancelled' && order.cancellationReason === 'payment_timeout' ? 'Payment expired' : order.paymentStatus === 'not_required' ? 'No payment required' : websiteStatuses[order.status] || order.status}
                     </span>
@@ -279,14 +280,7 @@ export default function AdminOrdersTab({
                   </div>
                 </div>
 
-                <div className="text-right">
-                  <div className="font-mono font-black text-[#ff5500] text-sm">₹{Number(order.totalPrice).toLocaleString('en-IN')}</div>
-                  {order.bookingType === 'pre_order' && (
-                    <div className="text-[10px] font-mono text-zinc-400">
-                      Paid: ₹{Number(order.advanceAmount).toLocaleString('en-IN')} | Remaining: <span className="text-amber-400 font-bold">₹{Number(order.remainingAmount).toLocaleString('en-IN')}</span>
-                    </div>
-                  )}
-                </div>
+                <div className="w-full sm:w-56 sm:shrink-0"><PaymentTotals record={order} /></div>
               </div>
 
               {/* Items List */}
@@ -299,7 +293,7 @@ export default function AdminOrdersTab({
                       {item.productBrand} {item.productName}
                     </span>
                     <span className="shrink-0 text-[var(--shop-muted)]">×{item.qty}</span>
-                    <span className="shrink-0 font-mono text-zinc-400">₹{(Number(item.priceAtPurchase) * item.qty).toLocaleString('en-IN')}</span>
+                    <span className="shrink-0 text-right text-[var(--shop-muted)]"><span className="block text-[10px]">Model total</span>₹{(Number(item.priceAtPurchase) * item.qty).toLocaleString('en-IN')}</span>
                   </div>
                 ))}
               </div>
