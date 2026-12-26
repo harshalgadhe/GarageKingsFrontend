@@ -17,7 +17,7 @@ export default function ReceiptBody({ r, forPrint = false }) {
   const quantity = items.reduce((sum, item) => sum + (Number(item.qty) || 0), 0);
   const columns = itemized ? '2em minmax(0, 1.8fr) repeat(3, minmax(0, 1fr))' : '2.2em minmax(0, 1fr) 7em';
   const row = { display: 'grid', gridTemplateColumns: columns, gap: '5px', padding: '8px 5px', fontSize: '11px' };
-  const money = { textAlign: 'right', fontVariantNumeric: 'tabular-nums', overflowWrap: 'anywhere' };
+  const money = { textAlign: 'right', fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' };
 
   const wrapStyle = {
     color: "#000",
@@ -72,6 +72,7 @@ export default function ReceiptBody({ r, forPrint = false }) {
 
           {/* Items table */}
           <div style={{ marginBottom:"24px" }}>
+            <div style={{ overflowX: forPrint ? 'visible' : 'auto' }}><div style={{ minWidth: itemized ? 430 : undefined }}>
             <div style={{ ...row, fontWeight:"bold", backgroundColor:"#2b95c9", color:"#fff", borderRadius:"2px" }}>
               <div style={{ textAlign:"center" }}>Qty</div>
               <div>Description</div>
@@ -102,6 +103,7 @@ export default function ReceiptBody({ r, forPrint = false }) {
                 </div>
               )}
             </div>
+            </div></div>
             {itemized && <p style={{ fontSize: '10px', color: '#374151', marginTop: 8 }}>Unit price, paid and pending are per item. Receipt totals include all quantities.</p>}
             {quantity > 0 && <div data-receipt-page-break style={{ fontSize:'11px', marginTop:'8px' }}>Total quantity <strong>{quantity}</strong></div>}
           </div>
