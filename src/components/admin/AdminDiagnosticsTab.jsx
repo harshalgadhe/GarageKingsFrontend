@@ -1,13 +1,8 @@
 import React from 'react';
-import { Search, Server, AlertTriangle } from 'lucide-react';
+import { Search, AlertTriangle } from 'lucide-react';
 import Pagination from './Pagination';
 
 export default function AdminDiagnosticsTab({
-  diagnosticsSubTab,
-  setDiagnosticsSubTab,
-  healthStatus,
-  perfLoading,
-  perfStats,
   telemetrySearch,
   setTelemetrySearch,
   telemetryFilter,
@@ -25,135 +20,18 @@ export default function AdminDiagnosticsTab({
 }) {
   return (
     <div className="space-y-6">
-      {/* Header and Sub-navigation */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[var(--shop-border)]">
-        <div>
-          <h3 className="text-base font-black uppercase tracking-wider text-white">Observability & Diagnostics</h3>
-          <p className="text-[10px] text-[var(--shop-muted)] mt-0.5">Monitor system health, performance, and application errors.</p>
-        </div>
-        
-        {/* Sub-tabs menu */}
-        <div className="flex flex-wrap gap-1 bg-[var(--shop-surface)] border border-[var(--shop-border)] p-1 rounded-xl">
-          {[
-            { id: 'health', label: 'System Health', icon: Server },
-            { id: 'errors', label: 'Telemetry Errors', icon: AlertTriangle }
-          ].map(sub => {
-            const active = diagnosticsSubTab === sub.id;
-            const SubIcon = sub.icon;
-            return (
-              <button
-                key={sub.id}
-                onClick={() => setDiagnosticsSubTab(sub.id)}
-                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-wider transition-colors cursor-pointer border ${
-                  active
-                    ? 'bg-[#ff5500]/10 border-[#ff5500]/30 text-[#ff5500]'
-                    : 'border-transparent text-[var(--shop-muted)] hover:text-white'
-                }`}
-              >
-                <SubIcon size={12} />
-                {sub.label}
-              </button>
-            );
-          })}
-        </div>
+      <div className="border-b border-[var(--shop-border)] pb-4">
+        <h3 className="text-base font-semibold text-[var(--shop-text)]">Application errors</h3>
+        <p className="mt-1 text-sm text-[var(--shop-muted)]">Review reported storefront and API errors. Infrastructure health and alarms are monitored in AWS CloudWatch.</p>
       </div>
-
-      {/* Sub-tab Content: Health */}
-      {diagnosticsSubTab === 'health' && (
-        <div className="space-y-6">
-          {/* System Health Status Grid (Bento Style) */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            <div className="bg-[var(--shop-surface)] border border-[var(--shop-border)] rounded-2xl p-5 space-y-4">
-              <div className="flex items-center justify-between">
-                <span className="text-[10px] font-mono text-[var(--shop-muted)] uppercase tracking-wider">Database Node</span>
-                <span className={`w-2 h-2 rounded-full ${(healthStatus?.database?.status === 'up' || healthStatus?.database?.status === 'healthy') ? 'bg-emerald-400 shadow-[0_0_10px_rgba(52,211,153,0.3)]' : 'bg-red-400 animate-pulse'} flex-shrink-0`} />
-              </div>
-              <div>
-                <h4 className="text-xs font-bold text-white uppercase tracking-wider">PostgreSQL Gateway</h4>
-                <p className="text-[10px] text-[var(--shop-muted)] font-mono mt-1">Status: {(healthStatus?.database?.status === 'up' || healthStatus?.database?.status === 'healthy') ? 'ONLINE (ACTIVE)' : 'OFFLINE'}</p>
-              </div>
-            </div>
-
-            <div className="bg-[var(--shop-surface)] border border-[var(--shop-border)] rounded-2xl p-5 space-y-4">
-              <div className="flex items-center justify-between">
-                <span className="text-[10px] font-mono text-[var(--shop-muted)] uppercase tracking-wider">System Environment</span>
-                <span className="w-2 h-2 rounded-full bg-cyan-400 shadow-[0_0_10px_rgba(34,211,238,0.3)] flex-shrink-0" />
-              </div>
-              <div>
-                <h4 className="text-xs font-bold text-white uppercase tracking-wider">Vite & Node Runtime</h4>
-                <p className="text-[10px] text-[var(--shop-muted)] font-mono mt-1">Environment: {import.meta.env.MODE.toUpperCase()}</p>
-                <p className="text-[9px] text-zinc-500 font-mono mt-0.5">V: {healthStatus?.version || '1.0.0-GA'}</p>
-              </div>
-            </div>
-
-            <div className="bg-[var(--shop-surface)] border border-[var(--shop-border)] rounded-2xl p-5 space-y-4">
-              <div className="flex items-center justify-between">
-                <span className="text-[10px] font-mono text-[var(--shop-muted)] uppercase tracking-wider">Build Revision</span>
-                <span className="w-2 h-2 rounded-full bg-purple-400 shadow-[0_0_10px_rgba(192,132,252,0.3)] flex-shrink-0" />
-              </div>
-              <div>
-                <h4 className="text-xs font-bold text-white uppercase tracking-wider">Git Commit</h4>
-                <p className="text-[10px] text-[var(--shop-muted)] font-mono mt-1 truncate block" title={healthStatus?.commit || healthStatus?.git?.commit}>
-                  SHA: {healthStatus?.commit && healthStatus?.commit !== 'N/A' ? healthStatus.commit.slice(0, 8) : (healthStatus?.git?.commit ? healthStatus.git.commit.slice(0, 8) : 'DEVELOPMENT_BUILD')}
-                </p>
-              </div>
-            </div>
-          </div>
-
-          {/* Latency & Metrics Charts */}
-          <div className="bg-[var(--shop-surface)] border border-[var(--shop-border)] rounded-2xl p-6 space-y-6">
-            <div>
-              <h4 className="text-xs font-black uppercase tracking-wider text-white">Route Performance Metrics</h4>
-              <p className="text-[10px] text-[var(--shop-muted)] mt-0.5">Monitors latency and response size profiles across routes.</p>
-            </div>
-
-            {perfLoading ? (
-              <div className="py-8 text-center text-[var(--shop-muted)] text-xs animate-pulse font-mono">Analyzing profiles...</div>
-            ) : perfStats.length === 0 ? (
-              <div className="py-8 text-center text-[var(--shop-muted)] text-xs font-mono">No metrics recorded yet. Trigger api calls to log statistics.</div>
-            ) : (
-              <div className="space-y-4">
-                {perfStats.map((metric, idx) => {
-                  const avgLat = parseFloat(metric.avgLatency || metric.avg_duration || 0);
-                  const hitCount = metric.totalRequests || metric.hit_count || 0;
-                  const featureName = metric.feature || metric.route || 'Route';
-                  const latencyRating = avgLat < 200 ? 'Excellent' : avgLat < 500 ? 'Good' : 'Slow';
-                  const ratingColor = avgLat < 200 ? 'text-emerald-400' : avgLat < 500 ? 'text-amber-400' : 'text-red-400';
-                  return (
-                    <div key={idx} className="bg-[var(--shop-surface)] border border-[var(--shop-border)] rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                      <div>
-                        <span className="text-[9px] font-mono font-bold text-[#ff5500] uppercase bg-[#ff5500]/10 border-[#ff5500]/20 px-2 py-0.5 rounded">
-                          {metric.method || 'API'}
-                        </span>
-                        <span className="ml-2.5 text-xs font-bold text-white font-mono">{featureName}</span>
-                      </div>
-                      <div className="flex items-center gap-6">
-                        <div className="text-right">
-                          <span className="text-[10px] text-[var(--shop-muted)] block">AVG LATENCY</span>
-                          <span className={`text-xs font-mono font-black ${ratingColor}`}>{avgLat.toFixed(1)} ms ({latencyRating})</span>
-                        </div>
-                        <div className="text-right">
-                          <span className="text-[10px] text-[var(--shop-muted)] block">HIT COUNT</span>
-                          <span className="text-xs font-mono font-black text-white">{hitCount} hits</span>
-                        </div>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-          </div>
-        </div>
-      )}
-
       {/* Sub-tab Content: Telemetry Errors */}
-      {diagnosticsSubTab === 'errors' && (
+      {(
         <div className="space-y-6">
           {telemetryLoadError && (
             <div role="alert" className="flex flex-col gap-3 rounded-2xl border border-amber-400/20 bg-amber-400/[0.07] px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
               <div>
                 <p className="text-[10px] font-black uppercase tracking-[0.14em] text-amber-800">Diagnostics temporarily unavailable</p>
-                <p className="mt-1 text-[11px] text-zinc-300">{telemetryLoadError}</p>
+                <p className="mt-1 text-[11px] text-[var(--shop-text)]">{telemetryLoadError}</p>
               </div>
               <button onClick={refreshTelemetry} className="shrink-0 rounded-xl border border-amber-300/20 bg-amber-300/10 px-3.5 py-2 text-[10px] font-extrabold uppercase tracking-wider text-amber-800 hover:bg-amber-300/15">
                 Retry now
@@ -165,10 +43,10 @@ export default function AdminDiagnosticsTab({
               { label: 'Unresolved groups', value: telemetrySummary.unresolvedGroups || 0, tone: 'text-rose-800' },
               { label: 'Occurrences (24h)', value: telemetrySummary.occurrences24h || 0, tone: 'text-amber-800' },
               { label: 'Affected endpoints', value: telemetrySummary.affectedEndpoints || 0, tone: 'text-[#805d23]' },
-              { label: 'Slow requests (24h)', value: telemetrySummary.slowRequests24h || 0, tone: 'text-zinc-100' }
+              { label: 'Slow requests (24h)', value: telemetrySummary.slowRequests24h || 0, tone: 'text-[var(--shop-text)]' }
             ].map(metric => (
               <div key={metric.label} className="rounded-2xl border border-[var(--shop-border)] bg-[var(--shop-surface)] p-4">
-                <p className="text-[9px] font-bold uppercase tracking-[0.14em] text-zinc-500">{metric.label}</p>
+                <p className="text-[9px] font-bold uppercase tracking-[0.14em] text-[var(--shop-muted)]">{metric.label}</p>
                 <p className={`mt-2 text-2xl font-semibold tabular-nums ${metric.tone}`}>{telemetryLoading ? '...' : metric.value}</p>
               </div>
             ))}
@@ -178,20 +56,20 @@ export default function AdminDiagnosticsTab({
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
             <div className="flex flex-wrap items-center gap-3 w-full sm:w-auto">
               <div className="flex items-center gap-2 bg-[var(--shop-surface)] border border-[var(--shop-border)] rounded-xl px-3.5 py-2 w-full max-w-xs">
-                <Search size={12} className="text-zinc-500" />
+                <Search size={12} className="text-[var(--shop-muted)]" />
                 <input
                   type="text"
                   placeholder="Search error messages..."
                   value={telemetrySearch}
                   onChange={(e) => setTelemetrySearch(e.target.value)}
-                  className="bg-transparent border-none text-[11px] text-white placeholder-zinc-600 focus:outline-none w-full"
+                  className="bg-transparent border-none text-[11px] text-[var(--shop-text)] placeholder-zinc-600 focus:outline-none w-full"
                 />
               </div>
               
               <select
                 value={telemetryFilter}
                 onChange={(e) => setTelemetryFilter(e.target.value)}
-                className="bg-[var(--shop-surface)] border border-[var(--shop-border)] rounded-xl px-3 py-2 text-[11px] text-white focus:outline-none focus:border-[#ff5500]/50"
+                className="bg-[var(--shop-surface)] border border-[var(--shop-border)] rounded-xl px-3 py-2 text-[11px] text-[var(--shop-text)] focus:outline-none focus:border-[#ff5500]/50"
               >
                 <option value="false">Unresolved Errors</option>
                 <option value="true">Resolved Errors</option>
@@ -200,7 +78,7 @@ export default function AdminDiagnosticsTab({
             </div>
 
             <div className="flex items-center gap-2">
-              <button onClick={refreshTelemetry} className="rounded-xl border border-[var(--shop-border)] bg-[#f2f2f2] px-3.5 py-2 text-[10px] font-extrabold uppercase tracking-wider text-zinc-300 transition-colors hover:bg-[#f2f2f2] hover:text-white">
+              <button onClick={refreshTelemetry} className="rounded-xl border border-[var(--shop-border)] bg-[#f2f2f2] px-3.5 py-2 text-[10px] font-extrabold uppercase tracking-wider text-[var(--shop-text)] transition-colors hover:bg-[#f2f2f2] hover:text-[var(--shop-text)]">
                 Refresh
               </button>
               <button
@@ -242,7 +120,7 @@ export default function AdminDiagnosticsTab({
                       </span>
                       <div className="ml-auto flex items-center gap-3">
                         <span className="text-[9px] text-[var(--shop-muted)] font-mono">
-                          Occurrences: <span className="font-bold text-white">{occurrenceCount}</span>
+                          Occurrences: <span className="font-bold text-[var(--shop-text)]">{occurrenceCount}</span>
                         </span>
                         {isAcknowledgeable && (
                           <button
@@ -260,13 +138,13 @@ export default function AdminDiagnosticsTab({
                       <h4 className="text-xs font-black uppercase tracking-wider text-red-400 leading-snug">
                         {err.message}
                       </h4>
-                      <p className="text-[10px] text-zinc-500 font-mono mt-1 break-all">Route: {url}</p>
+                      <p className="text-[10px] text-[var(--shop-muted)] font-mono mt-1 break-all">Route: {url}</p>
                     </div>
 
                     {/* Stack trace section */}
                     {stack && (
                       <details className="group/details">
-                        <summary className="text-[9px] font-bold text-zinc-500 uppercase tracking-widest cursor-pointer hover:text-white list-none select-none flex items-center gap-1">
+                        <summary className="text-[9px] font-bold text-[var(--shop-muted)] uppercase tracking-widest cursor-pointer hover:text-[var(--shop-text)] list-none select-none flex items-center gap-1">
                           <span>▶</span> <span>Toggle Trace Stack</span>
                         </summary>
                         <pre className="mt-3 p-3 bg-[var(--shop-surface)] border border-[var(--shop-border)] rounded-xl text-[9px] font-mono text-zinc-400 leading-relaxed overflow-x-auto select-text" data-lenis-prevent="true">
@@ -279,7 +157,7 @@ export default function AdminDiagnosticsTab({
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-3 border-t border-[var(--shop-border)] text-[9px] font-mono text-[var(--shop-muted)]">
                       <span>Seen: {firstSeen ? new Date(firstSeen).toLocaleString('en-IN') : 'N/A'} to {lastSeen ? new Date(lastSeen).toLocaleString('en-IN') : 'N/A'}</span>
                       {correlationId && (
-                        <span className="bg-zinc-900 border border-[var(--shop-border)] px-2 py-0.5 rounded text-[9px] font-mono text-[var(--shop-muted)] select-all cursor-copy" title="Click to copy Correlation ID">
+                        <span className="bg-[var(--shop-elevated)] border border-[var(--shop-border)] px-2 py-0.5 rounded text-[9px] font-mono text-[var(--shop-muted)] select-all cursor-copy" title="Click to copy Correlation ID">
                           CID: {correlationId}
                         </span>
                       )}

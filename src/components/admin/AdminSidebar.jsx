@@ -35,7 +35,7 @@ export default function AdminSidebar({ adminTab, setAdminTab, handleLogout, unre
     </nav>
     <details open={activeTool ? true : undefined} className="mt-2 border-t border-[var(--shop-border)] pt-2">
       <summary className="flex min-h-11 cursor-pointer items-center gap-2 rounded-lg px-3 text-sm font-semibold text-[var(--shop-muted)]">
-        <Wrench size={16} aria-hidden="true" /><span>{activeTool ? 'Tools · ' + activeTool.label : 'Tools'}</span>
+        <Wrench size={16} aria-hidden="true" /><span>{activeTool ? 'Tools / ' + activeTool.label : 'Tools'}</span>
         {unresolvedErrorCount > 0 && !activeTool && <span className="text-xs text-[var(--shop-accent)]">{unresolvedErrorCount} alerts</span>}
         <ChevronDown size={15} className="ml-auto" aria-hidden="true" />
       </summary>

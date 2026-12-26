@@ -24,7 +24,7 @@ export default function AdminPaymentReviewBanner({ revision, onReview }) {
   return <section aria-label="Payment reviews" className="admin-review-banner mb-4 flex flex-wrap items-center gap-3 rounded-xl border border-[var(--shop-border)] bg-[var(--shop-surface)] p-3 text-sm">
     <Bell size={19} aria-hidden="true" className="shrink-0 text-[var(--shop-accent)]" />
     <div className="min-w-0 flex-1" role="status">
-      <p className="font-semibold">{error ? 'Payment review count unavailable' : summary ? summary.pending ? summary.pending + ' payment' + (summary.pending === 1 ? '' : 's') + ' awaiting review' : 'No payments awaiting review' : 'Checking payment reviews…'}</p>
+      <p className="font-semibold">{error ? 'Payment review count unavailable' : summary ? summary.pending ? summary.pending + ' payment' + (summary.pending === 1 ? '' : 's') + ' awaiting review' : 'No payments awaiting review' : 'Checking payment reviews...'}</p>
       {summary?.overdue > 0 && <p className="mt-1 text-xs text-[var(--shop-muted)]">{summary.overdue} waiting over 24 hours</p>}
     </div>
     {error ? <button className="shop-secondary" onClick={() => setRetry(value => value + 1)}>Retry</button>

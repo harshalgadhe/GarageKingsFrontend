@@ -154,7 +154,7 @@ export default function ProductForm({
       setIsFeatured(false);
       setArrivalDate('');
     }
-  }, [initialData, brandOptions]);
+  }, [initialData]);
 
   // Image Upload Handlers
   const handleFileUpload = async (e) => {
@@ -315,15 +315,38 @@ export default function ProductForm({
       {/* â”€â”€ LEFT: PRODUCT FORM (7 cols) â”€â”€ */}
       <form onSubmit={handleSubmit} className="min-w-0 lg:col-span-7 space-y-6 text-xs text-[var(--shop-text)]">
         {validationError && (
-          <div className="bg-red-500/10 border border-red-500/30 text-red-400 p-3 rounded-xl text-xs font-semibold">
+          <div role="alert" className="bg-red-500/10 border border-red-500/30 text-[var(--shop-accent)] p-3 rounded-xl text-xs font-semibold">
             {validationError}
           </div>
         )}
 
+        {/* Selling mode determines the fields below. */}
+        <div className="bg-[var(--shop-surface)] border border-[var(--shop-border)] p-4 rounded-xl space-y-4">
+          <div className="flex items-center justify-between">
+            <div>
+              <label htmlFor="product-preorder" className="text-xs font-bold text-[var(--shop-text)] block">Pre-order (PO)</label>
+              <span className="text-[10px] text-[var(--shop-muted)] block">{isPrebook ? 'Customers pay a deposit now and the balance after arrival.' : 'Ready-to-ship model. Customers pay the full price.'}</span>
+            </div>
+            <label className="relative inline-flex min-h-11 min-w-11 shrink-0 items-center cursor-pointer">
+              <input
+                id="product-preorder"
+                type="checkbox"
+                checked={isPrebook}
+                onChange={e => setIsPrebook(e.target.checked)}
+                className="peer absolute inset-0 z-10 h-full w-full cursor-pointer opacity-0"
+              />
+              <div className="relative w-11 h-6 border border-[var(--shop-border)] bg-[var(--shop-border)] peer-focus-visible:ring-2 peer-focus-visible:ring-[var(--shop-accent)] rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-[var(--shop-accent)]"></div>
+            </label>
+          </div>
+
+
+        </div>
+
+
         {/* SHARED PRODUCT DETAILS */}
-        <div className="bg-[#f2f2f2] border border-[var(--shop-border)] p-4 rounded-xl space-y-4">
-          <h4 className="text-xs font-black uppercase text-[#ff5500] tracking-wider flex items-center gap-1.5">
-            General Product Info
+        <div className="bg-[var(--shop-surface)] border border-[var(--shop-border)] p-4 rounded-xl space-y-4">
+          <h4 className="text-xs font-black uppercase text-[var(--shop-accent)] tracking-wider flex items-center gap-1.5">
+            Model information
           </h4>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -361,15 +384,16 @@ export default function ProductForm({
 
             {/* SKU ID */}
             <div>
-              <label className="block text-[10px] font-bold text-[var(--shop-muted)] uppercase tracking-widest mb-1">
+              <label htmlFor="product-sku" className="block text-[10px] font-bold text-[var(--shop-muted)] uppercase tracking-widest mb-1">
                 SKU ID / Code *
               </label>
               <input
                 type="text"
                 placeholder="e.g. MGT00652-L"
+                id="product-sku"
                 value={sku}
                 onChange={e => setSku(e.target.value)}
-                className="w-full bg-[var(--shop-surface)] border border-[var(--shop-border)] rounded-lg px-3 py-2 text-xs text-white font-mono focus:outline-none focus:border-[#ff5500]"
+                className="w-full bg-[var(--shop-surface)] border border-[var(--shop-border)] rounded-lg px-3 py-2 text-xs text-[var(--shop-text)] font-mono focus:outline-none focus:border-[var(--shop-accent)]"
                 required
               />
             </div>
@@ -386,15 +410,16 @@ export default function ProductForm({
 
             {/* Product Name */}
             <div className="md:col-span-2">
-              <label className="block text-[10px] font-bold text-[var(--shop-muted)] uppercase tracking-widest mb-1">
+              <label htmlFor="product-name" className="block text-[10px] font-bold text-[var(--shop-muted)] uppercase tracking-widest mb-1">
                 Product Name / Casting Title *
               </label>
               <input
                 type="text"
                 placeholder="e.g. Nissan Skyline GT-R (R34) Nismo Z-Tune"
+                id="product-name"
                 value={name}
                 onChange={e => setName(e.target.value)}
-                className="w-full bg-[var(--shop-surface)] border border-[var(--shop-border)] rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-[#ff5500]"
+                className="w-full bg-[var(--shop-surface)] border border-[var(--shop-border)] rounded-lg px-3 py-2 text-xs text-[var(--shop-text)] focus:outline-none focus:border-[var(--shop-accent)]"
                 required
               />
             </div>
@@ -428,7 +453,7 @@ export default function ProductForm({
                   type="button"
                   onClick={handleAddSubtag}
                   disabled={subtags.length >= 5 || !subtagInput.trim()}
-                  className="px-3 py-2 bg-[#ff5500]/10 hover:bg-[#ff5500]/20 text-[#ff5500] border border-[#ff5500]/30 font-bold text-xs rounded-lg transition-colors disabled:opacity-30 cursor-pointer"
+                  className="px-3 py-2 bg-[#ff5500]/10 hover:bg-[#ff5500]/20 text-[var(--shop-accent)] border border-[#ff5500]/30 font-bold text-xs rounded-lg transition-colors disabled:opacity-30 cursor-pointer"
                 >
                   + Add
                 </button>
@@ -436,7 +461,7 @@ export default function ProductForm({
               {subtags.length > 0 && (
                 <div className="flex flex-wrap gap-1.5 mt-2">
                   {subtags.map((st, idx) => (
-                    <span key={idx} className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[9.5px] font-black uppercase tracking-wider bg-[#f2f2f2] text-amber-400 border border-[var(--shop-border)]">
+                    <span key={idx} className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[9.5px] font-black uppercase tracking-wider bg-[var(--shop-surface)] text-amber-400 border border-[var(--shop-border)]">
                       {st}
                       <button
                         type="button"
@@ -461,16 +486,16 @@ export default function ProductForm({
                 placeholder="Casting details, specifications, packaging condition..."
                 value={description}
                 onChange={e => setDescription(e.target.value)}
-                className="w-full bg-[var(--shop-surface)] border border-[var(--shop-border)] rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-[#ff5500]"
+                className="w-full bg-[var(--shop-surface)] border border-[var(--shop-border)] rounded-lg px-3 py-2 text-xs text-[var(--shop-text)] focus:outline-none focus:border-[var(--shop-accent)]"
               />
             </div>
           </div>
         </div>
 
         {/* SINGLE CASING TYPE, PRICING & STOCK */}
-        <div className="bg-[#f2f2f2] border border-[var(--shop-border)] p-4 rounded-xl space-y-4">
-          <h4 className="text-xs font-black uppercase text-[#ff5500] tracking-wider flex items-center gap-1.5">
-            <Layers size={14} /> Casing Type &amp; Pricing
+        <div className="bg-[var(--shop-surface)] border border-[var(--shop-border)] p-4 rounded-xl space-y-4">
+          <h4 className="text-xs font-black uppercase text-[var(--shop-accent)] tracking-wider flex items-center gap-1.5">
+            <Layers size={14} /> Packaging, price &amp; quantity
           </h4>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
@@ -487,31 +512,33 @@ export default function ProductForm({
 
             {/* Price */}
             <div>
-              <label className="block text-[10px] font-bold text-[var(--shop-muted)] uppercase tracking-widest mb-1">
-                Price (₹) *
+              <label htmlFor="product-price" className="block text-[10px] font-bold text-[var(--shop-muted)] uppercase tracking-widest mb-1">
+                Full model price (₹) *
               </label>
               <input
                 type="number"
                 min="0"
                 placeholder="e.g. 1499"
+                id="product-price"
                 value={price}
                 onChange={e => setPrice(e.target.value)}
-                className="w-full bg-[var(--shop-surface)] border border-[var(--shop-border)] rounded-lg px-3 py-2 text-xs text-white font-mono font-bold focus:outline-none focus:border-[#ff5500]"
+                className="w-full bg-[var(--shop-surface)] border border-[var(--shop-border)] rounded-lg px-3 py-2 text-xs text-[var(--shop-text)] font-mono font-bold focus:outline-none focus:border-[var(--shop-accent)]"
                 required
               />
             </div>
 
             {/* Available Stock */}
             <div>
-              <label className="block text-[10px] font-bold text-[var(--shop-muted)] uppercase tracking-widest mb-1">
-                Stock Quantity *
+              <label htmlFor="product-quantity" className="block text-[10px] font-bold text-[var(--shop-muted)] uppercase tracking-widest mb-1">
+                {isPrebook ? 'Pre-order quantity' : 'Stock quantity'} *
               </label>
               <input
                 type="number"
                 min="0"
+                id="product-quantity"
                 value={availableStock}
                 onChange={e => setAvailableStock(Math.max(0, parseInt(e.target.value) || 0))}
-                className="w-full bg-[var(--shop-surface)] border border-[var(--shop-border)] rounded-lg px-3 py-2 text-xs text-white font-mono focus:outline-none focus:border-[#ff5500]"
+                className="w-full bg-[var(--shop-surface)] border border-[var(--shop-border)] rounded-lg px-3 py-2 text-xs text-[var(--shop-text)] font-mono focus:outline-none focus:border-[var(--shop-accent)]"
                 required
               />
               <p className="mt-1 text-xs text-[var(--shop-muted)]">Enter the quantity customers can order. At zero, the model is hidden when sold-out models are disabled.</p>
@@ -520,24 +547,49 @@ export default function ProductForm({
             {/* PO Deposit Amount if Prebook */}
             {isPrebook && (
               <div className="md:col-span-3">
-                <label className="block text-[10px] font-bold text-[#ff5500] uppercase tracking-widest mb-1">
-                  PO Advance Deposit (₹)
+                <label htmlFor="product-deposit" className="block text-[10px] font-bold text-[var(--shop-accent)] uppercase tracking-widest mb-1">
+                  Deposit due today (₹)
                 </label>
                 <input
                   type="number"
                   min="0"
+                  max={price || undefined}
+                  step="0.01"
                   placeholder="e.g. 500"
-                  value={poAmount}
+                  id="product-deposit"
+                value={poAmount}
                   onChange={e => setPoAmount(e.target.value)}
-                  className="w-full bg-[var(--shop-surface)] border border-[var(--shop-border)] rounded-lg px-3 py-2 text-xs text-white font-mono font-bold focus:outline-none focus:border-[#ff5500]"
+                  className="w-full bg-[var(--shop-surface)] border border-[var(--shop-border)] rounded-lg px-3 py-2 text-xs text-[var(--shop-text)] font-mono font-bold focus:outline-none focus:border-[var(--shop-accent)]"
                 />
               </div>
             )}
+          {isPrebook && <div className="md:col-span-3 pt-3 border-t border-[var(--shop-border)]">
+            <label htmlFor="product-customer-eta" className="mb-1 block text-sm font-semibold text-[var(--shop-text)]">
+              Estimated arrival
+            </label>
+            <input
+              id="product-customer-eta"
+              type="text"
+              placeholder="e.g. August 2027 or Q3 2027"
+              aria-describedby="product-customer-eta-help"
+              value={arrivalDate}
+              onChange={e => setArrivalDate(e.target.value)}
+              className="shop-field w-full px-3"
+            />
+            <p id="product-customer-eta-help" className="mt-1 text-xs text-[var(--shop-muted)]">
+              Shows as Estimated arrival on the product page. Leave blank if the estimate is unknown.
+            </p>
+          </div>}
+            {isPrebook && <p className="md:col-span-3 text-xs text-[var(--shop-muted)]" role="status">
+              {Number(poAmount) > 0 && Number(poAmount) <= Number(price)
+                ? `Balance after arrival: ₹${(Number(price) - Number(poAmount)).toLocaleString('en-IN')}.`
+                : 'Add a valid deposit to enable online pre-orders. You can still save an incomplete model to finish later.'}
+            </p>}
           </div>
         </div>
 
         {/* PRODUCT IMAGES UPLOAD & INPUT */}
-        <div className="bg-[#f2f2f2] border border-[var(--shop-border)] p-4 rounded-xl space-y-3">
+        <div className="bg-[var(--shop-surface)] border border-[var(--shop-border)] p-4 rounded-xl space-y-3">
           <div className="flex items-center justify-between">
             <label className="text-[10px] font-bold text-[var(--shop-muted)] uppercase tracking-widest block">
               Product Images
@@ -546,8 +598,8 @@ export default function ProductForm({
           </div>
 
           <div className="flex flex-col sm:flex-row gap-2">
-            <label className="px-3 py-1.5 rounded-lg bg-[#f2f2f2] hover:bg-[#f2f2f2] border border-[var(--shop-border)] text-white font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer transition-colors shrink-0">
-              <Upload size={12} className="text-[#ff5500]" />
+            <label className="px-3 py-1.5 rounded-lg bg-[var(--shop-surface)] hover:bg-[var(--shop-surface)] border border-[var(--shop-border)] text-[var(--shop-text)] font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer transition-colors shrink-0">
+              <Upload size={12} className="text-[var(--shop-accent)]" />
               {isUploading ? 'Uploading...' : 'Upload Images'}
               <input
                 type="file"
@@ -565,12 +617,12 @@ export default function ProductForm({
                 placeholder="Paste image URL..."
                 value={imageUrlInput}
                 onChange={e => setImageUrlInput(e.target.value)}
-                className="min-w-0 flex-1 bg-[var(--shop-surface)] border border-[var(--shop-border)] rounded-lg px-3 py-1.5 text-xs text-white focus:outline-none focus:border-[#ff5500]"
+                className="min-w-0 flex-1 bg-[var(--shop-surface)] border border-[var(--shop-border)] rounded-lg px-3 py-1.5 text-xs text-[var(--shop-text)] focus:outline-none focus:border-[var(--shop-accent)]"
               />
               <button
                 type="button"
                 onClick={handleAddImageUrl}
-                className="px-3 py-1.5 rounded-lg bg-[#f2f2f2] hover:bg-[#f2f2f2] border border-[var(--shop-border)] text-white font-bold text-xs cursor-pointer"
+                className="px-3 py-1.5 rounded-lg bg-[var(--shop-surface)] hover:bg-[var(--shop-surface)] border border-[var(--shop-border)] text-[var(--shop-text)] font-bold text-xs cursor-pointer"
               >
                 Add URL
               </button>
@@ -581,7 +633,7 @@ export default function ProductForm({
           {images && images.length > 0 ? (
             <div className="grid grid-cols-4 sm:grid-cols-6 gap-2 pt-1">
               {images.map((imgUrl, imgIdx) => (
-                <div key={imgIdx} className="relative aspect-square rounded-lg overflow-hidden border border-[var(--shop-border)] bg-[#f2f2f2] group">
+                <div key={imgIdx} className="relative aspect-square rounded-lg overflow-hidden border border-[var(--shop-border)] bg-[var(--shop-surface)] group">
                   <img src={imgUrl} alt="" className="w-full h-full object-contain p-1" />
                   {imgIdx === 0 ? (
                     <span className="absolute top-1 left-1 bg-[#ff5500] text-black text-[7.5px] font-black px-1.5 py-0.5 rounded uppercase tracking-wider shadow">
@@ -591,7 +643,7 @@ export default function ProductForm({
                     <button
                       type="button"
                       onClick={() => handleSetCoverImage(imgIdx)}
-                      className="absolute top-1 left-1 bg-black/80 hover:bg-[#ff5500] text-white hover:text-black text-[7px] font-bold px-1.5 py-0.5 rounded uppercase tracking-wider opacity-0 group-hover:opacity-100 transition-all cursor-pointer"
+                      className="absolute top-1 left-1 bg-black/80 hover:bg-[#ff5500] text-[var(--shop-text)] hover:text-black text-[7px] font-bold px-1.5 py-0.5 rounded uppercase tracking-wider opacity-0 group-hover:opacity-100 transition-all cursor-pointer"
                       title="Set as cover image"
                     >
                       Make Cover
@@ -600,7 +652,7 @@ export default function ProductForm({
                   <button
                     type="button"
                     onClick={() => handleRemoveImage(imgIdx)}
-                    className="absolute top-1 right-1 p-1 bg-black/80 hover:bg-red-500 text-white rounded opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer"
+                    className="absolute top-1 right-1 p-1 bg-black/80 hover:bg-red-500 text-[var(--shop-text)] rounded opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer"
                   >
                     <X size={10} />
                   </button>
@@ -622,7 +674,7 @@ export default function ProductForm({
                 <Star size={15} fill={isFeatured ? 'currentColor' : 'none'} />
               </span>
               <div>
-                <label htmlFor="featured-product" className="block text-xs font-bold text-white">Feature on homepage</label>
+                <label htmlFor="featured-product" className="block text-xs font-bold text-[var(--shop-text)]">Feature on homepage</label>
                 <span className="mt-1 block max-w-md text-[10px] leading-4 text-[var(--shop-muted)]">Makes this the main model in the homepage collection preview. Selecting it replaces the previously featured model.</span>
               </div>
             </div>
@@ -634,46 +686,9 @@ export default function ProductForm({
                 onChange={event => setIsFeatured(event.target.checked)}
                 className="peer sr-only"
               />
-              <span className="h-6 w-11 rounded-full bg-[#f2f2f2] transition peer-checked:bg-[#E1BD65] peer-focus-visible:ring-2 peer-focus-visible:ring-[#E1BD65]/40 after:absolute after:left-[2px] after:top-[2px] after:h-5 after:w-5 after:rounded-full after:border after:border-[var(--shop-border)] after:bg-white after:transition-transform after:content-[''] peer-checked:after:translate-x-full" />
+              <span className="h-6 w-11 rounded-full bg-[var(--shop-surface)] transition peer-checked:bg-[#E1BD65] peer-focus-visible:ring-2 peer-focus-visible:ring-[#E1BD65]/40 after:absolute after:left-[2px] after:top-[2px] after:h-5 after:w-5 after:rounded-full after:border after:border-[var(--shop-border)] after:bg-white after:transition-transform after:content-[''] peer-checked:after:translate-x-full" />
             </label>
           </div>
-        </div>
-
-        <div className="bg-[#f2f2f2] border border-[var(--shop-border)] p-4 rounded-xl space-y-4">
-          <div className="flex items-center justify-between">
-            <div>
-              <label htmlFor="product-preorder" className="text-xs font-bold text-white block">Pre-Booking / PO Release</label>
-              <span className="text-[10px] text-[var(--shop-muted)] block">Enable advance pre-orders for upcoming stock</span>
-            </div>
-            <label className="relative inline-flex items-center cursor-pointer">
-              <input
-                id="product-preorder"
-                type="checkbox"
-                checked={isPrebook}
-                onChange={e => setIsPrebook(e.target.checked)}
-                className="sr-only peer"
-              />
-              <div className="w-11 h-6 bg-[#f2f2f2] peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-[#ff5500]"></div>
-            </label>
-          </div>
-
-          {isPrebook && <div className="pt-3 border-t border-[var(--shop-border)]">
-            <label htmlFor="product-customer-eta" className="mb-1 block text-sm font-semibold text-white">
-              Customer ETA
-            </label>
-            <input
-              id="product-customer-eta"
-              type="text"
-              placeholder="e.g. August 2027 or Q3 2027"
-              aria-describedby="product-customer-eta-help"
-              value={arrivalDate}
-              onChange={e => setArrivalDate(e.target.value)}
-              className="shop-field w-full px-3"
-            />
-            <p id="product-customer-eta-help" className="mt-1 text-xs text-[var(--shop-muted)]">
-              Shows as Estimated arrival on the product page. Leave blank if the estimate is unknown.
-            </p>
-          </div>}
         </div>
 
         {/* SUBMIT ACTIONS */}
@@ -681,13 +696,13 @@ export default function ProductForm({
           <button
             type="button"
             onClick={onCancel}
-            className="px-6 py-3 rounded-xl border border-[var(--shop-border)] hover:bg-[#f2f2f2] text-[var(--shop-muted)] text-xs font-bold transition-colors cursor-pointer"
+            className="px-6 py-3 rounded-xl border border-[var(--shop-border)] hover:bg-[var(--shop-surface)] text-[var(--shop-muted)] text-xs font-bold transition-colors cursor-pointer"
           >
             Cancel
           </button>
           <button
             type="submit"
-            disabled={isSubmitting}
+            disabled={isSubmitting || isUploading}
             className="shop-primary disabled:cursor-not-allowed disabled:opacity-50"
           >
             <Check size={16} />
@@ -697,9 +712,9 @@ export default function ProductForm({
       </form>
 
       {/* â”€â”€ RIGHT: LIVE MARKETPLACE CARD PREVIEW (5 cols) â”€â”€ */}
-      <div className="min-w-0 lg:col-span-5 space-y-4">
+      <div className="min-w-0 lg:col-span-5 lg:self-start lg:sticky lg:top-4 space-y-4">
         <div className="flex items-center gap-2 text-[var(--shop-muted)]">
-          <Eye size={16} className="text-[#ff5500]" />
+          <Eye size={16} className="text-[var(--shop-accent)]" />
           <h3 className="text-xs font-black uppercase text-[var(--shop-muted)] tracking-wider">Marketplace Card Live Preview</h3>
         </div>
 

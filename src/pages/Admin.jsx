@@ -437,13 +437,8 @@ export default function Admin() {
   const [telemetrySummary, setTelemetrySummary] = useState({});
   const [telemetrySummaryLoading, setTelemetrySummaryLoading] = useState(false);
   const [telemetryLoadError, setTelemetryLoadError] = useState('');
-  const [diagnosticsSubTab, setDiagnosticsSubTab] = useState('health');
 
-  const [healthStatus, setHealthStatus] = useState(null);
-  const [healthLoading, setHealthLoading] = useState(false);
 
-  const [perfStats, setPerfStats] = useState([]);
-  const [perfLoading, setPerfLoading] = useState(false);
 
   const [collectRemainingOrder, setCollectRemainingOrder] = useState(null); // { id, remainingAmount }
   const [collectRemainingFile, setCollectRemainingFile] = useState(null);
@@ -1414,8 +1409,6 @@ export default function Admin() {
 
   const fetchDiagnosticsData = async () => {
     fetchTelemetryErrors(telemetryPage, telemetrySearch, telemetryFilter);
-    fetchHealth();
-    fetchPerformanceMetrics();
   };
 
   const fetchTelemetryErrors = async (page, search, acknowledged) => {
@@ -1450,34 +1443,6 @@ export default function Admin() {
       );
     } finally {
       setTelemetrySummaryLoading(false);
-    }
-  };
-
-  const fetchHealth = async () => {
-    setHealthLoading(true);
-    try {
-      const res = await fetch(`${API_BASE_URL}/health`);
-      if (res.ok) {
-        setHealthStatus(await res.json());
-      }
-    } catch (e) {
-      console.error("Error loading health status:", e);
-    } finally {
-      setHealthLoading(false);
-    }
-  };
-
-  const fetchPerformanceMetrics = async () => {
-    setPerfLoading(true);
-    try {
-      const res = await fetch(`${API_BASE_URL}/admin/performance-metrics`, { credentials: 'include' });
-      if (res.ok) {
-        setPerfStats(await res.json());
-      }
-    } catch (e) {
-      console.error("Error loading performance stats:", e);
-    } finally {
-      setPerfLoading(false);
     }
   };
 
@@ -2272,11 +2237,6 @@ export default function Admin() {
           {/* 11. DIAGNOSTICS TAB */}
           {adminTab === 'diagnostics' && (
             <AdminDiagnosticsTab
-              diagnosticsSubTab={diagnosticsSubTab}
-              setDiagnosticsSubTab={setDiagnosticsSubTab}
-              healthStatus={healthStatus}
-              perfLoading={perfLoading}
-              perfStats={perfStats}
               telemetrySearch={telemetrySearch}
               setTelemetrySearch={setTelemetrySearch}
               telemetryFilter={telemetryFilter}

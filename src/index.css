@@ -1608,3 +1608,10 @@ h1, h2, h3, h4, h5, h6 {
   box-shadow: 0 0 0 2px var(--shop-accent);
 }
 .gk-admin-shell :is(label, div):has(> svg) > input:focus-visible { outline: none; box-shadow: none; }
+
+/* Fixed bottom chrome must not float over forms when the phone keyboard opens. */
+@media (max-width: 1023px) {
+  html[data-mobile-input-active] :is(.gk-mobile-dock, .catalog-cart-dock, .product-purchase-bar, .gk-consent-banner, .shopping-guide) {
+    display: none !important;
+  }
+}

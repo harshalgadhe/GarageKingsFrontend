@@ -1,3 +1,4 @@
+import MobileInputViewport from './components/MobileInputViewport'
 import { StorefrontTheme } from './components/StorefrontTheme'
 import { Suspense, lazy, useEffect } from 'react'
 import { BrowserRouter as Router, Navigate, Routes, Route, useLocation, useNavigate } from 'react-router-dom'
@@ -75,6 +76,7 @@ export default function App() {
       <LegacyHashRedirect />
       {analyticsEnabled && <StorefrontAnalytics />}
       <StorefrontTheme>
+        <MobileInputViewport />
         <SmoothScrollProvider>
           <LoadingProvider>
             {/* Suspense must be inside LoadingProvider so lazy pages can call useLoading() */}
