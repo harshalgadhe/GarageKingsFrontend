@@ -26,6 +26,7 @@ export default function Account() {
   const [authOpen, setAuthOpen] = useState(false);
   const navigate = useNavigate();
   const { hash, search } = useLocation();
+  const focusOrderId = new URLSearchParams(search).get('order') || '';
   const expiredOrdersSelected = new URLSearchParams(search).get('orders') === 'expired';
   const activeSection = accountSections.find(([id]) => hash === `#${id}`)?.[0] || 'website-orders';
   const [garageVisited, setGarageVisited] = useState(activeSection === 'my-garage');
@@ -288,7 +289,7 @@ export default function Account() {
                 <span>{error}</span>
               </div>
             )}
-            {activeSection === 'website-orders' && <OrderHistory key={String(expiredOrdersSelected)} orders={ordersWithExpiry} initialFilter={expiredOrdersSelected ? 'expired' : 'all'} />}
+            {activeSection === 'website-orders' && <OrderHistory key={`${expiredOrdersSelected}:${focusOrderId}`} focusOrderId={focusOrderId} orders={ordersWithExpiry} initialFilter={expiredOrdersSelected ? 'expired' : 'all'} />}
             {(garageVisited || activeSection === 'my-garage') && <div hidden={activeSection !== 'my-garage'}>
               <Garage active={activeSection === 'my-garage'} savedProfile={savedProfile} onAddressSaved={updateAddressBook} />
             </div>}

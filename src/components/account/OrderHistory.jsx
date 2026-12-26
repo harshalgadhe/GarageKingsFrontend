@@ -89,7 +89,7 @@ const typeOf = order => order.orderKind === 'garage_shipment' ? 'shipments'
   : order.orderKind === 'preorder_balance' || order.bookingType === 'pre_order' || order.items?.some(item => item.isPrebook) ? 'preorder' : 'stock';
 const pageSize = 8;
 
-export default function OrderHistory({ orders, initialFilter = 'all' }) {
+export default function OrderHistory({ orders, initialFilter = 'all', focusOrderId = '' }) {
   const [filter, setFilter] = useState(initialFilter);
   const [page, setPage] = useState(1);
   const [paying, setPaying] = useState(null);
@@ -98,6 +98,7 @@ export default function OrderHistory({ orders, initialFilter = 'all' }) {
   const sorted = [...(orders || [])].sort((a, b) => (orderDate(b) || 0) - (orderDate(a) || 0));
   const references = new Map(sorted.map(order => [order.id, order.orderNumber || order.id]));
   const filtered = sorted.filter(order => {
+    if (focusOrderId) return order.id === focusOrderId;
     if (order.paymentExpired) return filter === 'expired';
     return filter === 'all' || typeOf(order) === filter ||
       (filter === 'stock' && !order.orderKind && order.items?.some(item => item.isPrebook === false));
@@ -127,14 +128,18 @@ export default function OrderHistory({ orders, initialFilter = 'all' }) {
   }
   return <section id="website-orders" className="scroll-mt-20 space-y-3" aria-labelledby="orders-heading">
     <h2 id="orders-heading" className="text-xl font-semibold">Your orders</h2>
-    <div role="group" aria-label="Filter orders" className="account-order-filters">
+    {focusOrderId && <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+      <p>{filtered.length ? 'Showing the linked order.' : orders ? 'This order is not available in this account.' : 'Loading the linked order...'}</p>
+      <Link className="shop-secondary" to="/account#website-orders">View all orders</Link>
+    </div>}
+    {!focusOrderId && <div role="group" aria-label="Filter orders" className="account-order-filters">
       {Object.entries(orderTypes).filter(([key]) => key !== 'expired' || sorted.some(order => order.paymentExpired)).map(([key, label]) => <button key={key} type="button" aria-pressed={filter === key}
         className={`min-h-11 rounded-full border px-2 text-sm sm:px-3 ${filter === key ? 'border-[#e6c879] text-[#805d23]' : 'border-[var(--shop-border)] text-[var(--shop-muted)]'}`}
         onClick={() => { setFilter(key); setPage(1); }}>{label}</button>)}
-    </div>
+    </div>}
     {!orders && <p role="status" className="text-sm text-[var(--shop-muted)]">Loading orders…</p>}
     {orders && !sorted.length && <div className="mt-3 grid justify-items-start gap-3"><p className="text-sm text-[var(--shop-muted)]">No orders yet.</p><Link to="/marketplace" className="shop-secondary">Browse models</Link></div>}
-    {sorted.length > 0 && !filtered.length && <p className="text-sm text-[var(--shop-muted)]">No orders in this category.</p>}
+    {!focusOrderId && sorted.length > 0 && !filtered.length && <p className="text-sm text-[var(--shop-muted)]">No orders in this category.</p>}
     {error && <p role="alert" className="text-sm text-red-800">{error}</p>}
     {visibleOrders.map(order => {
       const items = order.items || [];

@@ -1,3 +1,4 @@
+import PaymentReminder from './PaymentReminder';
 import React, { useState } from 'react';
 import PaymentVerification from './PaymentVerification';
 import { Search } from 'lucide-react';
@@ -343,6 +344,7 @@ export default function AdminOrdersTab({
                     onReject={details => reviewPayment(order, 'reject', details)} />
                 </div>
               )}
+              <PaymentReminder key={order.id} order={order} />
               {((order.status === 'approved' && order.paymentStatus !== 'not_required') || order.paymentReviews?.length > 0) && (
                 <details className="rounded-xl border border-[var(--shop-border)] px-3 text-sm">
                   <summary className="min-h-11 cursor-pointer py-3 font-semibold">Payment record</summary>
@@ -393,23 +395,7 @@ export default function AdminOrdersTab({
                         Collect Remaining ₹{Number(order.remainingAmount).toLocaleString('en-IN')}
                       </button>
 
-                      {order.status === 'Pre-Order' && (
-                        <button
-                          onClick={async () => {
-                            if (!confirm('Request remaining payment from the customer? This will notify them to pay the remaining balance.')) return;
-                            const res = await fetch(`${API_BASE_URL}/admin/orders/${order.id}`, {
-                              method: 'PATCH',
-                              headers: { 'Content-Type': 'application/json' },
-                              credentials: 'include',
-                              body: JSON.stringify({ status: 'Awaiting Stock' })
-                            });
-                            if (res.ok) fetchOrders(ordersPage, orderSearchQuery, orderFilter);
-                          }}
-                          className="bg-orange-500 hover:bg-orange-600 text-black font-extrabold text-[10px] px-4 py-2 rounded-lg uppercase tracking-wider transition-colors cursor-pointer"
-                        >
-                          🔔 Request Remaining Payment
-                        </button>
-                      )}
+
                     </>
                   )}
                   {order.status === 'Confirmed' && (
