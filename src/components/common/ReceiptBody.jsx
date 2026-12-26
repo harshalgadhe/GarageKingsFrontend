@@ -15,7 +15,7 @@ export default function ReceiptBody({ r, forPrint = false }) {
   const pending  = r.amountPaid != null || r.formatType === "prebooking" ? Number(r.pendingBalance || 0) : 0;
   const itemized = ['prebooking', 'mixed'].includes(r.formatType);
   const quantity = items.reduce((sum, item) => sum + (Number(item.qty) || 0), 0);
-  const columns = itemized ? '2.2em repeat(3, minmax(0, 1fr))' : '2.2em minmax(0, 1fr) 7em';
+  const columns = itemized ? '2em minmax(0, 1.8fr) repeat(3, minmax(0, 1fr))' : '2.2em minmax(0, 1fr) 7em';
   const row = { display: 'grid', gridTemplateColumns: columns, gap: '5px', padding: '8px 5px', fontSize: '11px' };
   const money = { textAlign: 'right', fontVariantNumeric: 'tabular-nums', overflowWrap: 'anywhere' };
 
@@ -74,7 +74,7 @@ export default function ReceiptBody({ r, forPrint = false }) {
           <div style={{ marginBottom:"24px" }}>
             <div style={{ ...row, fontWeight:"bold", backgroundColor:"#2b95c9", color:"#fff", borderRadius:"2px" }}>
               <div style={{ textAlign:"center" }}>Qty</div>
-              {!itemized && <div>Description</div>}
+              <div>Description</div>
               {itemized && <div style={money}>Unit price</div>}
               <div style={money}>{itemized ? (discount > 0 ? 'Upfront / item' : 'Paid / item') : 'Amount'}</div>
               {itemized && <div style={money}>Pending / item</div>}
@@ -82,12 +82,12 @@ export default function ReceiptBody({ r, forPrint = false }) {
             <div style={{ borderBottom:"1px solid #e5e7eb" }}>
               {items.map((it, i) => (
                 <div key={i} data-receipt-page-break style={{ ...row, breakInside:"avoid", borderTop: i>0?"1px solid #f3f4f6":"none" }}>
-                  {itemized && <div style={{ gridColumn: '1 / -1', color: '#1f2937', fontWeight: 600, marginBottom: 5 }}>{it.description}{it.eta && <div style={{ fontWeight: 400, marginTop: 2 }}>ETA {it.eta}</div>}</div>}
+
                   <div style={{ textAlign:"center", color:"#4b5563" }}>{it.qty}</div>
-                  {!itemized && <div style={{ color:"#1f2937", overflowWrap:"anywhere" }}>
+                  <div style={{ color:"#1f2937", overflowWrap:"anywhere" }}>
                     {it.description}
                     {itemized && it.eta && <div style={{ color:'#9a3412', marginTop:2 }}>ETA {it.eta}</div>}
-                  </div>}
+                  </div>
                   {itemized && <div style={money}>{it.unitPrice == null ? '—' : `₹${fmt(it.unitPrice)}`}</div>}
                   <div style={{ ...money, fontWeight:600 }}>₹{fmt(itemized ? (it.linePaidAmount ?? Number(it.qty) * (Number(it.amount) || 0)) / Math.max(1, Number(it.qty)) : (it.linePaidAmount ?? Number(it.qty) * (Number(it.amount) || 0)))}</div>
                   {itemized && <div style={{ ...money, color:'#b91c1c' }}>{it.pendingBalance == null ? '—' : `₹${fmt(Number(it.pendingBalance) / Math.max(1, Number(it.qty)))}`}</div>}
@@ -96,7 +96,8 @@ export default function ReceiptBody({ r, forPrint = false }) {
               {r.includeShipping && (
                 <div data-receipt-page-break style={{ ...row, borderTop:"1px solid #f3f4f6" }}>
                   <div style={{ textAlign:"center", color:"#4b5563" }}>1</div>
-                  <div style={itemized ? { gridColumn: 'span 2' } : {}}>Shipping charges</div>
+                  <div>Shipping charges</div>
+                  {itemized && <div />}
                   <div style={{ ...money, fontWeight:600 }}>₹{fmt(shipping)}</div>
                 </div>
               )}
