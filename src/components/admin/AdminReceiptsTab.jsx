@@ -315,7 +315,7 @@ export default function AdminReceiptsTab({
   }, [activeReceiptPreview, setActiveReceiptPreview]);
 
   return (
-    <div className="space-y-6 [color-scheme:light]">
+    <div className="space-y-6">
 
 
       {/* TOP BAR */}
@@ -381,7 +381,7 @@ export default function AdminReceiptsTab({
       <AnimatePresence>
         {isAddingReceipt && (
           <motion.div initial={{ opacity:0, height:0 }} animate={{ opacity:1, height:"auto" }} exit={{ opacity:0, height:0 }} className="overflow-hidden">
-            <div className="bg-[var(--shop-elevated)] border border-[var(--shop-border)] rounded-2xl p-3.5 sm:p-6 md:p-8">
+            <div data-receipt-editor className="min-w-0 bg-[var(--shop-elevated)] border border-[var(--shop-border)] rounded-2xl p-3.5 sm:p-6 md:p-8">
 
               <div className="flex justify-between items-center mb-6">
                 <h2 className="text-xl font-bold text-[var(--shop-text)]">
@@ -395,19 +395,19 @@ export default function AdminReceiptsTab({
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
 
                 {/* ── LEFT: FORM (12 cols on mobile, 7 cols on lg) ── */}
-                <div className="col-span-12 lg:col-span-7 space-y-5">
+                <div className="min-w-0 lg:col-span-7 space-y-5">
 
                   {/* Receipt # and Date */}
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div>
                       <label className="block text-xs font-semibold text-[var(--shop-muted)] uppercase tracking-wider mb-2">Receipt Number *</label>
                       <input type="text" value={receiptForm.receiptNumber} onChange={e => setReceiptForm(p => ({ ...p, receiptNumber: e.target.value }))}
-                        className="w-full bg-[var(--shop-surface)] border border-[var(--shop-border)] rounded-lg px-4 py-3 text-[var(--shop-text)] focus:outline-none focus:border-[#a5252e]" />
+                        className="min-w-0 max-w-full w-full bg-[var(--shop-surface)] border border-[var(--shop-border)] rounded-lg px-4 py-3 text-[var(--shop-text)] focus:outline-none focus:border-[#a5252e]" />
                     </div>
                     <div>
                       <label className="block text-xs font-semibold text-[var(--shop-muted)] uppercase tracking-wider mb-2">Date &amp; Time *</label>
                       <input type="datetime-local" required value={receiptForm.receiptDate || ""} onChange={e => setReceiptForm(p => ({ ...p, receiptDate: e.target.value, dateString: formatReceiptDate(e.target.value) }))}
-                        className="w-full bg-[var(--shop-surface)] border border-[var(--shop-border)] rounded-lg px-4 py-3 text-[var(--shop-text)] focus:outline-none focus:border-[#a5252e]" />
+                        className="min-w-0 max-w-full w-full bg-[var(--shop-surface)] border border-[var(--shop-border)] rounded-lg px-4 py-3 text-[var(--shop-text)] focus:outline-none focus:border-[#a5252e]" />
                     </div>
                   </div>
 
@@ -418,12 +418,12 @@ export default function AdminReceiptsTab({
                       <div>
                         <label className="block text-xs font-semibold text-[var(--shop-muted)] uppercase tracking-wider mb-2">Company Name *</label>
                         <input type="text" placeholder="e.g. Garage Kings India" value={receiptForm.companyName} onChange={e => setReceiptForm(p => ({ ...p, companyName: e.target.value }))}
-                          className="w-full bg-[var(--shop-surface)] border border-[var(--shop-border)] rounded-lg px-4 py-3 text-[var(--shop-text)] focus:outline-none focus:border-[#a5252e]" />
+                          className="min-w-0 max-w-full w-full bg-[var(--shop-surface)] border border-[var(--shop-border)] rounded-lg px-4 py-3 text-[var(--shop-text)] focus:outline-none focus:border-[#a5252e]" />
                       </div>
                       <div>
                         <label className="block text-xs font-semibold text-[var(--shop-muted)] uppercase tracking-wider mb-2">Location / City *</label>
                         <input type="text" placeholder="e.g. Delhi" value={receiptForm.companyLocation} onChange={e => setReceiptForm(p => ({ ...p, companyLocation: e.target.value }))}
-                          className="w-full bg-[var(--shop-surface)] border border-[var(--shop-border)] rounded-lg px-4 py-3 text-[var(--shop-text)] focus:outline-none focus:border-[#a5252e]" />
+                          className="min-w-0 max-w-full w-full bg-[var(--shop-surface)] border border-[var(--shop-border)] rounded-lg px-4 py-3 text-[var(--shop-text)] focus:outline-none focus:border-[#a5252e]" />
                       </div>
                     </div>
                   </div>
@@ -443,7 +443,7 @@ export default function AdminReceiptsTab({
                             setReceiptForm(p => ({ ...p, customerName: e.target.value }));
                             setShowCustomerDropdown(true);
                           }}
-                          className="w-full bg-[var(--shop-surface)] border border-[var(--shop-border)] rounded-lg px-4 py-3 text-[var(--shop-text)] focus:outline-none focus:border-[#a5252e]"
+                          className="min-w-0 max-w-full w-full bg-[var(--shop-surface)] border border-[var(--shop-border)] rounded-lg px-4 py-3 text-[var(--shop-text)] focus:outline-none focus:border-[#a5252e]"
                         />
                         {showCustomerDropdown && customerQuery.length >= 3 && (
                           <div className="absolute left-0 right-0 top-full mt-1 z-50 bg-[var(--shop-surface)] border border-[var(--shop-border)] rounded-xl shadow-2xl overflow-hidden max-h-56 overflow-y-auto">
@@ -481,23 +481,23 @@ export default function AdminReceiptsTab({
                       <div>
                         <label className="block text-xs font-semibold text-[var(--shop-muted)] uppercase tracking-wider mb-2">Phone Number *</label>
                         <input type="number" placeholder="e.g. 9876543210" value={receiptForm.customerPhone} onChange={e => setReceiptForm(p => ({ ...p, customerPhone: e.target.value }))}
-                          className="w-full bg-[var(--shop-surface)] border border-[var(--shop-border)] rounded-lg px-4 py-3 text-[var(--shop-text)] focus:outline-none focus:border-[#a5252e]" />
+                          className="min-w-0 max-w-full w-full bg-[var(--shop-surface)] border border-[var(--shop-border)] rounded-lg px-4 py-3 text-[var(--shop-text)] focus:outline-none focus:border-[#a5252e]" />
                       </div>
                       <div>
                         <label className="block text-xs font-semibold text-[var(--shop-muted)] uppercase tracking-wider mb-2">Email (Optional)</label>
                         <input type="email" placeholder="e.g. customer@example.com" value={receiptForm.customerEmail} onChange={e => setReceiptForm(p => ({ ...p, customerEmail: e.target.value }))}
-                          className="w-full bg-[var(--shop-surface)] border border-[var(--shop-border)] rounded-lg px-4 py-3 text-[var(--shop-text)] focus:outline-none focus:border-[#a5252e]" />
+                          className="min-w-0 max-w-full w-full bg-[var(--shop-surface)] border border-[var(--shop-border)] rounded-lg px-4 py-3 text-[var(--shop-text)] focus:outline-none focus:border-[#a5252e]" />
                       </div>
                       <div>
                         <label className="block text-xs font-semibold text-[var(--shop-muted)] uppercase tracking-wider mb-2">Instagram Handle (Optional)</label>
                         <input type="text" placeholder="e.g. @diecast_collector" value={receiptForm.customerInsta} onChange={e => setReceiptForm(p => ({ ...p, customerInsta: e.target.value }))}
-                          className="w-full bg-[var(--shop-surface)] border border-[var(--shop-border)] rounded-lg px-4 py-3 text-[var(--shop-text)] focus:outline-none focus:border-[#a5252e]" />
+                          className="min-w-0 max-w-full w-full bg-[var(--shop-surface)] border border-[var(--shop-border)] rounded-lg px-4 py-3 text-[var(--shop-text)] focus:outline-none focus:border-[#a5252e]" />
                       </div>
                     </div>
                     <div>
                       <label className="block text-xs font-semibold text-[var(--shop-muted)] uppercase tracking-wider mb-2">Customer Address (Optional)</label>
                       <textarea rows={3} placeholder="Full shipping address..." value={receiptForm.customerAddress} onChange={e => setReceiptForm(p => ({ ...p, customerAddress: e.target.value }))}
-                        className="w-full bg-[var(--shop-surface)] border border-[var(--shop-border)] rounded-lg px-4 py-3 text-[var(--shop-text)] focus:outline-none focus:border-[#a5252e]" />
+                        className="min-w-0 max-w-full w-full bg-[var(--shop-surface)] border border-[var(--shop-border)] rounded-lg px-4 py-3 text-[var(--shop-text)] focus:outline-none focus:border-[#a5252e]" />
                     </div>
                   </div>
 
@@ -525,19 +525,19 @@ export default function AdminReceiptsTab({
                           <label className="block text-[9px] sm:text-[10px] font-semibold text-[var(--shop-muted)] uppercase mb-1">Qty</label>
                           <input type="number" min="1" value={item.qty}
                             onChange={e => { const ni = [...receiptForm.items]; ni[index].qty = Math.max(1, parseInt(e.target.value)||1); setReceiptForm(p => ({ ...p, items: ni })); }}
-                            className="w-full bg-[var(--shop-surface)] border border-[var(--shop-border)] rounded-lg px-2 py-1.5 text-center text-xs sm:text-sm text-[var(--shop-text)] focus:outline-none" />
+                            className="min-w-0 max-w-full w-full bg-[var(--shop-surface)] border border-[var(--shop-border)] rounded-lg px-2 py-1.5 text-center text-xs sm:text-sm text-[var(--shop-text)] focus:outline-none" />
                         </div>
                         <div className="col-span-9 sm:col-span-6">
                           <label className="block text-[9px] sm:text-[10px] font-semibold text-[var(--shop-muted)] uppercase mb-1">Description *</label>
                           <input type="text" placeholder="e.g. Mini GT F1" value={item.description}
                             onChange={e => { const ni = [...receiptForm.items]; ni[index].description = e.target.value; setReceiptForm(p => ({ ...p, items: ni })); }}
-                            className="w-full bg-[var(--shop-surface)] border border-[var(--shop-border)] rounded-lg px-2.5 py-1.5 text-xs sm:text-sm text-[var(--shop-text)] focus:outline-none focus:border-[#a5252e]" />
+                            className="min-w-0 max-w-full w-full bg-[var(--shop-surface)] border border-[var(--shop-border)] rounded-lg px-2.5 py-1.5 text-xs sm:text-sm text-[var(--shop-text)] focus:outline-none focus:border-[#a5252e]" />
                         </div>
                         <div className="col-span-9 sm:col-span-3">
                           <label className="block text-[9px] sm:text-[10px] font-semibold text-[var(--shop-muted)] uppercase mb-1">Amount (₹) *</label>
                           <input type="number" placeholder="2000" value={item.amount}
                             onChange={e => { const ni = [...receiptForm.items]; ni[index].amount = e.target.value; setReceiptForm(p => ({ ...p, items: ni })); }}
-                            className="w-full bg-[var(--shop-surface)] border border-[var(--shop-border)] rounded-lg px-2.5 py-1.5 text-right text-xs sm:text-sm text-[var(--shop-text)] focus:outline-none focus:border-[#a5252e]" />
+                            className="min-w-0 max-w-full w-full bg-[var(--shop-surface)] border border-[var(--shop-border)] rounded-lg px-2.5 py-1.5 text-right text-xs sm:text-sm text-[var(--shop-text)] focus:outline-none focus:border-[#a5252e]" />
                         </div>
                         {receiptForm.items.length > 1 ? (
                           <div className="col-span-3 sm:col-span-1 flex justify-end">
@@ -573,13 +573,13 @@ export default function AdminReceiptsTab({
                       <label className="block text-xs font-semibold text-[var(--shop-muted)] uppercase tracking-wider mb-2">Shipping Fee (&#x20B9;)</label>
                       <input type="number" min="0" disabled={!receiptForm.includeShipping} value={receiptForm.shippingCharges}
                         onChange={e => setReceiptForm(p => ({ ...p, shippingCharges: Math.max(0, parseFloat(e.target.value)||0) }))}
-                        className="w-full bg-[var(--shop-surface)] border border-[var(--shop-border)] rounded-lg px-4 py-2.5 text-[var(--shop-text)] focus:outline-none disabled:opacity-30 disabled:cursor-not-allowed" />
+                        className="min-w-0 max-w-full w-full bg-[var(--shop-surface)] border border-[var(--shop-border)] rounded-lg px-4 py-2.5 text-[var(--shop-text)] focus:outline-none disabled:opacity-30 disabled:cursor-not-allowed" />
                     </div>
                     <div>
                       <label className="block text-xs font-semibold text-[var(--shop-muted)] uppercase tracking-wider mb-2">Tax Rate (%)</label>
                       <input type="number" min="0" value={receiptForm.taxPercent}
                         onChange={e => setReceiptForm(p => ({ ...p, taxPercent: Math.max(0, parseFloat(e.target.value)||0) }))}
-                        className="w-full bg-[var(--shop-surface)] border border-[var(--shop-border)] rounded-lg px-4 py-2.5 text-[var(--shop-text)] focus:outline-none" />
+                        className="min-w-0 max-w-full w-full bg-[var(--shop-surface)] border border-[var(--shop-border)] rounded-lg px-4 py-2.5 text-[var(--shop-text)] focus:outline-none" />
                     </div>
                     <div>
                       <SearchableSelect
@@ -597,7 +597,7 @@ export default function AdminReceiptsTab({
                         <label className="block text-xs font-semibold text-[var(--shop-accent)] uppercase tracking-wider mb-2">Pending Balance / Remaining Amount (&#x20B9;)</label>
                         <input type="number" min="0" placeholder="Enter remaining balance before delivery..."
                           value={receiptForm.pendingBalance} onChange={e => setReceiptForm(p => ({ ...p, pendingBalance: e.target.value }))}
-                          className="w-full bg-[var(--shop-surface)] border border-[var(--shop-border)] rounded-lg px-4 py-2.5 text-[var(--shop-text)] focus:outline-none focus:border-[#a5252e] font-semibold" />
+                          className="min-w-0 max-w-full w-full bg-[var(--shop-surface)] border border-[var(--shop-border)] rounded-lg px-4 py-2.5 text-[var(--shop-text)] focus:outline-none focus:border-[#a5252e] font-semibold" />
                       </div>
                     )}
                   </div>
@@ -607,7 +607,7 @@ export default function AdminReceiptsTab({
                     <label className="block text-xs font-semibold text-[var(--shop-muted)] uppercase tracking-wider mb-2">Footer Refund / Payment Note</label>
                     <textarea rows={2} value={receiptForm.footerNote} onChange={e => setReceiptForm(p => ({ ...p, footerNote: e.target.value }))}
                       placeholder="Custom note to appear at the bottom of the receipt..."
-                      className="w-full bg-[var(--shop-surface)] border border-[var(--shop-border)] rounded-lg px-4 py-3 text-[var(--shop-text)] focus:outline-none focus:border-[#a5252e]" />
+                      className="min-w-0 max-w-full w-full bg-[var(--shop-surface)] border border-[var(--shop-border)] rounded-lg px-4 py-3 text-[var(--shop-text)] focus:outline-none focus:border-[#a5252e]" />
                   </div>
 
                   {/* Actions */}
@@ -622,7 +622,7 @@ export default function AdminReceiptsTab({
                 </div>
 
                 {/* ── RIGHT: LIVE PREVIEW (Shown below form on mobile, side-by-side on lg screens) ── */}
-                <div className="col-span-12 lg:col-span-5 space-y-4">
+                <div className="min-w-0 lg:col-span-5 space-y-4">
                   <h3 className="text-xs font-black uppercase text-[var(--shop-muted)] tracking-wider">Print preview</h3>
                   <p className="text-xs text-[var(--shop-muted)]">White paper preview, matching the printed receipt and PDF.</p>
                   <div data-receipt-preview className="rounded-xl shadow-2xl overflow-x-auto" style={{ colorScheme: 'light' }}>
