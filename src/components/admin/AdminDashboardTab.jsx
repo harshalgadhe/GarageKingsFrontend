@@ -25,7 +25,7 @@ export default function AdminDashboardTab({
       <button type="button" className="shop-secondary" onClick={onRefresh}>Check again</button>
     </div>;
   }
-  if (isLoading || !dashboardStats || !operations || Object.keys(operations).length === 0) {
+  if ((isLoading && !operations.ready) || !dashboardStats || !operations || Object.keys(operations).length === 0) {
     return (
       <div className="space-y-8 animate-pulse">
         {/* Top Metric Cards Skeleton (4 Cards) */}
@@ -178,7 +178,7 @@ export default function AdminDashboardTab({
     <div className="space-y-8">
       <div className="flex flex-wrap items-center justify-between gap-3 text-sm text-[var(--shop-muted)]">
         <p>{error || `Last change processed: ${new Date(operations.updatedAt).toLocaleString('en-IN')}. Totals update in the background.`}</p>
-        <button type="button" className="shop-secondary" onClick={onRefresh}>Refresh totals</button>
+        <button type="button" className="shop-secondary" disabled={isLoading} onClick={onRefresh}>{isLoading ? 'Refreshing…' : 'Refresh totals'}</button>
       </div>
       {/* Top Row: Key Metrics Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
