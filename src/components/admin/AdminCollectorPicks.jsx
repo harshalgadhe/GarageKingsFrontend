@@ -1,3 +1,4 @@
+import AdminDataGate from './AdminDataGate';
 import { useEffect, useState } from 'react';
 import { ArrowDown, ArrowUp } from 'lucide-react';
 import { getAdminCollectorPicks, getAdminProducts, saveAdminCollectorPicks } from '../../lib/db';
@@ -10,13 +11,16 @@ export default function AdminCollectorPicks() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  const [initialLoading, setInitialLoading] = useState(true);
+  const [retry, setRetry] = useState(0);
 
   useEffect(() => {
     let active = true;
+    setInitialLoading(true); setError('');
     getAdminCollectorPicks().then(result => { if (active) setConfig(result); })
-      .catch(failure => { if (active) setError(failure.message); });
+      .catch(failure => { if (active) setError(failure.message); }).finally(() => { if (active) setInitialLoading(false); });
     return () => { active = false; };
-  }, []);
+  }, [retry]);
 
   function edit(transform) {
     setConfig(current => ({ ...current, picks: transform(current.picks) }));
@@ -55,7 +59,8 @@ export default function AdminCollectorPicks() {
     finally { setSaving(false); }
   }
 
-  return <section className="max-w-3xl space-y-4">
+  return <AdminDataGate loading={initialLoading} error={error} label="Loading Collector Picks…" onRetry={() => { setInitialLoading(true); setRetry(value => value + 1); }}>
+  <section className="max-w-3xl space-y-4">
     <p className="text-sm text-[var(--shop-muted)]">Choose up to 12 models. Available picks appear in this order, and their notes also appear on the product pages. Sold-out picks stay hidden until stock returns.</p>
     {error && <p role="alert" className="text-sm text-red-800">{error}</p>}
     {notice && <p role="status" className="text-sm text-emerald-800">{notice}</p>}
@@ -91,5 +96,6 @@ export default function AdminCollectorPicks() {
       </ol>
       <button type="button" className="shop-primary" disabled={saving || config.picks.some(pick => !pick.note.trim())} onClick={save}>{saving ? 'Saving…' : 'Save picks'}</button>
     </>}
-  </section>;
+  </section>
+  </AdminDataGate>;
 }

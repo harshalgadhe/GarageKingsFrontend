@@ -1,3 +1,4 @@
+import AdminDataGate from './AdminDataGate';
 import { useEffect, useState } from 'react';
 import { getAdminProducts, getAdminSale, saveAdminSale } from '../../lib/db';
 
@@ -10,16 +11,19 @@ export default function AdminSale() {
   const [searching, setSearching] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  const [initialLoading, setInitialLoading] = useState(true);
+  const [retry, setRetry] = useState(0);
 
   useEffect(() => {
     let active = true;
+    setInitialLoading(true); setError('');
     getAdminSale().then(data => {
       if (!active) return;
       setSale({ ...data, excludedProductIds: data.excludedProductIds || [] });
       setScope(data.productIds.length ? 'selected' : data.excludedProductIds?.length ? 'excluded' : 'all');
-    }).catch(failure => { if (active) setError(failure.message); });
+    }).catch(failure => { if (active) setError(failure.message); }).finally(() => { if (active) setInitialLoading(false); });
     return () => { active = false; };
-  }, []);
+  }, [retry]);
 
   async function search(event) {
     event.preventDefault();
@@ -49,7 +53,8 @@ export default function AdminSale() {
     [listKey]: selected.includes(id) ? selected.filter(value => value !== id) : [...selected, id],
   }));
 
-  return <section className="max-w-2xl space-y-4">
+  return <AdminDataGate loading={initialLoading} error={error} label="Loading sale settings…" onRetry={() => { setInitialLoading(true); setRetry(value => value + 1); }}>
+  <section className="max-w-2xl space-y-4">
     <p className="text-sm text-[var(--shop-muted)]">Apply a percentage discount automatically. The catalog price becomes the crossed-out original price.</p>
     {error && <p role="alert" className="text-sm text-red-800">{error}</p>}
     {notice && <p role="status" className="text-sm text-emerald-800">{notice}</p>}
@@ -96,5 +101,6 @@ export default function AdminSale() {
       </>}
       <button type="submit" form="percentage-sale" className="shop-primary" disabled={busy || (scope !== 'all' && !selected.length)}>{busy ? 'Saving…' : 'Save sale'}</button>
     </>}
-  </section>;
+  </section>
+  </AdminDataGate>;
 }

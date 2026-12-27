@@ -1,3 +1,4 @@
+import AdminDataGate from './AdminDataGate';
 import React, { useState, useEffect } from 'react';
 import { Upload, X, Check, Eye, Layers, Star } from 'lucide-react';
 import { checkProductSkuAvailability, getCatalogLookups, uploadImageToStorage } from '../../lib/db';
@@ -53,9 +54,13 @@ export default function ProductForm({
 
   const [validationError, setValidationError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [optionsLoading, setOptionsLoading] = useState(true);
+  const [optionsError, setOptionsError] = useState('');
+  const [optionsRetry, setOptionsRetry] = useState(0);
 
   useEffect(() => {
     let active = true;
+    setOptionsLoading(true); setOptionsError('');
     getCatalogLookups().then((lookups) => {
       if (!active) return;
       setBrandOptions(lookups.brands || []);
@@ -64,9 +69,9 @@ export default function ProductForm({
       setCasingOptions(lookups.casingTypes || []);
       setCategoryOptions(lookups.categories || []);
       setTagOptions(['None', ...(lookups.tags || [])]);
-    }).catch(() => setValidationError('Catalog options could not be loaded. Check Lookup Settings before editing products.'));
+    }).catch(() => { if (active) setOptionsError('Catalog options could not be loaded. Please try again.'); }).finally(() => { if (active) setOptionsLoading(false); });
     return () => { active = false; };
-  }, []);
+  }, [optionsRetry]);
 
   const handleAddSubtag = () => {
     const val = subtagInput.trim();
@@ -311,6 +316,7 @@ export default function ProductForm({
   };
 
   return (
+    <AdminDataGate loading={optionsLoading} error={optionsError} label="Loading product editor…" onRetry={() => { setOptionsLoading(true); setOptionsRetry(value => value + 1); }}>
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
       {/* â”€â”€ LEFT: PRODUCT FORM (7 cols) â”€â”€ */}
       <form onSubmit={handleSubmit} className="min-w-0 lg:col-span-7 space-y-6 text-xs text-[var(--shop-text)]">
@@ -745,5 +751,6 @@ export default function ProductForm({
         </div>
       </div>
     </div>
+    </AdminDataGate>
   );
 }

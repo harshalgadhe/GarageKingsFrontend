@@ -1,3 +1,4 @@
+import AdminDataGate from './AdminDataGate';
 import { useEffect, useState } from 'react';
 import { CalendarDays } from 'lucide-react';
 import { createCoupon, disableCoupon, getAdminProducts, getCoupons } from '../../lib/db';
@@ -23,7 +24,14 @@ export default function AdminCoupons() {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
-  useEffect(() => { getCoupons().then(setCoupons).catch(err => setError(err.message)); }, []);
+  const [initialLoading, setInitialLoading] = useState(true);
+  const loadCoupons = async () => {
+    setInitialLoading(true); setError('');
+    try { setCoupons(await getCoupons()); }
+    catch (err) { setError(err.message || 'Could not load coupons.'); }
+    finally { setInitialLoading(false); }
+  };
+  useEffect(() => { loadCoupons(); }, []);
   useEffect(() => {
     if (discountScope !== 'products' || scope === 'all') return;
     let active = true;
@@ -64,6 +72,7 @@ export default function AdminCoupons() {
   };
 
   return (
+    <AdminDataGate loading={initialLoading} error={error} label="Loading coupons…" onRetry={loadCoupons}>
     <section className="max-w-3xl space-y-4 rounded-2xl border border-[var(--shop-border)] bg-[var(--shop-surface)] p-5 [color-scheme:light]" aria-label="Coupons">
       <h2 className="text-xl font-semibold">Coupons</h2>
       {message && <p role="status" className="text-sm text-emerald-800">{message}</p>}
@@ -119,5 +128,6 @@ export default function AdminCoupons() {
         }}>Disable</button> : <span className="text-[var(--shop-muted)]">Disabled</span>}
       </article>)}
     </section>
+    </AdminDataGate>
   );
 }

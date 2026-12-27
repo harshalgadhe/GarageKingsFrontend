@@ -1,3 +1,4 @@
+import { LoadingWheel } from '../PageLoader';
 import React, { useState, useEffect, useRef } from 'react';
 import { Search } from 'lucide-react';
 
@@ -12,6 +13,7 @@ export default function ProductTypeahead({ onSelectProduct, placeholder = "Type 
   const [suggestions, setSuggestions] = useState([]);
   const [isLoading, setIsLoading] = useState(false);
   const [isOpen, setIsOpen] = useState(false);
+  const [searchError, setSearchError] = useState('');
   const containerRef = useRef(null);
 
   // Close dropdown on outside click
@@ -34,25 +36,27 @@ export default function ProductTypeahead({ onSelectProduct, placeholder = "Type 
       return;
     }
 
-    setIsLoading(true);
+    const controller = new AbortController();
+    setIsLoading(true); setSearchError('');
     const timer = setTimeout(async () => {
       try {
         const res = await fetch(`${API_BASE_URL}/admin/products?page=1&limit=15&search=${encodeURIComponent(trimmed)}`, {
-          credentials: 'include'
+          credentials: 'include', signal: controller.signal
         });
-        if (res.ok) {
+        if (!res.ok) throw new Error('Could not load matching products.');
+        if (!controller.signal.aborted) {
           const data = await res.json();
           const items = data.products || data.items || data.data || (Array.isArray(data) ? data : []);
           setSuggestions(items);
         }
       } catch (err) {
-        console.error("Typeahead product search error:", err);
+        if (!controller.signal.aborted) setSearchError('Could not load products. Try searching again.');
       } finally {
-        setIsLoading(false);
+        if (!controller.signal.aborted) setIsLoading(false);
       }
     }, 400);
 
-    return () => clearTimeout(timer);
+    return () => { controller.abort(); clearTimeout(timer); };
   }, [query]);
 
   return (
@@ -65,6 +69,7 @@ export default function ProductTypeahead({ onSelectProduct, placeholder = "Type 
           onFocus={() => setIsOpen(true)}
           onChange={e => {
             setQuery(e.target.value);
+            setIsLoading(e.target.value.trim().length >= 3);
             setIsOpen(true);
           }}
           className="w-full bg-[var(--shop-surface)] border border-[var(--shop-border)] rounded-lg pl-8 pr-3 py-1.5 text-xs text-white placeholder:text-zinc-500 focus:outline-none focus:border-blue-500 transition-colors"
@@ -75,8 +80,8 @@ export default function ProductTypeahead({ onSelectProduct, placeholder = "Type 
       {isOpen && query.trim().length >= 3 && (
         <div className="absolute right-0 top-full mt-1.5 z-50 w-full sm:w-80 bg-[var(--shop-surface)] border border-[var(--shop-border)] rounded-xl shadow-2xl overflow-hidden max-h-60 overflow-y-auto">
           {isLoading ? (
-            <div className="p-3 text-center text-xs text-zinc-400 font-mono">Searching products...</div>
-          ) : suggestions.length === 0 ? (
+            <div role="status" className="shop-loading py-3 text-xs"><LoadingWheel /><span>Searching products…</span></div>
+          ) : searchError ? <p role="alert" className="p-3 text-sm">{searchError}</p> : suggestions.length === 0 ? (
             <div className="p-3 text-center text-xs text-zinc-500">No matching products found.</div>
           ) : (
             suggestions.map(car => (

@@ -1,3 +1,4 @@
+import AdminDataGate from '../../components/admin/AdminDataGate';
 import React, { useState, useEffect, useRef } from 'react';
 import { Plus, Edit2, Archive, RefreshCw, Eye, EyeOff, Globe, Sparkles, MoreHorizontal, Search, ImagePlus, Trash2, Download, Upload, FileSpreadsheet, X, CheckCircle2, AlertTriangle } from 'lucide-react';
 import { 
@@ -13,7 +14,7 @@ export default function MasterData() {
   const importInputRef = useRef(null);
   const [activeTab, setActiveTab] = useState('brands'); // 'brands', 'manufacturers', 'scales', 'series'
   const [items, setItems] = useState([]);
-  const [isLoading, setIsLoading] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState('');
   const [transferBusy, setTransferBusy] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
@@ -359,6 +360,7 @@ export default function MasterData() {
   const paginatedItems = filteredItems.slice(startIndex, startIndex + itemsPerPage);
 
   return (
+    <AdminDataGate key={activeTab} loading={isLoading} error={error} label={`Loading ${activeTab}…`} onRetry={fetchData}>
     <div className="space-y-6">
       {/* Tabs Header */}
       <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[var(--shop-border)] pb-4">
@@ -370,7 +372,7 @@ export default function MasterData() {
           ].map(tab => (
             <button
               key={tab.id}
-              onClick={() => setActiveTab(tab.id)}
+              onClick={() => { if (tab.id !== activeTab) { setIsLoading(true); setActiveTab(tab.id); } }}
               className={`px-4 py-2.5 rounded-lg text-xs font-black uppercase tracking-wider transition-colors cursor-pointer ${
                 activeTab === tab.id 
                   ? 'border border-[#C8AE7D]/25 bg-[#C8AE7D]/[0.12] text-[#805d23]'
@@ -856,5 +858,6 @@ export default function MasterData() {
         </div>
       )}
     </div>
+    </AdminDataGate>
   );
 }

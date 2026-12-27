@@ -1,3 +1,5 @@
+import AdminDataGate from '../components/admin/AdminDataGate';
+import PageLoader from '../components/PageLoader';
 import AdminPaymentReviewBanner from '../components/admin/AdminPaymentReviewBanner';
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { createPortal } from 'react-dom';
@@ -91,7 +93,7 @@ export default function Admin() {
   // Datasets
   const [cars, setCars] = useState([]);
   const [orders, setOrders] = useState([]);
-  const [ordersLoading, setOrdersLoading] = useState(false);
+  const [ordersLoading, setOrdersLoading] = useState(true);
   const [ordersError, setOrdersError] = useState('');
   const ordersRequest = useRef(null);
   useEffect(() => () => ordersRequest.current?.abort(), []);
@@ -380,7 +382,8 @@ export default function Admin() {
 
   // Customers CRM State
   const [customersList, setCustomersList] = useState([]);
-  const [customersLoading, setCustomersLoading] = useState(false);
+  const [customersLoading, setCustomersLoading] = useState(true);
+  const [customersError, setCustomersError] = useState('');
   const [customersPage, setCustomersPage] = useState(1);
   const [customersTotalPages, setCustomersTotalPages] = useState(1);
   const [customersTotal, setCustomersTotal] = useState(0);
@@ -436,7 +439,9 @@ export default function Admin() {
   const [telemetrySearch, setTelemetrySearch] = useState('');
   const [telemetryFilter, setTelemetryFilter] = useState('false'); // 'false', 'true', 'all'
   const [telemetrySummary, setTelemetrySummary] = useState({});
-  const [telemetrySummaryLoading, setTelemetrySummaryLoading] = useState(false);
+  const [telemetrySummaryLoading, setTelemetrySummaryLoading] = useState(true);
+  const [telemetryErrorsLoading, setTelemetryErrorsLoading] = useState(true);
+  const [telemetryListError, setTelemetryListError] = useState('');
   const [telemetryLoadError, setTelemetryLoadError] = useState('');
 
 
@@ -447,7 +452,8 @@ export default function Admin() {
 
   // Receipts & Dashboard State Replicated from Legacy
   const [receiptsList, setReceiptsList] = useState([]);
-  const [isReceiptsLoading, setIsReceiptsLoading] = useState(false);
+  const [isReceiptsLoading, setIsReceiptsLoading] = useState(true);
+  const [receiptsError, setReceiptsError] = useState('');
   const [isAddingReceipt, setIsAddingReceipt] = useState(false);
   const [editingReceiptId, setEditingReceiptId] = useState(null);
   const [receiptPage, setReceiptPage] = useState(1);
@@ -713,8 +719,10 @@ export default function Admin() {
   // Receipts Action Handlers
   const fetchReceiptsList = async (page = receiptsPage, search = receiptsSearch) => {
     setIsReceiptsLoading(true);
+    setReceiptsError('');
     try {
       const res = await fetch(`${API_BASE_URL}/receipts?page=${page}&limit=10&search=${encodeURIComponent(search)}`, { credentials: 'include' });
+      if (!res.ok) throw new Error('Receipt request failed.');
       if (res.ok) {
         const data = await res.json();
         const rawList = data.receipts || (Array.isArray(data) ? data : []);
@@ -724,6 +732,7 @@ export default function Admin() {
       }
     } catch (e) {
       console.error("Error loading receipts:", e);
+      setReceiptsError('Could not load receipts. Try again.');
     } finally {
       setIsReceiptsLoading(false);
     }
@@ -1327,6 +1336,7 @@ export default function Admin() {
 
   const fetchCustomersData = async (page, search) => {
     setCustomersLoading(true);
+    setCustomersError('');
     try {
       const data = await getAdminCustomers(page, 12, search);
       setCustomersList(data.customers || []);
@@ -1335,6 +1345,7 @@ export default function Admin() {
       setCustomersSummary(data.summary || {});
     } catch (e) {
       console.error("Error loading customers:", e);
+      setCustomersError('Could not load customer accounts. Try again.');
     } finally {
       setCustomersLoading(false);
     }
@@ -1422,24 +1433,25 @@ export default function Admin() {
   };
 
   const fetchDiagnosticsData = async () => {
-    fetchTelemetryErrors(telemetryPage, telemetrySearch, telemetryFilter);
+    await Promise.all([fetchTelemetryErrors(telemetryPage, telemetrySearch, telemetryFilter), fetchTelemetrySummary()]);
   };
 
   const fetchTelemetryErrors = async (page, search, acknowledged) => {
+    setTelemetryErrorsLoading(true); setTelemetryListError('');
     try {
       const res = await fetch(`${API_BASE_URL}/admin/telemetry/errors?page=${page}&limit=10&search=${encodeURIComponent(search)}&acknowledged=${acknowledged}`, { credentials: 'include' });
       if (!res.ok) throw new Error(`Diagnostics request failed (${res.status})`);
       const data = await res.json();
       setTelemetryErrors(data.errors || []);
       setTelemetryTotalPages(data.totalPages || 1);
-      setTelemetryLoadError('');
+      setTelemetryListError('');
     } catch (e) {
-      setTelemetryLoadError(
+      setTelemetryListError(
         e instanceof TypeError
           ? 'Diagnostics could not reach the GarageKings API. Check your connection or DNS, then retry.'
           : e.message || 'Diagnostics are temporarily unavailable.'
       );
-    }
+    } finally { setTelemetryErrorsLoading(false); }
   };
 
   const fetchTelemetrySummary = async () => {
@@ -1948,14 +1960,7 @@ export default function Admin() {
   };
 
   if (isLoading) {
-    return (
-      <div className="shop-page shop-floor flex min-h-screen items-center justify-center font-sans text-[var(--shop-text)]">
-        <div className="flex flex-col items-center gap-4">
-          <img src="/brand-mark.webp" alt="" className="h-12 w-12 object-contain opacity-80" />
-          <div className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#805d23] animate-pulse">Opening operations</div>
-        </div>
-      </div>
-    );
+    return <div className="shop-page shop-floor min-h-screen pt-20"><PageLoader label="Opening admin…" /></div>;
   }
 
   if (!isAuthenticated || !isAdmin) {
@@ -2005,6 +2010,7 @@ export default function Admin() {
           </div>          {/* 1. DASHBOARD TAB */}
           {adminTab === 'analytics' && <StorefrontFunnel />}
           {adminTab === 'dashboard' && (
+            <AdminDataGate loading={dashboardAggregatesLoading || telemetrySummaryLoading} label="Loading Overview…">
             <AdminDashboardTab
               dashboardStats={dashboardAggregates?.receiptStats}
               chartData={dashboardAggregates?.receiptCharts?.[chartTimeframe] || []}
@@ -2020,10 +2026,12 @@ export default function Admin() {
               telemetrySummary={telemetrySummary}
               onNewReceiptClick={() => { setAdminTab('receipts'); setEditingReceiptId(null); setIsAddingReceipt(true); }}
             />
+            </AdminDataGate>
           )}
 
           {/* 2. CATALOG TAB */}
           {adminTab === 'catalog' && (
+            <AdminDataGate loading={catalogSubTab === 'products' && (inventoryResult?.key !== visibleInventoryKey || inventoryResult?.status === 'loading')} error={catalogSubTab === 'products' && inventoryResult?.key === visibleInventoryKey && inventoryResult?.status === 'error' ? 'Could not load the catalog. Try again.' : ''} label="Loading catalog…" onRetry={() => fetchInventory(inventoryPage, inventorySearchQuery)}>
             <AdminCatalogTab
               catalogSubTab={catalogSubTab}
               setCatalogSubTab={setCatalogSubTab}
@@ -2058,6 +2066,7 @@ export default function Admin() {
               setVariantsPage={setVariantsPage}
               onCatalogChanged={() => fetchInventory(inventoryPage, inventorySearchQuery)}
             />
+            </AdminDataGate>
           )}
 
           {/* 3. INVENTORY TAB */}
@@ -2100,6 +2109,7 @@ export default function Admin() {
 
           {/* 4. RECEIPTS TAB */}
           {adminTab === 'receipts' && (
+            <AdminDataGate loading={isReceiptsLoading} error={receiptsError} label="Loading receipts…" showRefreshError onRetry={() => fetchReceiptsList(receiptsPage, receiptsSearch)}>
             <AdminReceiptsTab
               receiptsList={receiptsList}
               receiptSearch={receiptsSearch}
@@ -2130,10 +2140,12 @@ export default function Admin() {
               customersList={customersList}
               isReceiptsLoading={isReceiptsLoading}
             />
+            </AdminDataGate>
           )}
 
           {/* 5. ORDERS TAB */}
           {adminTab === 'orders' && (
+            <AdminDataGate loading={ordersLoading} error={ordersError} label="Loading orders…" onRetry={() => fetchOrders(ordersPage, orderSearchQuery, orderFilter)}>
             <AdminOrdersTab
               groupedOrders={groupedOrders}
               ordersLoading={ordersLoading}
@@ -2160,6 +2172,7 @@ export default function Admin() {
               fetchOrders={fetchOrders}
               loadAllData={loadAllData}
             />
+            </AdminDataGate>
           )}
 
           {/* 6. PROCUREMENT TAB */}
@@ -2209,6 +2222,7 @@ export default function Admin() {
 
           {/* 7. CUSTOMERS TAB */}
           {adminTab === 'customers' && (
+            <AdminDataGate loading={customersLoading} error={customersError} label="Loading customers…" showRefreshError onRetry={() => fetchCustomersData(customersPage, customersSearchQuery)}>
             <AdminCustomersTab
               customersSearchQuery={customersSearchQuery}
               setCustomersSearchQuery={setCustomersSearchQuery}
@@ -2223,6 +2237,7 @@ export default function Admin() {
               customerRoleSavingId={customerRoleSavingId}
               onRoleChange={handleCustomerRoleChange}
             />
+            </AdminDataGate>
           )}
 
           {/* 9. NOTIFICATIONS TAB */}
@@ -2241,6 +2256,7 @@ export default function Admin() {
           {adminTab === 'sale' && <AdminSale />}
           {adminTab === 'collector-picks' && <AdminCollectorPicks />}
           {adminTab === 'settings' && (
+            <AdminDataGate loading={settingsLoading} error={settingsError} label="Loading settings…" onRetry={fetchSettings}>
             <AdminSettingsTab
               handleUpdateGlobalSettings={handleUpdateGlobalSettings}
               globalSettings={globalSettings}
@@ -2248,10 +2264,12 @@ export default function Admin() {
               settingsError={settingsError}
               retrySettings={fetchSettings}
             />
+            </AdminDataGate>
           )}
 
           {/* 11. DIAGNOSTICS TAB */}
           {adminTab === 'diagnostics' && (
+            <AdminDataGate loading={telemetrySummaryLoading || telemetryErrorsLoading} error={telemetryLoadError || telemetryListError} label="Loading diagnostics…" onRetry={fetchDiagnosticsData}>
             <AdminDiagnosticsTab
               telemetrySearch={telemetrySearch}
               setTelemetrySearch={setTelemetrySearch}
@@ -2265,12 +2283,13 @@ export default function Admin() {
               setTelemetryPage={setTelemetryPage}
               telemetrySummary={telemetrySummary}
               telemetryLoading={telemetrySummaryLoading}
-              telemetryLoadError={telemetryLoadError}
+              telemetryLoadError={telemetryLoadError || telemetryListError}
               refreshTelemetry={() => Promise.all([
                 fetchTelemetrySummary(),
                 fetchTelemetryErrors(telemetryPage, telemetrySearch, telemetryFilter)
               ])}
             />
+            </AdminDataGate>
           )}
 
 
