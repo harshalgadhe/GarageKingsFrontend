@@ -70,7 +70,10 @@
   background:repeating-conic-gradient(#dd9d34 0deg 2deg,transparent 2deg 14deg);
   mask-image:radial-gradient(transparent 32%,black 55%,transparent 70%); }
 .sky-bursts i:nth-child(2) { left:84%; top:3%; animation-delay:.8s; }
-.sky-bursts i:last-child { left:66%; top:-5%; animation-delay:1.6s; }
+.sky-bursts i:nth-child(3) { left:66%; top:-5%; animation-delay:1.6s; }
+.sky-bursts i:nth-child(4) { left:76%; top:32%; width:8%; animation-delay:3.2s; }
+.sky-bursts i:nth-child(5) { left:46%; top:5%; width:7%; animation-delay:4.4s; }
+.sky-bursts i:nth-child(6) { left:91%; top:36%; width:7%; animation-delay:5.6s; }
 @media (min-width:768px) {
   .winter-grid::before {
     --columns: 2;
@@ -94,7 +97,10 @@
   .season-copy strong { font-size:.68rem; }
   .season-photos { width:100%; margin:auto 0; }
   .sky-bursts i { left:2%; top:16%; width:16%; }
-  .sky-bursts i:last-child { display:none; }
+  .sky-bursts i:nth-child(2) { left:78%; top:18%; }
+  .sky-bursts i:nth-child(3) { left:39%; top:39%; }
+  .sky-bursts i:nth-child(4) { left:68%; top:49%; width:12%; }
+  .sky-bursts i:nth-child(n+5) { display:none; }
   .tree-run { height:44px; }
   .wagon { max-width:78px; left:73%; }
   .parcel:last-child { display:none; }
@@ -109,7 +115,7 @@
   .shop-snow i { animation: snowfall linear infinite; }
   [data-season="christmas"] .catalog-brand-rail__group a::before { animation:settle 6s ease-out both; }
   .shop-snow { animation: lighten-snow 6s forwards; }
-  .sky-bursts i { animation-name: burst; animation-duration:1.5s; }
+  .sky-bursts i { animation-name: celebration-burst; animation-duration:8s; animation-timing-function:ease-out; animation-iteration-count:infinite; }
   .season-photos { animation: appear .35s; }
   .festive-shop .shop-nav__count { display:inline-block; position:relative; animation: cart-glow .7s; }
   .festive-shop .shop-nav__count::after {
@@ -130,6 +136,12 @@
 @keyframes settle { from { transform:scaleY(0); } }
 @keyframes appear { from { opacity:.4; } }
 @keyframes burst { from { transform:scale(.1); opacity:1; } to { transform:scale(1.5); opacity:0; } }
+@keyframes celebration-burst {
+  0% { transform:scale(.1); opacity:0; }
+  3% { opacity:.85; }
+  32% { transform:scale(1.5); opacity:0; }
+  100% { transform:scale(1.5); opacity:0; }
+}
 @keyframes cart-glow { 45% { transform:scale(1.4); text-shadow:0 0 7px #f6b332; } }
 
 /* Peanuts uses its own night sky in both themes so falling snow stays visible. */

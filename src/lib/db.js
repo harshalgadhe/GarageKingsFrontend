@@ -157,6 +157,12 @@ async function orderRequest(path, options = {}) {
   return result;
 }
 
+export function businessIntelligenceRequest(path, body, signal) {
+  return orderRequest('/admin/bi/' + path, body === undefined ? { signal } : {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal
+  });
+}
+
 export async function prepareCheckout(buyNow, orderId) {
   const orders = await orderRequest('/orders/my?includeBalances=false');
   if (orderId) {

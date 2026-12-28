@@ -121,7 +121,7 @@ export default function AdminDashboardTab({
         {/* Stock Revenue */}
         <div className="bg-[var(--shop-surface)] border border-[var(--shop-border)] rounded-2xl p-5 relative overflow-hidden group hover:border-emerald-500/40 transition-all shadow-sm">
           <div className="flex justify-between items-start mb-3">
-            <span className="text-[10px] font-extrabold uppercase tracking-wider text-[var(--shop-muted)]">Stock Revenue</span>
+            <span className="text-[10px] font-extrabold uppercase tracking-wider text-[var(--shop-muted)]">Stock collections</span>
             <div className="p-2 rounded-xl bg-emerald-500/10 text-emerald-800 border border-emerald-500/20">
               <ShoppingBag size={18} />
             </div>
@@ -129,13 +129,13 @@ export default function AdminDashboardTab({
           <div className="text-2xl font-black font-mono text-[var(--shop-text)] tracking-tight">
             ₹{stats.stockRevenue.toLocaleString('en-IN')}
           </div>
-          <p className="text-[10px] text-[var(--shop-muted)] mt-1 font-medium">In-Stock Sales Revenue</p>
+          <p className="text-[10px] text-[var(--shop-muted)] mt-1 font-medium">Receipt-derived stock collections</p>
         </div>
 
         {/* PO Revenue */}
         <div className="bg-[var(--shop-surface)] border border-[var(--shop-border)] rounded-2xl p-5 relative overflow-hidden group hover:border-amber-500/40 transition-all shadow-sm">
           <div className="flex justify-between items-start mb-3">
-            <span className="text-[10px] font-extrabold uppercase tracking-wider text-[var(--shop-muted)]">PO Revenue</span>
+            <span className="text-[10px] font-extrabold uppercase tracking-wider text-[var(--shop-muted)]">PO collections</span>
             <div className="p-2 rounded-xl bg-amber-500/10 text-amber-800 border border-amber-500/20">
               <Clock size={18} />
             </div>
@@ -163,7 +163,7 @@ export default function AdminDashboardTab({
         {/* Total Revenue */}
         <div className="bg-gradient-to-br from-[#ff5500]/20 via-[#ff5500]/10 to-transparent border border-[#ff5500]/30 rounded-2xl p-5 relative overflow-hidden group hover:border-[#ff5500]/50 transition-all shadow-[0_0_25px_rgba(255,85,0,0.1)]">
           <div className="flex justify-between items-start mb-3">
-            <span className="text-[10px] font-extrabold uppercase tracking-wider text-[var(--shop-accent)]">Total Revenue</span>
+            <span className="text-[10px] font-extrabold uppercase tracking-wider text-[var(--shop-accent)]">Total collections</span>
             <div className="p-2 rounded-xl bg-[#ff5500]/20 text-[var(--shop-accent)] border border-[#ff5500]/30">
               <DollarSign size={18} />
             </div>
@@ -215,7 +215,7 @@ export default function AdminDashboardTab({
                 <BarChart3 size={18} />
               </div>
               <div>
-                <h3 className="font-bold text-[var(--shop-text)] text-base">Revenue Trends &amp; Time Breakdown</h3>
+                <h3 className="font-bold text-[var(--shop-text)] text-base">Receipt collections over time</h3>
                 <p className="text-xs text-[var(--shop-muted)] mt-0.5">Comparative sales performance across time periods</p>
               </div>
             </div>
@@ -227,9 +227,9 @@ export default function AdminDashboardTab({
               <div className="flex items-center justify-between text-xs text-[var(--shop-muted)]">
                 <span className="font-semibold uppercase tracking-wider text-[10px]">Month-over-Month</span>
                 <span className={`px-2 py-0.5 rounded-full text-[10px] font-black ${
-                  Number(stats.monthGrowthPct) >= 0 ? 'bg-emerald-500/20 text-emerald-800' : 'bg-red-500/20 text-red-800'
+                  Number(stats.comparableMonthGrowthPct) >= 0 ? 'bg-emerald-500/20 text-emerald-800' : 'bg-red-500/20 text-red-800'
                 }`}>
-                  {Number(stats.monthGrowthPct) >= 0 ? `+${stats.monthGrowthPct}%` : `${stats.monthGrowthPct}%`}
+                  {stats.comparableMonthGrowthPct == null ? 'N/A' : `${Number(stats.comparableMonthGrowthPct)>=0?'+':''}${stats.comparableMonthGrowthPct}%`}
                 </span>
               </div>
               <div>
@@ -237,8 +237,8 @@ export default function AdminDashboardTab({
                 <div className="text-[10px] text-[var(--shop-muted)] mt-0.5">This Month</div>
               </div>
               <div className="pt-2 border-t border-[var(--shop-border)] flex justify-between items-center text-xs text-[var(--shop-muted)]">
-                <span>Last Month:</span>
-                <span className="font-mono text-[var(--shop-text)] font-semibold">₹{stats.lastMonthRevenue.toLocaleString('en-IN')}</span>
+                <span>Same elapsed days last month:</span>
+                <span className="font-mono text-[var(--shop-text)] font-semibold">₹{(stats.previousComparableMonthRevenue ?? stats.lastMonthRevenue).toLocaleString('en-IN')}</span>
               </div>
             </div>
 
@@ -249,7 +249,7 @@ export default function AdminDashboardTab({
                 <span className={`px-2 py-0.5 rounded-full text-[10px] font-black ${
                   Number(stats.weekGrowthPct) >= 0 ? 'bg-emerald-500/20 text-emerald-800' : 'bg-red-500/20 text-red-800'
                 }`}>
-                  {Number(stats.weekGrowthPct) >= 0 ? `+${stats.weekGrowthPct}%` : `${stats.weekGrowthPct}%`}
+                  {stats.weekGrowthPct == null ? 'N/A' : `${Number(stats.weekGrowthPct)>=0?'+':''}${stats.weekGrowthPct}%`}
                 </span>
               </div>
               <div>
@@ -333,7 +333,7 @@ export default function AdminDashboardTab({
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[var(--shop-border)] pb-4">
           <div>
             <h3 className="text-xs font-black uppercase tracking-wider text-[var(--shop-text)] flex items-center gap-2">
-              Revenue Trend Line Graph
+              Receipt collections trend
               <span className="text-[10px] px-2.5 py-0.5 rounded-full bg-[#ff5500]/20 text-[var(--shop-accent)] font-mono font-normal">
                 {chartTimeframe === 'daily' ? 'Daily (7 Days)' : chartTimeframe === 'weekly' ? 'Weekly (8 Weeks)' : 'Monthly (12 Months)'}
               </span>
@@ -366,7 +366,7 @@ export default function AdminDashboardTab({
             {/* Metric Switcher */}
             <div className="flex p-1 bg-[var(--shop-elevated)] border border-[var(--shop-border)] rounded-xl">
               {[
-                { id: 'all', label: 'All Revenue' },
+                { id: 'all', label: 'All collections' },
                 { id: 'stock', label: 'Stock Only' },
                 { id: 'po', label: 'PO Only' }
               ].map(m => (
@@ -395,11 +395,11 @@ export default function AdminDashboardTab({
             </div>
             <div className="grid grid-cols-3 gap-2 sm:flex sm:items-center sm:gap-6 text-xs">
               <div>
-                <span className="text-[var(--shop-muted)] text-[10px] sm:text-xs block sm:inline sm:mr-1.5">Stock Sales:</span>
+                <span className="text-[var(--shop-muted)] text-[10px] sm:text-xs block sm:inline sm:mr-1.5">Stock collections:</span>
                 <span className="font-mono font-bold text-emerald-800">₹{activePoint.data.stock.toLocaleString('en-IN')}</span>
               </div>
               <div>
-                <span className="text-[var(--shop-muted)] text-[10px] sm:text-xs block sm:inline sm:mr-1.5">PO Revenue:</span>
+                <span className="text-[var(--shop-muted)] text-[10px] sm:text-xs block sm:inline sm:mr-1.5">PO collections:</span>
                 <span className="font-mono font-bold text-amber-800">₹{activePoint.data.po.toLocaleString('en-IN')}</span>
               </div>
               <div className="sm:pl-3 sm:border-l sm:border-[var(--shop-border)]">

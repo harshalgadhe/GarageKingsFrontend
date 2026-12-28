@@ -107,7 +107,7 @@ export function HolidayHero({ season }) {
         {model.photos.map(photo => <img key={photo} draggable={false} src={`/holiday/${photo}.webp`} alt="" />)}
       </div>
       {season === 'new-year' && <div className="sky-bursts" aria-hidden="true">
-        {[0, 1, 2].map(n => <i key={n} />)}
+        {[0, 1, 2, 3, 4, 5].map(n => <i key={n} />)}
       </div>}
     </Link>
   </section>

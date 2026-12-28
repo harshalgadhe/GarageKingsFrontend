@@ -9,6 +9,7 @@ const daily = [
   { id: 'dashboard', label: 'Overview', icon: TrendingUp },
 ];
 const tools = [
+  { id: 'bi', label: 'Business Intelligence', icon: TrendingUp },
   { id: 'collector-picks', label: 'Collector Picks', icon: Package },
   { id: 'sale', label: 'Sale', icon: Ticket },
   { id: 'coupons', label: 'Coupons', icon: Ticket },

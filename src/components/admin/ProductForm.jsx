@@ -31,6 +31,9 @@ export default function ProductForm({
   const [scale, setScale] = useState('1:64');
   const [series, setSeries] = useState('');
   const [category, setCategory] = useState('');
+  const [packSize, setPackSize] = useState('');
+  const [modelFamilyId, setModelFamilyId] = useState('');
+  const [verifiedCost, setVerifiedCost] = useState('');
   const [description, setDescription] = useState('');
   const [tag, setTag] = useState('None');
   const [subtags, setSubtags] = useState([]);
@@ -94,6 +97,9 @@ export default function ProductForm({
       setScale(initialData.scale || '1:64');
       setSeries(initialData.series || '');
       setCategory(initialData.category || '');
+      setPackSize(initialData.packSize ?? '');
+      setModelFamilyId(initialData.modelFamilyId || '');
+      setVerifiedCost(initialData.costVerifiedAt ? initialData.purchasePrice ?? '' : '');
       setDescription(initialData.description || '');
       setTag(initialData.tag || initialData.grade || 'None');
       const initialSubtags = Array.isArray(initialData.subtags) && initialData.subtags.length > 0
@@ -144,6 +150,9 @@ export default function ProductForm({
       setScale('1:64');
       setSeries('');
       setCategory('');
+      setPackSize('');
+      setModelFamilyId('');
+      setVerifiedCost('');
       setDescription('');
       setTag('None');
       setSubtags([]);
@@ -269,6 +278,9 @@ export default function ProductForm({
         sellingPrice: mainPrice,
         sku: userSku,
         category,
+        packSize: packSize === '' ? null : Number(packSize),
+        modelFamilyId: modelFamilyId || null,
+        ...(verifiedCost !== '' ? { purchasePrice: Number(verifiedCost), costVerified: true } : {}),
         series,
         casing: finalCasing,
         casingType: finalCasing,
@@ -504,6 +516,15 @@ export default function ProductForm({
             <Layers size={14} /> Packaging, price &amp; quantity
           </h4>
 
+          <details className="rounded-lg border border-[var(--shop-border)] p-3">
+            <summary className="cursor-pointer py-2 font-semibold">Optional analytics attributes</summary>
+            <p className="my-2 text-[var(--shop-muted)]">Leave unknown values blank. Use the same reviewed family ID only for confirmed packaging variants of the same model.</p>
+            <div className="grid gap-3 md:grid-cols-2">
+              <label>Physical models in this SKU<input type="number" min="1" max="10000" step="1" value={packSize} onChange={e=>setPackSize(e.target.value)} className="mt-1 w-full rounded-lg border border-[var(--shop-border)] bg-[var(--shop-surface)] p-3"/></label>
+              <label>Reviewed model-family ID<input maxLength="100" pattern="[a-zA-Z0-9_-]+" value={modelFamilyId} onChange={e=>setModelFamilyId(e.target.value)} className="mt-1 w-full rounded-lg border border-[var(--shop-border)] bg-[var(--shop-surface)] p-3"/></label>
+              <label>Verified acquisition cost (₹ · private)<input type="number" min="0.01" step="0.01" value={verifiedCost} onChange={e=>setVerifiedCost(e.target.value)} className="mt-1 w-full rounded-lg border border-[var(--shop-border)] bg-[var(--shop-surface)] p-3"/></label>
+            </div>
+          </details>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
             {/* Casing Type */}
             <div>

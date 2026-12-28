@@ -217,7 +217,7 @@ export default function Marketplace() {
 
   return (
     <div className={`shop-page garage-storefront shop-floor shop-warm min-h-[100svh] pt-16${season ? ' festive-shop' : ''}`}>
-      {christmas && <Snowfall />}
+      {showOpening && season && <Snowfall />}
       <Navigation shopFloor />
       <main ref={catalog} id="catalog" tabIndex={-1} className={`scroll-mt-20${cartCount ? ' catalog-cart-visible' : ''}`}>
         {cartCount > 0 && <Link to="/cart" data-analytics-action="view_cart" className="catalog-cart-dock shop-primary lg:hidden">

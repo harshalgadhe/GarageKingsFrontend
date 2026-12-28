@@ -41,6 +41,7 @@ import { exportReceiptsWorkbook } from '../lib/receiptExport';
 import AdminSidebar from '../components/admin/AdminSidebar';
 import AdminDashboardTab from '../components/admin/AdminDashboardTab';
 import StorefrontFunnel from '../components/admin/StorefrontFunnel';
+const BusinessIntelligence = React.lazy(() => import('../components/admin/BusinessIntelligence'));
 import AdminCatalogTab from '../components/admin/AdminCatalogTab';
 import AdminInventoryTab from '../components/admin/AdminInventoryTab';
 import AdminReceiptsTab from '../components/admin/AdminReceiptsTab';
@@ -2004,11 +2005,12 @@ export default function Admin() {
             <div>
 
               <h1 className="mt-2 text-3xl font-semibold capitalize tracking-[-0.035em] text-[var(--shop-text)]">
-                {adminTab === 'dashboard' ? 'Overview' : adminTab === 'collector-picks' ? 'Collector Picks' : adminTab.replace('_', ' ')}
+                {adminTab === 'bi' ? 'Business Intelligence' : adminTab === 'dashboard' ? 'Overview' : adminTab === 'collector-picks' ? 'Collector Picks' : adminTab.replace('_', ' ')}
               </h1>
             </div>
           </div>          {/* 1. DASHBOARD TAB */}
           {adminTab === 'analytics' && <StorefrontFunnel />}
+          {adminTab === 'bi' && <React.Suspense fallback={<PageLoader label="Opening business intelligence…" />}><BusinessIntelligence /></React.Suspense>}
           {adminTab === 'dashboard' && (
             <AdminDataGate loading={dashboardAggregatesLoading || telemetrySummaryLoading} label="Loading Overviewâ€¦">
             <AdminDashboardTab
