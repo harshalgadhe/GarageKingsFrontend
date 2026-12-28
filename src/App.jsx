@@ -10,6 +10,7 @@ import Marketplace from './pages/Marketplace'
 import StorefrontAnalytics from './components/StorefrontAnalytics'
 import PageLoader from './components/PageLoader'
 import { analyticsEnabled } from './lib/analytics'
+import { SeasonalFireworks } from './components/common/Holiday'
 
 const STALE_CHUNK_RELOAD_KEY = 'gk-stale-chunk-reload'
 
@@ -77,6 +78,7 @@ export default function App() {
       {analyticsEnabled && <StorefrontAnalytics />}
       <StorefrontTheme>
         <MobileInputViewport />
+        <SeasonalFireworks />
         <SmoothScrollProvider>
           <LoadingProvider>
             {/* Suspense must be inside LoadingProvider so lazy pages can call useLoading() */}

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import './holiday.css'
 
 const campaigns = [
@@ -106,11 +106,40 @@ export function HolidayHero({ season }) {
       <div className="season-photos" key={model.id}>
         {model.photos.map(photo => <img key={photo} draggable={false} src={`/holiday/${photo}.webp`} alt="" />)}
       </div>
-      {season === 'new-year' && <div className="sky-bursts" aria-hidden="true">
-        {[0, 1, 2, 3, 4, 5].map(n => <i key={n} />)}
-      </div>}
     </Link>
   </section>
+}
+
+export function SeasonalFireworks() {
+  const season = useHoliday()
+  const { pathname } = useLocation()
+  return season === 'new-year' && !pathname.startsWith('/admin') ? <NewYearFireworks /> : null
+}
+
+function NewYearFireworks() {
+  const [deadline] = useState(() => {
+    const now = Date.now()
+    try {
+      const key = 'gk-newyear-fireworks-2027-start'
+      const saved = Number(sessionStorage.getItem(key))
+      const start = saved > 0 && saved <= now ? saved : now
+      sessionStorage.setItem(key, String(start))
+      return start + 10 * 60 * 1000
+    } catch { return now + 10 * 60 * 1000 }
+  })
+  const [active, setActive] = useState(() => Date.now() < deadline)
+  const [hidden, setHidden] = useState(document.hidden)
+  useEffect(() => {
+    const refresh = () => { setHidden(document.hidden); setActive(Date.now() < deadline) }
+    const timer = setTimeout(() => setActive(false), Math.max(0, deadline - Date.now()))
+    document.addEventListener('visibilitychange', refresh)
+    return () => { clearTimeout(timer); document.removeEventListener('visibilitychange', refresh) }
+  }, [deadline])
+  if (!active) return null
+  return <div className="site-fireworks" aria-hidden="true" hidden={hidden}>
+    {['#ec6f88', '#79b9ee', '#9ed5b7', '#e5b864', '#b9a2e1', '#ec8e6f', '#8bcbd5', '#e3b4d3'].map((color, i) =>
+      <i key={color} style={{ '--burst-color': color, '--burst-x': `${[8, 85, 29, 72, 12, 91, 47, 64][i]}%`, '--burst-y': `${[12, 29, 59, 10, 77, 68, 34, 82][i]}%`, animationDelay: `-${i * 1.3}s` }} />)}
+  </div>
 }
 
 export function Snowfall() {

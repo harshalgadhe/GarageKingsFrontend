@@ -74,6 +74,25 @@
 .sky-bursts i:nth-child(4) { left:76%; top:32%; width:8%; animation-delay:3.2s; }
 .sky-bursts i:nth-child(5) { left:46%; top:5%; width:7%; animation-delay:4.4s; }
 .sky-bursts i:nth-child(6) { left:91%; top:36%; width:7%; animation-delay:5.6s; }
+.site-fireworks { position:fixed; inset:80px 0 100px; z-index:4; overflow:hidden; pointer-events:none; }
+.site-fireworks[hidden] { display:none; }
+.site-fireworks i {
+  position:absolute; left:var(--burst-x); top:var(--burst-y); width:clamp(64px,9vw,128px); aspect-ratio:1;
+  opacity:0; pointer-events:none;
+  background:repeating-conic-gradient(var(--burst-color) 0deg 2deg,transparent 2deg 16deg);
+  mask-image:radial-gradient(transparent 30%,black 48%,transparent 70%);
+}
+@media (max-width:767px) { .site-fireworks i:nth-child(n+5) { display:none; } }
+@media (prefers-reduced-motion:no-preference) {
+  .site-fireworks i { animation:site-celebration 12s ease-out infinite; }
+}
+@media (prefers-reduced-motion:reduce), print { .site-fireworks { display:none; } }
+@keyframes site-celebration {
+  0% { transform:translate(-50%,-50%) scale(.1); opacity:0; }
+  3% { opacity:.6; }
+  34% { transform:translate(-50%,-50%) scale(1.4); opacity:0; }
+  100% { transform:translate(-50%,-50%) scale(1.4); opacity:0; }
+}
 @media (min-width:768px) {
   .winter-grid::before {
     --columns: 2;
