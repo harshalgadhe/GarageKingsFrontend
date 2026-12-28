@@ -9,7 +9,18 @@ import { getCurrentUser } from './auth.js';
 
 const API_BASE_URL = '/api/v1';
 
+export function historicalReceipt(r){
+  return {receiptNumber:r.number,receiptDate:r.date,customerName:r.customer,companyName:'Garage Kings India',
+    formatType:'standard',amountPaid:r.paid/100,includeShipping:r.shipping>0,shippingCharges:r.shipping/100,
+    items:r.items.map(l=>({description:l.title,qty:l.qty,amount:l.unit/100}))}
+}
+
 export function getOrderReceipt(orderId) {
+  if(orderId.startsWith('history-'))return archiveRequest(false).then(rows=>{
+    const row=rows.find(r=>'history-'+r.number===orderId)
+    if(!row)throw new Error('This receipt is unavailable.')
+    return historicalReceipt(row)
+  })
   return orderRequest(`/orders/my/${encodeURIComponent(orderId)}/receipt`);
 }
 

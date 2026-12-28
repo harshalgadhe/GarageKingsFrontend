@@ -1,4 +1,4 @@
-import ReceiptArchive from '../components/common/ReceiptArchive'
+import { archiveRequest } from '../lib/db'
 import React, { useState, useEffect } from 'react';
 import { useLocation, useNavigate, Link } from 'react-router-dom';
 import { isShoppingTourActive } from '../lib/shoppingTour';
@@ -104,6 +104,19 @@ export default function Account() {
   }, []);
 
   const customerEmail = user?.email;
+  const [past,setPast]=useState(null);
+  useEffect(()=>{
+    if(!customerEmail || activeSection!=='website-orders')return;
+    let current=true;
+    archiveRequest(false).then(rows=>{
+      if(current)setPast({customerEmail,orders:rows.map(r=>({
+        id:'history-'+r.number,orderNumber:r.number,receiptId:r.number,createdAt:r.orderDate||r.date,
+        totalPrice:r.paid/100,status:'approved',remainingBalance:0,
+        items:r.items.map(l=>({name:l.title,quantity:l.qty,unitPrice:l.unit/100,isPrebook:false,image:l.image,productId:l.productId}))
+      }))})
+    }).catch(()=>{if(current)setPast({customerEmail,error:true,orders:[]})})
+    return ()=>{current=false}
+  },[customerEmail,activeSection]);
   const [paymentClock, setPaymentClock] = useState(Date.now);
   useEffect(() => {
     if (!customerEmail) return;
@@ -290,8 +303,9 @@ export default function Account() {
                 <span>{error}</span>
               </div>
             )}
-            {activeSection === 'website-orders' && <ReceiptArchive key={user?.id || user?.email} />}
-            {activeSection === 'website-orders' && <OrderHistory key={`${expiredOrdersSelected}:${focusOrderId}`} focusOrderId={focusOrderId} orders={ordersWithExpiry} initialFilter={expiredOrdersSelected ? 'expired' : 'all'} />}
+
+            {activeSection === 'website-orders' && past?.error && <p role="alert">Earlier purchases could not load. Refresh to try again.</p>}
+            {activeSection === 'website-orders' && <OrderHistory key={`${expiredOrdersSelected}:${focusOrderId}`} focusOrderId={focusOrderId} orders={ordersWithExpiry && [...ordersWithExpiry,...(past?.customerEmail===customerEmail ? past?.orders||[] : [])]} initialFilter={expiredOrdersSelected ? 'expired' : 'all'} />}
             {(garageVisited || activeSection === 'my-garage') && <div hidden={activeSection !== 'my-garage'}>
               <Garage active={activeSection === 'my-garage'} savedProfile={savedProfile} onAddressSaved={updateAddressBook} />
             </div>}
