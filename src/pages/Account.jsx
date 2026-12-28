@@ -1,3 +1,4 @@
+import ReceiptArchive from '../components/common/ReceiptArchive'
 import React, { useState, useEffect } from 'react';
 import { useLocation, useNavigate, Link } from 'react-router-dom';
 import { isShoppingTourActive } from '../lib/shoppingTour';
@@ -289,6 +290,7 @@ export default function Account() {
                 <span>{error}</span>
               </div>
             )}
+            {activeSection === 'website-orders' && <ReceiptArchive key={user?.id || user?.email} />}
             {activeSection === 'website-orders' && <OrderHistory key={`${expiredOrdersSelected}:${focusOrderId}`} focusOrderId={focusOrderId} orders={ordersWithExpiry} initialFilter={expiredOrdersSelected ? 'expired' : 'all'} />}
             {(garageVisited || activeSection === 'my-garage') && <div hidden={activeSection !== 'my-garage'}>
               <Garage active={activeSection === 'my-garage'} savedProfile={savedProfile} onAddressSaved={updateAddressBook} />

@@ -1,3 +1,4 @@
+import ReceiptArchive from '../components/common/ReceiptArchive'
 import AdminDataGate from '../components/admin/AdminDataGate';
 import PageLoader from '../components/PageLoader';
 import AdminPaymentReviewBanner from '../components/admin/AdminPaymentReviewBanner';
@@ -2112,6 +2113,7 @@ export default function Admin() {
           {/* 4. RECEIPTS TAB */}
           {adminTab === 'receipts' && (
             <AdminDataGate loading={isReceiptsLoading} error={receiptsError} label="Loading receipts…" showRefreshError onRetry={() => fetchReceiptsList(receiptsPage, receiptsSearch)}>
+            <ReceiptArchive admin />
             <AdminReceiptsTab
               receiptsList={receiptsList}
               receiptSearch={receiptsSearch}

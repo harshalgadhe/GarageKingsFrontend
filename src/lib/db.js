@@ -1448,3 +1448,8 @@ export async function getSupplierReceipts(page = 1, limit = 50) {
 }
 
 
+
+export function archiveRequest(admin,change){
+  if(change)return orderRequest('/admin/receipt-archive/link',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(change)})
+  return orderRequest(admin?'/admin/receipt-archive':'/orders/receipt-archive/mine')
+}
