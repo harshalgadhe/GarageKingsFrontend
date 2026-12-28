@@ -220,6 +220,7 @@ export default function OrderHistory({ orders, initialFilter = 'all', focusOrder
           </summary>
           <div className="space-y-3 pt-2 [overflow-wrap:anywhere]">
             <p className="text-[var(--shop-muted)]">Order {reference}</p>
+            {order.id?.startsWith?.('history-') && reference !== order.receiptId && <p>Receipt {order.receiptId}</p>}
             <ul className="divide-y divide-white/10">
               {items.map((item, index) => <li key={item.id || `${item.productId}-${index}`} className="flex items-center gap-3 py-2">
                 <ModelThumbnail item={item} />

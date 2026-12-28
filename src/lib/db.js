@@ -17,7 +17,7 @@ export function historicalReceipt(r){
 
 export function getOrderReceipt(orderId) {
   if(orderId.startsWith('history-'))return archiveRequest(false).then(rows=>{
-    const row=rows.find(r=>'history-'+r.number===orderId)
+    const row=rows.find(r=>'history-'+r.number===orderId || (r.orderId && 'history-'+r.orderId===orderId))
     if(!row)throw new Error('This receipt is unavailable.')
     return historicalReceipt(row)
   })
