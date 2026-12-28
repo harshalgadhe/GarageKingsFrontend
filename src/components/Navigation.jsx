@@ -77,8 +77,10 @@ export default function Navigation({ theme, shopFloor = true, searchField }) {
   function openSearch(event) {
     if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.altKey || event.ctrlKey || event.shiftKey) return
     event.preventDefault()
-    // Commit the input's autofocus while this tap still has user activation.
+    // Search is eagerly loaded so the real input can mount within this gesture.
+    // iOS does not open its keyboard for focus deferred by a lazy route import.
     flushSync(() => navigate('/search', { state: { focusSearch: true } }))
+    document.querySelector('input[aria-label="Search models"]')?.focus({ preventScroll: true })
   }
   const cartCount = useSyncExternalStore(subscribeCart, countCartModels)
   const date = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Kolkata', day: 'numeric', month: 'numeric' }).format(new Date())

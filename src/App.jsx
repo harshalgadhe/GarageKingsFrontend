@@ -7,6 +7,7 @@ import { Analytics } from '@vercel/analytics/react'
 import { SmoothScrollProvider } from './providers/SmoothScroll'
 import { LoadingProvider } from './providers/LoadingProvider'
 import Marketplace from './pages/Marketplace'
+import SearchPage from './pages/SearchPage'
 import StorefrontAnalytics from './components/StorefrontAnalytics'
 import PageLoader from './components/PageLoader'
 import { analyticsEnabled } from './lib/analytics'
@@ -40,7 +41,6 @@ function lazyWithDeploymentRecovery(importPage) {
 // and defers parsing of heavy admin/account/product pages until needed.
 // Keep the catalog in the app shell. Other destinations load with the existing page spinner.
 const BrandsIndex = lazyWithDeploymentRecovery(() => import('./pages/BrandsIndex'))
-const SearchPage = lazyWithDeploymentRecovery(() => import('./pages/SearchPage'))
 const PreviewSignIn = lazyWithDeploymentRecovery(() => import('./pages/PreviewSignIn'))
 const Collections = lazyWithDeploymentRecovery(() => import('./pages/Collections'))
 const ProductDetail = lazyWithDeploymentRecovery(() => import('./pages/ProductDetail'))
