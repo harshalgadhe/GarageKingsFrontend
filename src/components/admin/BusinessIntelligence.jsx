@@ -5,12 +5,12 @@ import AdminDataGate from './AdminDataGate';
 import './BusinessIntelligence.css';
 
 const today = () => new Date(Date.now() + 19800000).toISOString().slice(0, 10);
-const money = n => n == null ? 'Unavailable' : new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 2 }).format(n / 100);
+const money = n => n == null ? 'Unavailable' : new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', minimumFractionDigits: 0, maximumFractionDigits: 2 }).format(n / 100);
 const number = n => n == null ? 'Unavailable' : Number(n).toLocaleString('en-IN');
 const pct = n => n == null ? 'N/A' : `${n.toFixed(1)}%`;
 const metricNames = { firstObserved: 'First observed customers', returning: 'Returning customers', customers: 'Active purchasing customers', frequentCustomers: 'Customers with 5+ monthly orders', poUnits: 'PO units booked', poValuePaise: 'PO merchandise value', stockUnits: 'Ready-stock units sold', stockValuePaise: 'Ready-stock merchandise value', merchandiseGrowthPct: 'Merchandise value growth (%)' };
 function Table({ headings, children, label }) { return <div className="bi-table-scroll" role="region" aria-label={label} tabIndex={0}><table><thead><tr>{headings.map(h => <th key={h} scope="col">{h}</th>)}</tr></thead><tbody>{children}</tbody></table></div>; }
-function Empty({ children = 'No qualifying purchases in this period.' }) { return <p className="bi-empty">{children}</p>; }
+function Empty({ children = 'No purchases found for these dates and filters.' }) { return <p className="bi-empty">{children}</p>; }
 
 export default function BusinessIntelligence() {
   const initial = { from: today().slice(0, 7) + '-01', to: today(), brand: '', orderType: 'all', inactivityDays: '90' };
@@ -30,45 +30,75 @@ export default function BusinessIntelligence() {
     .sort((a,b) => sort === 'value' ? b.purchaseValuePaise-a.purchaseValuePaise : sort === 'recent' ? b.lastPurchase.localeCompare(a.lastPurchase) : b.observedOrders-a.observedOrders), [report,search,sort,frequency]);
   function chooseMonth(month) { const last = new Date(Number(month.slice(0,4)), Number(month.slice(5)), 0).getDate(); const next = { ...filters, from: month+'-01', to: month+'-'+last }; if(next.to>today())next.to=today();setDraft(next);setFilters(next); }
   return <section className="bi-workspace" aria-label="Business intelligence">
-    <div className="bi-intro"><p>Understand who buys, who returns and how widely your sales are shared.</p><button className="shop-secondary" disabled={loading} onClick={() => setRetry(n=>n+1)}><RefreshCw size={16} aria-hidden="true" />{loading ? 'Refreshing…' : 'Refresh'}</button></div>
+    <div className="bi-intro"><p>Sales, payments and customer activity</p><button className="shop-secondary" disabled={loading} onClick={() => setRetry(n=>n+1)}><RefreshCw size={16} aria-hidden="true" />{loading ? 'Refreshing…' : 'Refresh'}</button></div>
     <nav className="bi-tabs" aria-label="Business intelligence sections">{['Overview','Customers','Sales & Products','Targets'].map(t=><button key={t} aria-current={tab===t?'page':undefined} onClick={()=>setTab(t)}>{t}</button>)}</nav>
-    {tab !== 'Targets' && <form className="bi-filters" onSubmit={e=>{e.preventDefault();setFilters({...draft});}}>
+    {tab !== 'Targets' && <>
+      <div className="bi-period">{['Today','Last 7 days','This month','Last month'].map(label=>{
+        const end = new Date(today())
+        const start = new Date(end)
+        if(label==='Last 7 days') start.setUTCDate(start.getUTCDate()-6)
+        if(label==='This month') start.setUTCDate(1)
+        if(label==='Last month'){ end.setUTCDate(0); start.setTime(end.getTime()); start.setUTCDate(1) }
+        const from=start.toISOString().slice(0,10), to=end.toISOString().slice(0,10)
+        return <button key={label} aria-pressed={filters.from===from && filters.to===to} onClick={()=>{
+          const next={...filters,from,to}
+          setFilters(next);setDraft(next)
+        }}>{label}</button>
+      })}</div>
+      <details className="bi-definitions"><summary>Custom dates and filters</summary><form className="bi-filters" onSubmit={e=>{e.preventDefault();setFilters({...draft});}}>
       <label>From<input type="date" required max={draft.to} value={draft.from} onChange={e=>setDraft({...draft,from:e.target.value})}/></label>
       <label>To<input type="date" required min={draft.from} max={today()} value={draft.to} onChange={e=>setDraft({...draft,to:e.target.value})}/></label>
       <label>Brand<select value={draft.brand} onChange={e=>setDraft({...draft,brand:e.target.value})}><option value="">All brands</option>{report?.brands?.map(b=><option key={b}>{b}</option>)}</select></label>
-      <label>Purchase type<select value={draft.orderType} onChange={e=>setDraft({...draft,orderType:e.target.value})}><option value="all">All purchases</option><option value="po">Pre-order lines</option><option value="stock">Ready-stock lines</option></select></label>
-      <label>Inactivity threshold (days)<input type="number" min="30" max="730" required value={draft.inactivityDays} onChange={e=>setDraft({...draft,inactivityDays:e.target.value})}/></label>
+      <label>Purchase type<select value={draft.orderType} onChange={e=>setDraft({...draft,orderType:e.target.value})}><option value="all">All purchases</option><option value="po">Pre-orders</option><option value="stock">Ready stock</option></select></label>
+      <label>Inactive after (days)<input type="number" min="30" max="730" required value={draft.inactivityDays} onChange={e=>setDraft({...draft,inactivityDays:e.target.value})}/></label>
       <button className="shop-primary" disabled={loading}>Update report</button>
-    </form>}
+    </form></details></>}
     {tab === 'Targets' ? <Targets/> : <AdminDataGate loading={loading} error={error} showRefreshError label="Loading business intelligence…" onRetry={()=>setRetry(n=>n+1)}>
       {report && !report.ready && <Empty>{report.message}</Empty>}
       {report?.ready && <>
-        <div className="bi-coverage"><strong>{report.filters.from} — {report.filters.to}</strong><span>Active-data coverage starts {report.coverage.from}. First observed ≠ lifetime new customer.</span><span>Calculated {new Date(report.calculatedAt).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'})} IST · Source updated {new Date(report.projectionUpdatedAt).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'})} IST</span>
-          {report.coverage.requestedBeforeCoverage && <strong>Partial coverage: earlier dates have not been reconciled.</strong>}{report.coverage.truncated && <strong>24-month window: earlier purchase history is not included.</strong>}</div>
+        <div className="bi-coverage"><strong>{report.filters.from} — {report.filters.to}</strong><span>{report.filters.brand || "All brands"} · {{all:"All purchases",po:"Pre-orders",stock:"Ready stock"}[report.filters.orderType]}</span><span>Updated {new Date(report.projectionUpdatedAt).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'})} IST</span>
+          {report.coverage.requestedBeforeCoverage && <strong>Records start on {report.coverage.from}. Earlier dates are missing.</strong>}{report.coverage.truncated && <strong>24-month window: earlier purchase history is not included.</strong>}</div>
         {report.quality.noCoverage && <p role="status">This period is outside available coverage. Figures are unavailable, rather than zero.</p>}
         {report.quality.incompletePurchases && <p role="alert">Some purchase lines could not be valued. Purchase totals are unavailable and tables contain valid records only. Review data quality before using this period.</p>}
         {report.metrics.unknownUnits > 0 && <p role="status">{report.metrics.unknownUnits} SKU units have no reliable PO/ready-stock classification.</p>}
         {report.quality.unknownIdOrders>0 && <p role="status">{report.quality.unknownIdOrders} purchases have no stable customer ID and are excluded from buyer counts.</p>}
         {tab === 'Overview' && <>
-          <dl className="bi-metrics">{[
-            ['Qualifying purchases',number(report.metrics.orders)],['Purchasing customers',number(report.metrics.customers)],['First observed customers',number(report.metrics.firstObserved)],['Returning customers',number(report.metrics.returning)],
-            ['PO SKU units booked',number(report.metrics.poUnits)],['Ready-stock SKU units sold',number(report.metrics.stockUnits)],['Merchandise order value',money(report.metrics.merchandisePaise)],['Average merchandise value',money(report.metrics.averagePaise)],
-            ['Confirmed collections',money(report.metrics.confirmedPaise)],['Receipt-derived collections',money(report.metrics.receiptPaise)],['Confirmed refunds',money(report.metrics.refundsPaise)],['Current balance · selected purchases',money(report.metrics.outstandingPaise)]
-          ].map(([label,value])=><div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
-          <p className="bi-note">Collections include deposits, balance and delivery payments. Receipt collections overlap them; never add these figures together. Merchandise value is booked value, not fulfilled revenue.</p>
-          {report.quality.unavailablePaymentFilter && <p className="bi-note">Collections and balances are unavailable for brand or line-type filters: mixed payments cannot be safely allocated.</p>}
-          <section className="bi-section"><h2>Comparable-period growth</h2><p className="bi-growth">{report.quality.incompletePurchases ? 'Unavailable' : report.comparison.complete ? pct(report.comparison.growthPct) : 'Insufficient history'}</p><p className="bi-note">Compared with {report.comparison.from} — {report.comparison.to}. {report.comparison.growthPct===null?'No non-zero comparison baseline.':''}</p></section>
-          <section className="bi-section"><h2>Customer concentration</h2><p className="bi-note">Share of selected merchandise value held by the highest-value stable customer IDs.</p><div className="bi-concentration">{report.concentration.map(c=><div key={c.top}><span>Top {c.top}</span><strong>{pct(c.percent)}</strong><meter min="0" max="100" value={c.percent||0} aria-label={`Top ${c.top} customer share`}/><small>{money(c.valuePaise)}</small></div>)}</div></section>
+          <dl className="bi-metrics bi-summary">{[
+            ['Orders',number(report.metrics.orders),'Placed in this period'],
+            ['Order value',money(report.metrics.merchandisePaise),'Full model prices, including pre-orders'],
+            ['Payments received',money(report.metrics.confirmedPaise),'Confirmed in this period, including shipping and older orders'],
+            ['Still owed',money(report.metrics.outstandingPaise),'Current balance on orders from this period']
+          ].map(([label,value,hint])=><div key={label}><dt>{label}</dt><dd>{value}</dd><small>{hint}</small></div>)}</dl>
+          <p className="bi-note">A ₹200 deposit on a ₹1,500 pre-order counts as ₹1,500 in order value. Once confirmed, ₹200 is received and ₹1,300 remains due.</p>
+          <div className="bi-breakdown">
+            <section><h2>What sold?</h2>
+              <p>Pre-order units <strong>{number(report.metrics.poUnits)}</strong></p>
+              <p>Ready-stock units <strong>{number(report.metrics.stockUnits)}</strong></p>
+              <button className="bi-link" onClick={()=>setTab('Sales & Products')}>See sales by model →</button>
+            </section>
+            <section><h2>Who bought?</h2>
+              <p>Purchasing customers <strong>{number(report.metrics.customers)}</strong></p>
+              <p>Returning customers <strong>{number(report.metrics.returning)}</strong></p>
+              <button className="bi-link" onClick={()=>setTab('Customers')}>See customer history →</button>
+            </section>
+          </div>
+          {report.quality.unavailablePaymentFilter && <p className="bi-note">Choose All brands and All purchases to see payments and balances. A single payment can cover several models.</p>}
+          <details className="bi-definitions"><summary>More figures and monthly trends</summary>
+          <dl className="bi-metrics">{[["Average order value",money(report.metrics.averagePaise)],["First purchase on record",number(report.metrics.firstObserved)],["Refunds",money(report.metrics.refundsPaise)],["Receipt total",money(report.metrics.receiptPaise)]].map(([label,value])=><div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
+          <p className="bi-note">Records start on {report.coverage.from}. Receipts can include payments already counted above. Refunds are shown separately.</p>
+          <section className="bi-section"><h2>Change in order value</h2><p className="bi-growth">{report.quality.incompletePurchases ? 'Unavailable' : report.comparison.complete ? pct(report.comparison.growthPct) : 'Insufficient history'}</p><p className="bi-note">Compared with {report.comparison.from} — {report.comparison.to}. {report.comparison.growthPct===null?'No non-zero comparison baseline.':''}</p></section>
+          <section className="bi-section"><h2>Share of order value by top customers</h2><p className="bi-note">Each group includes the buyers who spent the most.</p><div className="bi-concentration">{report.concentration.map(c=><div key={c.top}><span>Top {c.top}</span><strong>{pct(c.percent)}</strong><meter min="0" max="100" value={c.percent||0} aria-label={`Top ${c.top} customer share`}/><small>{money(c.valuePaise)}</small></div>)}</div></section>
           <section className="bi-section"><h2>Monthly purchasing activity</h2>{!report.monthly.some(m=>m.orders>0)?<Empty/>:<><div className="bi-chart" aria-label="Monthly customer chart">{report.monthly.slice(-12).map(m=><button key={m.month} onClick={()=>chooseMonth(m.month)} aria-label={`${m.month}: ${m.customers} buyers, ${m.orders} purchases. Open this month.`}><span>{m.customers}</span><i style={{height:`${Math.max(2,m.customers/Math.max(1,...report.monthly.map(x=>x.customers))*100)}px`}}/><small>{m.month.slice(2)}</small></button>)}</div><Table label="Monthly purchase totals" headings={['Month','Purchases','Buyers','First observed','Returning','Merchandise value']}>{report.monthly.map(m=><tr key={m.month}><th scope="row"><button className="bi-link" onClick={()=>chooseMonth(m.month)}>{m.month}</button></th><td>{m.orders}</td><td>{m.customers}</td><td>{m.firstObserved}</td><td>{m.returning}</td><td>{money(m.valuePaise)}</td></tr>)}</Table></>}</section>
-          <PurchaseRecords rows={report.records.slice(0,recordLimit)}/>{report.records.length>recordLimit&&<button className="shop-secondary" onClick={()=>setRecordLimit(n=>n+30)}>Load more purchases</button>}
+          </details>
+          <details className="bi-definitions"><summary>View individual orders</summary><PurchaseRecords rows={report.records.slice(0,recordLimit)}/>{report.records.length>recordLimit&&<button className="shop-secondary" onClick={()=>setRecordLimit(n=>n+30)}>Load more purchases</button>}</details>
           <Exclusions report={report} onSaved={()=>setRetry(n=>n+1)}/>
         </>}
         {tab === 'Customers' && <>
-          <div className="bi-toolbar"><label className="bi-search"><Search size={16} aria-hidden="true"/><input aria-label="Search purchasing customers" placeholder="Find a customer" value={search} onChange={e=>setSearch(e.target.value)}/></label><label>Sort by<select value={sort} onChange={e=>setSort(e.target.value)}><option value="orders">Observed lifetime purchases</option><option value="value">Observed purchase value</option><option value="recent">Last purchase</option></select></label><label>Activity<select value={frequency} onChange={e=>setFrequency(e.target.value)}><option value="all">All observed customers</option><option value="frequent">5+ orders in a month</option><option value="consistent">5+ orders in 2+ months</option><option value="inactive">Inactive customers</option></select></label></div>
+          <div className="bi-toolbar"><label className="bi-search"><Search size={16} aria-hidden="true"/><input aria-label="Search purchasing customers" placeholder="Find a customer" value={search} onChange={e=>setSearch(e.target.value)}/></label><label>Sort by<select value={sort} onChange={e=>setSort(e.target.value)}><option value="orders">Most orders</option><option value="value">Highest spend</option><option value="recent">Last purchase</option></select></label><label>Activity<select value={frequency} onChange={e=>setFrequency(e.target.value)}><option value="all">All customers</option><option value="frequent">5+ orders in a month</option><option value="consistent">5+ orders in 2+ months</option><option value="inactive">Inactive customers</option></select></label></div>
           <p className="bi-note">History and frequency are measured across available coverage; the selected date period is shown separately. Inactivity considers open POs and purchasing intervals. It does not trigger messages.</p>
           <div className="bi-segments">{report.segments.map(s=><span key={s.label}><strong>{s.count}</strong> {s.label}</span>)}</div>
-          {customers.length===0?<Empty>No customers match this view. Historical reconciliation is pending.</Empty>:<><Table label="Customer monthly activity heatmap" headings={['Customer','Observed orders',...report.monthly.slice(-12).map(m=>m.month)]}>{customers.map(c=><tr key={c.id}><th scope="row">{c.name}<small>{c.email||c.id}</small></th><td>{c.observedOrders}</td>{report.monthly.slice(-12).map(m=><td key={m.month} className={(c.monthly[m.month]||0)>=5?'bi-heat-high':(c.monthly[m.month]||0)>0?'bi-heat-some':''} aria-label={`${c.name}, ${m.month}, ${c.monthly[m.month]||0} purchases`}>{c.monthly[m.month]||0}</td>)}</tr>)}</Table>
-          <Table label="Customer purchase history and contact" headings={['Customer','Value · coverage','Selected period','Last purchase','Activity','Contact & history']}>{customers.map(c=><tr key={c.id}><th scope="row">{c.name}<small>{c.email||'Email unavailable'}</small></th><td>{money(c.purchaseValuePaise)}</td><td>{c.periodOrders} purchases<br/>{money(c.periodValuePaise)}</td><td>{c.lastPurchase}</td><td>{c.inactivity==='insufficient-history'?'Insufficient history':c.inactivity==='open-preorder'?'Open pre-order':c.inactivity}<small>Threshold: {c.inactivityThresholdDays} days</small></td><td><details><summary>Purchase history</summary>{c.history.map(r=><p key={r.id}>{r.date} · {r.orderNumber} · {money(r.valuePaise)}</p>)}<small>History details above follow available coverage and the brand/type filters.</small></details>{/^(\+?91)?[6-9]\d{9}$/.test(c.phone?.replace(/[\s-]/g,''))&&<a className="bi-link" target="_blank" rel="noopener noreferrer" href={'https://wa.me/'+c.phone.replace(/\D/g,'').replace(/^(\d{10})$/,'91$1')}>Open WhatsApp <ArrowUpRight size={13}/></a>}</td></tr>)}</Table></>}
+          {customers.length===0?<Empty>No customers match these filters.</Empty>:<><Table label="Customer monthly activity heatmap" headings={['Customer','Orders on record',...report.monthly.slice(-12).map(m=>m.month)]}>{customers.map(c=><tr key={c.id}><th scope="row">{c.name}<small>{c.email||c.id}</small></th><td>{c.observedOrders}</td>{report.monthly.slice(-12).map(m=><td key={m.month} className={(c.monthly[m.month]||0)>=5?'bi-heat-high':(c.monthly[m.month]||0)>0?'bi-heat-some':''} aria-label={`${c.name}, ${m.month}, ${c.monthly[m.month]||0} purchases`}>{c.monthly[m.month]||0}</td>)}</tr>)}</Table>
+          <Table label="Customer purchase history and contact" headings={['Customer','Total on record','Selected period','Last purchase','Activity','Contact & history']}>{customers.map(c=><tr key={c.id}><th scope="row">{c.name}<small>{c.email||'Email unavailable'}</small></th><td>{money(c.purchaseValuePaise)}</td><td>{c.periodOrders} purchases<br/>{money(c.periodValuePaise)}</td><td>{c.lastPurchase}</td><td>{c.inactivity==='insufficient-history'?'Insufficient history':c.inactivity==='open-preorder'?'Open pre-order':c.inactivity}<small>Threshold: {c.inactivityThresholdDays} days</small></td><td><details><summary>Purchase history</summary>{c.history.map(r=><p key={r.id}>{r.date} · {r.orderNumber} · {money(r.valuePaise)}</p>)}<small>History details above follow available coverage and the brand/type filters.</small></details>{/^(\+?91)?[6-9]\d{9}$/.test(c.phone?.replace(/[\s-]/g,''))&&<a className="bi-link" target="_blank" rel="noopener noreferrer" href={'https://wa.me/'+c.phone.replace(/\D/g,'').replace(/^(\d{10})$/,'91$1')}>Open WhatsApp <ArrowUpRight size={13}/></a>}</td></tr>)}</Table></>}
         </>}
         {tab === 'Sales & Products' && <>
           <section className="bi-section"><h2>Models purchased</h2><p className="bi-note">Sellable SKU units; a set is one SKU unless pack size is explicitly captured.</p>{!report.products.length?<Empty/>:<Table label="Product sales" headings={['Model','Brand','SKU units','PO units','Merchandise value']}>{report.products.map(p=><tr key={p.productId}><th scope="row">{p.name}</th><td>{p.brand}</td><td>{p.units}</td><td>{p.poUnits}</td><td>{money(p.valuePaise)}</td></tr>)}</Table>}</section>
@@ -81,7 +111,7 @@ export default function BusinessIntelligence() {
     </AdminDataGate>}
   </section>;
 }
-function PurchaseRecords({ rows }) {return <section className="bi-section"><h2>Underlying qualifying purchases</h2>{!rows.length?<Empty/>:<Table label="Underlying qualifying purchases" headings={['Order','Date','Customer','Lines','Merchandise value']}>{rows.map(r=><tr key={r.id}><th scope="row">{r.orderNumber}</th><td>{r.date}</td><td>{r.name||'Customer ID unavailable'}</td><td><details><summary>{r.lines.length} lines</summary>{r.lines.map((l,i)=><p key={i}>{l.quantity} × {l.name} · {l.isPrebook===null?'Type unknown':l.isPrebook?'PO':'Ready stock'} · {money(l.valuePaise)}</p>)}</details></td><td>{money(r.valuePaise)}</td></tr>)}</Table>}</section>;}
+function PurchaseRecords({ rows }) {return <section className="bi-section"><h2>Orders in this period</h2>{!rows.length?<Empty/>:<Table label="Underlying qualifying purchases" headings={['Order','Date','Customer','Lines','Merchandise value']}>{rows.map(r=><tr key={r.id}><th scope="row">{r.orderNumber}</th><td>{r.date}</td><td>{r.name||'Customer ID unavailable'}</td><td><details><summary>{r.lines.length} lines</summary>{r.lines.map((l,i)=><p key={i}>{l.quantity} × {l.name} · {l.isPrebook===null?'Type unknown':l.isPrebook?'PO':'Ready stock'} · {money(l.valuePaise)}</p>)}</details></td><td>{money(r.valuePaise)}</td></tr>)}</Table>}</section>;}
 function Exclusions({ report, onSaved }) {
   const [entries,setEntries]=useState(report.exclusions||[]),[kind,setKind]=useState('source'),[id,setId]=useState(''),[reason,setReason]=useState('');
   const [busy,setBusy]=useState(false),[error,setError]=useState('');
