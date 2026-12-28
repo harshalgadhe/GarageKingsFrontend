@@ -15,6 +15,7 @@ import { addModelToCart, readCart, subscribeCart, writeCart } from '../lib/cart'
 import { logError } from '../lib/telemetry'
 import { rememberViewedModel } from '../lib/recentlyViewed'
 import { trackTourCartAddition } from '../lib/shoppingTour'
+import StorefrontBackLink from '../components/common/StorefrontBackLink'
 
 function imageUrl(image) {
   if (typeof image === 'string') return image
@@ -258,14 +259,14 @@ export default function ProductDetail() {
 
       <main className={canPurchase ? `product-with-purchase-bar${preOrder ? ' product-with-preorder-bar' : ''}` : undefined}>
         <div className="shop-wrap hidden pb-3 lg:block">
-          <Link to="/marketplace" className="shop-back"><ArrowLeft size={15} aria-hidden="true" /> Back to shop</Link>
+          <StorefrontBackLink className="shop-back"><ArrowLeft size={15} aria-hidden="true" /> Back</StorefrontBackLink>
         </div>
         <section className="shop-wrap grid gap-5 pb-10 lg:grid-cols-12 lg:gap-8 lg:pt-0!">
           <motion.div initial={reduceMotion ? false : { opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: reduceMotion ? 0 : 0.22 }} className="relative min-w-0 self-start lg:col-span-7">
             <div className="shop-panel shop-product-photo product-detail-photo relative flex aspect-square flex-col overflow-hidden p-2 sm:p-3">
-              <button onClick={() => navigate('/marketplace')} aria-label="Back to shop" className="absolute left-4 top-4 z-30 grid h-11 w-11 place-items-center rounded-full border border-[var(--shop-border)] bg-white text-[var(--shop-muted)] backdrop-blur-md transition hover:border-[var(--shop-border)] hover:text-[var(--shop-text)] lg:hidden">
+              <StorefrontBackLink aria-label="Go back" className="absolute left-4 top-4 z-30 grid h-11 w-11 place-items-center rounded-full border border-[var(--shop-border)] bg-white text-[var(--shop-muted)] backdrop-blur-md transition hover:border-[var(--shop-border)] hover:text-[var(--shop-text)] lg:hidden">
                 <ArrowLeft size={16} />
-              </button>
+              </StorefrontBackLink>
               <div
                 className="relative z-10 flex min-h-0 w-full flex-1 touch-pan-y select-none items-center justify-center"
                 onTouchStart={handleGalleryTouchStart}

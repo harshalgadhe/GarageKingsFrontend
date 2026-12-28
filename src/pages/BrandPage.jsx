@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { ArrowLeft, Search } from 'lucide-react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useParams, useSearchParams } from 'react-router-dom'
 import Navigation from '../components/Navigation'
 import Footer from '../components/Footer'
 import ShopProductCard from '../components/common/ShopProductCard'
@@ -11,15 +11,16 @@ import { buildBrandTheme } from '../data/brandThemes'
 
 export default function BrandPage() {
   const { slug } = useParams()
+  const [params, setParams] = useSearchParams()
   const [theme, setTheme] = useState(null)
   const [brandLoading, setBrandLoading] = useState(true)
   const [products, setProducts] = useState([])
   const [loading, setLoading] = useState(true)
   const [loadedFilters, setLoadedFilters] = useState(null)
-  const [searchQuery, setSearchQuery] = useState('')
-  const [debouncedSearch, setDebouncedSearch] = useState('')
-  const [availability, setAvailability] = useState('all')
-  const [page, setPage] = useState(1)
+  const [searchQuery, setSearchQuery] = useState(() => params.get('search') || '')
+  const [debouncedSearch, setDebouncedSearch] = useState(() => params.get('search') || '')
+  const [availability, setAvailability] = useState(() => ['stock','prebook'].includes(params.get('availability')) ? params.get('availability') : 'all')
+  const [page, setPage] = useState(() => Math.max(1, Math.min(10000, Number.parseInt(params.get('page'),10) || 1)))
   const [total, setTotal] = useState(0)
   const [totalPages, setTotalPages] = useState(1)
   const [brandError, setBrandError] = useState(false)
@@ -27,6 +28,21 @@ export default function BrandPage() {
   const [retry, setRetry] = useState(0)
   const filtersKey = JSON.stringify([slug, debouncedSearch, availability])
   const filterLoading = loadedFilters?.slug === slug && (loadedFilters.key !== filtersKey || searchQuery.trim() !== debouncedSearch)
+
+  function updateLocation(values, replace = true) {
+    const next = new URLSearchParams(params)
+    for (const [key, value] of Object.entries(values)) {
+      if (value === '' || value === 'all' || key === 'page' && value === 1) next.delete(key)
+      else next.set(key, String(value))
+    }
+    setParams(next, { replace })
+  }
+  useEffect(() => {
+    setSearchQuery(params.get('search') || '')
+    setDebouncedSearch(params.get('search') || '')
+    setAvailability(['stock','prebook'].includes(params.get('availability')) ? params.get('availability') : 'all')
+    setPage(Math.max(1, Math.min(10000, Number.parseInt(params.get('page'),10) || 1)))
+  }, [params, slug])
 
   useEffect(() => {
     let active = true
@@ -48,6 +64,7 @@ export default function BrandPage() {
     const timer = window.setTimeout(() => {
       setDebouncedSearch(trimmed)
       setPage(1)
+      updateLocation({ search: trimmed, page: 1 })
     }, 350)
     return () => window.clearTimeout(timer)
   }, [searchQuery, debouncedSearch])
@@ -85,7 +102,10 @@ export default function BrandPage() {
   const changeAvailability = (value) => {
     setAvailability(value)
     setPage(1)
+    setDebouncedSearch(searchQuery.trim())
+    updateLocation({ availability: value, search: searchQuery.trim(), page: 1 })
   }
+  const changePage = value => { setPage(value); updateLocation({ page: value }, false) }
   const retryAction = <button type="button" className="shop-secondary mt-3" onClick={() => setRetry(value => value + 1)}>Retry</button>
 
   return (
@@ -128,9 +148,9 @@ export default function BrandPage() {
             </p>}
           </div>
           {!productsError && totalPages > 1 && <nav aria-label="Collection pages" className="mt-8 flex items-center justify-center gap-4">
-            <button type="button" disabled={loading || page <= 1} onClick={() => setPage(page - 1)} className="shop-field px-3 disabled:opacity-50">Previous</button>
+            <button type="button" disabled={loading || page <= 1} onClick={() => changePage(page - 1)} className="shop-field px-3 disabled:opacity-50">Previous</button>
             <span className="text-sm">Page {page} of {totalPages}</span>
-            <button type="button" disabled={loading || page >= totalPages} onClick={() => setPage(page + 1)} className="shop-field px-3 disabled:opacity-50">Next</button>
+            <button type="button" disabled={loading || page >= totalPages} onClick={() => changePage(page + 1)} className="shop-field px-3 disabled:opacity-50">Next</button>
           </nav>}
         </>}
       </main>

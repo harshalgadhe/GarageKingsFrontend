@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { ArrowRight, Search } from 'lucide-react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import Navigation from '../components/Navigation'
 import Footer from '../components/Footer'
 import PageLoader from '../components/PageLoader'
@@ -9,7 +9,9 @@ import { getBrands } from '../lib/db'
 
 export default function BrandsIndex() {
   const navigate = useNavigate()
-  const [query, setQuery] = useState('')
+  const [params, setParams] = useSearchParams()
+  const query = params.get('search') || ''
+  const setQuery = value => { const next = new URLSearchParams(params); if(value)next.set('search',value);else next.delete('search');setParams(next,{replace:true}) }
   const [brands, setBrands] = useState([])
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState(false)

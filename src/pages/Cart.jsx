@@ -5,6 +5,7 @@ import Navigation from '../components/Navigation'
 import Footer from '../components/Footer'
 import { readCart, writeCart } from '../lib/cart'
 import { getProduct } from '../lib/db'
+import StorefrontBackLink, { browsingReturnPath } from '../components/common/StorefrontBackLink'
 
 export default function Cart() {
   const navigate = useNavigate()
@@ -81,13 +82,12 @@ export default function Cart() {
 
       <div className="shop-wrap flex-1 pb-10">
         {/* Breadcrumb / Back Link */}
-        <Link 
-          to="/marketplace" 
+        <StorefrontBackLink
           className="shop-back mb-3"
         >
           <ArrowLeft size={14} className="group-hover:-translate-x-1 transition-transform" />
-          Back to shop
-        </Link>
+          Back
+        </StorefrontBackLink>
 
         <header className="mb-5 sm:mb-7">
           <h1 className="shop-heading">Your cart</h1>
@@ -251,7 +251,7 @@ export default function Cart() {
               </button>
 
               <Link
-                to="/marketplace"
+                to={browsingReturnPath()}
                 className="w-full block text-center py-3 rounded-xl border border-[var(--shop-border)] hover:border-current text-[var(--shop-muted)] hover:text-[var(--shop-text)] text-xs font-bold uppercase tracking-wider transition-all cursor-pointer mt-3"
               >
                 Continue Browsing
