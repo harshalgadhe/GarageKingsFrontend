@@ -6,7 +6,7 @@ import { Search } from 'lucide-react';
 import Pagination from './Pagination';
 import ModelThumbnail from '../account/ModelThumbnail';
 import ReceiptBody from '../common/ReceiptBody';
-import { getReceiptDetails } from '../../lib/db';
+import { archiveRequest, getReceiptDetails } from '../../lib/db';
 import { formatReceiptDate } from '../../lib/receiptDates';
 import { courierTrackingPage } from '../../lib/tracking';
 
@@ -211,7 +211,7 @@ export default function AdminOrdersTab({
             onChange={event => { setOrderSource(event.target.value); setOrdersPage(1); }} className="shop-field mt-1 block w-full px-3">
             <option value="online">Online orders</option>
             <option value="legacy">Legacy orders</option>
-            <option value="all">All sources</option>
+            <option value="combined">All sources</option>
           </select>
         </label>
         {/* Status Filter Tabs */}
@@ -251,10 +251,10 @@ export default function AdminOrdersTab({
           <div className="py-12 text-center text-xs text-zinc-500 font-mono">No orders found.</div>
         ) : (
           groupedOrders.map(order => (
-            <div key={order.id} className="bg-[var(--shop-surface)] border border-[var(--shop-border)] rounded-2xl p-5 space-y-4 hover:border-[var(--shop-border)] transition-colors">
+            <div key={order.id} className="bg-[var(--shop-surface)] border border-[var(--shop-border)] rounded-2xl p-3 space-y-1 hover:border-[var(--shop-border)] transition-colors">
               {/* Order Card Header */}
-              <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 border-b border-[var(--shop-border)] pb-3">
-                <div>
+              <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2">
+                <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="font-mono font-black text-[var(--shop-text)] text-xs">{order.orderNumber || `ORDER ${order.id.slice(0, 8)}`}</span>
                     <span className={`text-[8px] font-black uppercase px-2 py-0.5 rounded border ${statusBadgeClasses[order.status] || 'border-[var(--shop-border)] text-[var(--shop-muted)]'}`}>
@@ -270,19 +270,24 @@ export default function AdminOrdersTab({
                   {(order.customerName || order.customerEmail) && <p className="mt-1 text-xs text-[var(--shop-muted)] [overflow-wrap:anywhere]">
                     {[order.customerName, order.customerEmail].filter(Boolean).join(' Â· ')}
                   </p>}
-                  {(order.user_id || order.customerId) && <button type="button" disabled={reviewing}
-                    onClick={() => setOrderSearchQuery(order.user_id || order.customerId)}
-                    className="shop-secondary mt-1">Find this customerâ€™s orders</button>}
+                  <p className="mt-1 line-clamp-1 text-xs [overflow-wrap:anywhere]">{order.items[0]?.productName} {order.items.length>1 && ' + '+(order.items.length-1)+' more'}</p>
+                  {order.historical && <p className="text-xs">Legacy · {order.fulfillmentStatus==='delivered'?'Delivered':'Paid'} · Receipt {order.originalReceipt}</p>}
+                  {order.historyWarning && <p role="status">{order.historyWarning}</p>}
                   {order.orderKind === 'garage_shipment' && <p className="text-xs text-[var(--shop-muted)]">Combined Garage shipment</p>}
                   {order.orderKind === 'preorder_balance' && <p className="text-xs text-[var(--shop-muted)]">Pre-order balance payment</p>}
                   <div className="text-[10px] text-[var(--shop-muted)] font-mono mt-0.5">
-                    Placed: {new Date(order.createdAt).toLocaleString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit', hour12: true })}
+                    {order.historical ? 'Ordered ' : 'Placed: '}{order.historical ? new Date(order.createdAt).toLocaleDateString('en-IN',{dateStyle:'medium',timeZone:'Asia/Kolkata'}) : new Date(order.createdAt).toLocaleString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit', hour12: true })}
                   </div>
                 </div>
 
                 <div className="w-full sm:w-56 sm:shrink-0"><PaymentTotals record={order} /></div>
               </div>
 
+              <details className="space-y-3">
+                <summary className="cursor-pointer min-h-11 py-3 text-sm font-semibold text-[var(--shop-text)]">{['payment_review','late_payment_review'].includes(order.status)?'Review payment':'More details'}</summary>
+                  {(order.user_id || order.customerId) && <button type="button" disabled={reviewing}
+                    onClick={() => setOrderSearchQuery(order.user_id || order.customerId)}
+                    className="shop-secondary mt-1">Find this customerâ€™s orders</button>}
               {/* Items List */}
               <div className="space-y-1.5">
                 {order.items.map((item, idx) => (
@@ -298,6 +303,15 @@ export default function AdminOrdersTab({
                 ))}
               </div>
 
+              {order.historical ? <div className="space-y-2">
+                <p className="text-sm">Shipping {shippingMoney.format(order.shippingFee)} · Legacy order</p>
+                <button type="button" className="shop-secondary" onClick={async()=>{
+                  if(!window.confirm('Remove '+order.originalReceipt+' from My Orders and dashboard totals? The original receipt will stay in the admin archive.'))return
+                  try{
+                    await archiveRequest(true,{id:order.archiveKey,confirmed:true,unlink:true})
+                    await fetchOrders(ordersPage,orderSearchQuery,orderFilter)
+                  }catch(e){window.alert(e.message)}
+                }}>Remove legacy order</button></div> : <>
               {/* Shipping & Tracking details if available */}
               {!order.parcels?.length && (order.courierPartner || order.trackingNumber) && (
                 <div className="bg-black/30 border border-[var(--shop-border)] rounded-xl p-3 text-[10px] font-mono flex flex-wrap gap-x-6 gap-y-1">
@@ -435,6 +449,8 @@ export default function AdminOrdersTab({
                   </button>
                 </div>
               )}
+              </>}
+              </details>
             </div>
           ))
         )}

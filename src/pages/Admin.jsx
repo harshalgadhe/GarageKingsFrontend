@@ -410,7 +410,7 @@ export default function Admin() {
   const [missingCatalogPrice, setMissingCatalogPrice] = useState(false);
   const [missingCatalogPhoto, setMissingCatalogPhoto] = useState(false);
   const [orderSearchQuery, setOrderSearchQuery] = useState('');
-  const [orderSource, setOrderSource] = useState('online');
+  const [orderSource, setOrderSource] = useState('combined');
   const [receiptOrderId, setReceiptOrderId] = useState(null); // open ReceiptModal for this orderId
 
   // --- PAGINATION & OBSERVABILITY STATES ---
@@ -1244,6 +1244,13 @@ export default function Admin() {
     fetchCacheRef.current[key] = now;
     return false;
   };
+
+  useEffect(() => {
+    if (!isAuthenticated || !isAdmin || adminTab !== 'catalog' || catalogSubTab !== 'products') return;
+    const refreshStock = () => fetchInventory(inventoryPage, inventorySearchQuery);
+    window.addEventListener('focus',refreshStock);
+    return () => window.removeEventListener('focus',refreshStock);
+  },[isAuthenticated,isAdmin,adminTab,catalogSubTab,inventoryPage,inventorySearchQuery,missingCatalogPrice,missingCatalogPhoto]);
 
   const fetchInventory = async (page, search) => {
     const params = inventoryParams(page, search);

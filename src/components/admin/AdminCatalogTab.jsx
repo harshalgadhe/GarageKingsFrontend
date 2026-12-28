@@ -505,7 +505,7 @@ export default function AdminCatalogTab({
                             ? 'border-[#C8AE7D]/25 bg-[#C8AE7D]/10 text-[#D7BD85]'
                             : 'border-emerald-500/20 bg-emerald-500/[0.08] text-emerald-800'
                         }`}>
-                          {isPoItem ? 'Pre-booking' : 'In stock'}
+                          {isPoItem ? 'Pre-order' : 'Stock'} · {car.availableStock ?? car.stock ?? car.totalStock ?? '—'} available
                         </span>
                         {(car.isFeatured || car.is_featured) && (
                           <span className="rounded-full border border-[#E1BD65]/25 bg-[#E1BD65]/10 px-2 py-1 text-[8px] font-bold uppercase tracking-[0.12em] text-[#805d23]">Featured</span>
