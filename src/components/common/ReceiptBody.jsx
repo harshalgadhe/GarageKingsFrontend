@@ -87,6 +87,7 @@ export default function ReceiptBody({ r, forPrint = false }) {
                   <div style={{ textAlign:"center", color:"#4b5563" }}>{it.qty}</div>
                   <div style={{ color:"#1f2937", overflowWrap:"anywhere" }}>
                     {it.description}
+                    {(it.sku || it.modelId) && <div style={{fontSize:10,color:'#374151',overflowWrap:'anywhere'}}>SKU ID: {it.sku || it.modelId}</div>}
                     {itemized && it.eta && <div style={{ color:'#9a3412', marginTop:2 }}>ETA {it.eta}</div>}
                   </div>
                   {itemized && <div style={money}>{it.unitPrice == null ? '—' : `₹${fmt(it.unitPrice)}`}</div>}

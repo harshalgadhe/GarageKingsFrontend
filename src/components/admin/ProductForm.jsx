@@ -517,12 +517,12 @@ export default function ProductForm({
           </h4>
 
           <details className="rounded-lg border border-[var(--shop-border)] p-3">
-            <summary className="cursor-pointer py-2 font-semibold">Optional analytics attributes</summary>
-            <p className="my-2 text-[var(--shop-muted)]">Leave unknown values blank. Use the same reviewed family ID only for confirmed packaging variants of the same model.</p>
+            <summary className="cursor-pointer py-2 font-semibold">Optional reporting details</summary>
+            <p className="my-2 text-[var(--shop-muted)]">Leave unknown values blank. For a 5-car set, enter 5. Use the same group ID only for identical models sold in different packaging. Cost is what you paid for the whole pack.</p>
             <div className="grid gap-3 md:grid-cols-2">
-              <label>Physical models in this SKU<input type="number" min="1" max="10000" step="1" value={packSize} onChange={e=>setPackSize(e.target.value)} className="mt-1 w-full rounded-lg border border-[var(--shop-border)] bg-[var(--shop-surface)] p-3"/></label>
-              <label>Reviewed model-family ID<input maxLength="100" pattern="[a-zA-Z0-9_-]+" value={modelFamilyId} onChange={e=>setModelFamilyId(e.target.value)} className="mt-1 w-full rounded-lg border border-[var(--shop-border)] bg-[var(--shop-surface)] p-3"/></label>
-              <label>Verified acquisition cost (₹ · private)<input type="number" min="0.01" step="0.01" value={verifiedCost} onChange={e=>setVerifiedCost(e.target.value)} className="mt-1 w-full rounded-lg border border-[var(--shop-border)] bg-[var(--shop-surface)] p-3"/></label>
+              <label>Cars per pack<input type="number" min="1" max="10000" step="1" value={packSize} onChange={e=>setPackSize(e.target.value)} className="mt-1 w-full rounded-lg border border-[var(--shop-border)] bg-[var(--shop-surface)] p-3"/></label>
+              <label>Packaging group ID<input maxLength="100" pattern="[a-zA-Z0-9_-]+" value={modelFamilyId} onChange={e=>setModelFamilyId(e.target.value)} className="mt-1 w-full rounded-lg border border-[var(--shop-border)] bg-[var(--shop-surface)] p-3"/></label>
+              <label>Confirmed cost per pack (₹ · private)<input type="number" min="0.01" step="0.01" value={verifiedCost} onChange={e=>setVerifiedCost(e.target.value)} className="mt-1 w-full rounded-lg border border-[var(--shop-border)] bg-[var(--shop-surface)] p-3"/></label>
             </div>
           </details>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-3">

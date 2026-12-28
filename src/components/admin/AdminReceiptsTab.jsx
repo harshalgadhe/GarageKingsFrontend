@@ -510,7 +510,7 @@ export default function AdminReceiptsTab({
                         onSelectProduct={car => {
                           const desc = `${car.brand || ''} ${car.name || ''}${car.grade ? ' - ' + car.grade : ''}`.trim();
                           const amt = String(car.price || car.sellingPrice || 0);
-                          const newItem = { qty: 1, description: desc, amount: amt };
+                          const newItem = { qty: 1, sku: car.sku || "", description: desc, amount: amt };
                           setReceiptForm(prev => {
                             const first = prev.items[0];
                             const isEmpty = prev.items.length === 1 && !first?.description && !first?.amount;
@@ -522,6 +522,9 @@ export default function AdminReceiptsTab({
 
                     {receiptForm.items.map((item, index) => (
                       <div key={index} className="grid grid-cols-12 gap-2 items-center bg-[var(--shop-elevated)] p-2 sm:p-3 border border-[var(--shop-border)] rounded-xl w-full min-w-0 max-w-full">
+                        <label className="col-span-12 text-xs">SKU ID
+                          <input type="text" maxLength={100} placeholder="e.g. GT1253" className="shop-field block w-full mt-1 px-2" value={item.sku ?? item.modelId ?? ''} onChange={e=>setReceiptForm(prev=>({...prev,items:prev.items.map((line,i)=>i===index?{...line,sku:e.target.value}:line)}))}/>
+                        </label>
                         <div className="col-span-3 sm:col-span-2">
                           <label className="block text-[9px] sm:text-[10px] font-semibold text-[var(--shop-muted)] uppercase mb-1">Qty</label>
                           <input type="number" min="1" value={item.qty}
@@ -674,8 +677,8 @@ export default function AdminReceiptsTab({
                   <span className="font-bold text-[var(--shop-text)] block">{r.customerName}</span>
                   {r.customerPhone && <span className="text-[10px] text-[var(--shop-muted)] font-mono block">{r.customerPhone}</span>}
                   {Array.isArray(r.items) && r.items.length > 0 && (
-                    <span className="text-[10px] text-[var(--shop-muted)] font-mono block max-w-xs truncate mt-0.5" title={r.items.map(it => it.description).filter(Boolean).join(", ")}>
-                      {r.items.map(it => it.description).filter(Boolean).join(", ")}
+                    <span className="text-[10px] text-[var(--shop-muted)] font-mono block max-w-xs truncate mt-0.5" title={r.items.map(it => [it.sku || it.modelId,it.description].filter(Boolean).join(" · ")).filter(Boolean).join(", ")}>
+                      {r.items.map(it => [it.sku || it.modelId,it.description].filter(Boolean).join(" · ")).filter(Boolean).join(", ")}
                     </span>
                   )}
                 </td>

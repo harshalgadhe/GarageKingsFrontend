@@ -759,7 +759,7 @@ export default function Admin() {
       const itemsPayload = validItems.map(it => ({
         ...it,
         qty: Number(it.qty) || 1,
-        description: it.description.trim(),
+        description: it.description.trim(), sku: String(it.sku ?? it.modelId ?? "").trim(),
         amount: Number(it.amount) || 0
       }));
 
@@ -827,7 +827,7 @@ export default function Admin() {
       items: Array.isArray(r.items) && r.items.length > 0 ? r.items.map(it => ({
         ...it,
         qty: it.qty || 1,
-        description: it.description || '',
+        description: it.description || '', sku: it.sku ?? it.modelId ?? '',
         amount: it.amount !== undefined ? it.amount : ''
       })) : [{ qty: 1, description: '', amount: '' }],
       includeShipping: r.includeShipping !== undefined ? r.includeShipping : true,
