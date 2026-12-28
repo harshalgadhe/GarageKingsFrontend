@@ -43,7 +43,7 @@ function ShareModel({ name }) {
     }
   }
   return <div>
-    <button type="button" onClick={share} className="shop-back gap-2" aria-label="Share model"><Share2 size={16} aria-hidden="true" /> <span className="hidden lg:inline">Share model</span></button>
+    <button type="button" onClick={share} className="product-share-control" aria-label="Share model"><Share2 size={16} aria-hidden="true" /> <span className="hidden lg:inline">Share model</span></button>
     {status && <p role="status" className="text-sm text-[var(--shop-muted)]">{status}</p>}
     {manualLink && <input readOnly aria-label="Product link" value={manualLink} onFocus={event => event.currentTarget.select()} className="shop-field w-full px-3" />}
   </div>

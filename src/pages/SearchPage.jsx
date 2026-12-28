@@ -14,8 +14,8 @@ const money = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR
 const priceLabel = value => money.format(value).replace(/\.00$/, '')
 const resultPositions = new Map()
 
-function ModelLinks({ models, compact = false, showPrice = false, onOpenModel }) {
-  return <ul className={`catalog-search__list${compact ? ' catalog-search__list--recent' : ''}${showPrice ? ' catalog-search__list--results' : ''}`}>
+function ModelLinks({ models, compact = false, showPrice = false, discovery = false, onOpenModel }) {
+  return <ul className={`catalog-search__list${compact ? ' catalog-search__list--recent' : ''}${showPrice ? ' catalog-search__list--results' : ''}${discovery ? ' catalog-search__list--discovery' : ''}`}>
     {models.map(model => {
       const preorder = model.isPrebook || model.status === 'Pre-Order'
       const soldOut = model.isSoldOut || Number(model.availableStock ?? model.stock) <= 0
@@ -24,7 +24,17 @@ function ModelLinks({ models, compact = false, showPrice = false, onOpenModel })
       return <li key={model.id}>
         <Link to={`/product/${encodeURIComponent(model.id)}`} title={model.name} onClick={onOpenModel}>
           <ModelThumbnail item={model} />
-          {showPrice ? <div className="min-w-0">
+          {discovery ? <div className="discovery-card__body">
+            <span className="discovery-card__title">{model.name}</span>
+            <span className="discovery-card__meta">{[model.brand, soldOut ? 'Sold out' : preorder ? 'Pre-order' : 'In stock'].filter(Boolean).join(' · ')}</span>
+            <span className="discovery-card__footer">
+              <span>{price > 0 && (preorder && !soldOut && deposit > 0 && deposit <= price ? <>
+                <span className="block"><strong>{priceLabel(deposit)}</strong> deposit</span>
+                <span className="block"><strong>{priceLabel(price)}</strong> total</span>
+              </> : <strong>{priceLabel(price)}</strong>)}</span>
+              {preorder && model.customerEta && <span className="discovery-card__eta">Est. arrival<br />{model.customerEta}</span>}
+            </span>
+          </div> : showPrice ? <div className="min-w-0">
             <span className="block font-semibold">{model.name}</span>
             <span className="mt-1 block text-xs text-[var(--shop-muted)]">{soldOut ? 'Sold out' : preorder ? 'Pre-order' : 'In stock'}</span>
             {price > 0 && <span className="mt-1 block text-sm font-semibold">
@@ -176,7 +186,7 @@ export default function SearchPage() {
             </Link>
           </li>)}</ul>
         </section>}
-        {picks.length > 0 && <section className="catalog-search__group"><h2>{picks[0].reason === 'personal' ? 'Picked for your Garage' : 'Discover models'}</h2><ModelLinks models={picks} /></section>}
+        {picks.length > 0 && <section className="catalog-search__group"><h2>{picks[0].reason === 'personal' ? 'Picked for your Garage' : 'Discover models'}</h2><ModelLinks models={picks} discovery /></section>}
       </>}
     </main>
     <Footer />

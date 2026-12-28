@@ -7,7 +7,7 @@ import { readCart, subscribeCart, writeCart } from '../../lib/cart'
 import { isShoppingTourActive, tourActiveKey, tourItemKey, tourProductKey } from '../../lib/shoppingTour'
 
 const dismissedKey = 'gk-shopping-tour-dismissed'
-const openModel = { selector: '.shop-grid a.shop-card__media', title: 'Open a model', text: 'Tap a product photo to see its price, availability, and photos.' }
+const openModel = { selector: '.shop-grid a.shop-card__media', title: 'Open a model', text: 'Tap a product photo to see its price, availability, and photos. The tour uses your real cart; you can remove its item when you exit.' }
 const pickQuantity = { selector: '[data-order-tour="quantity"]', title: 'Choose a quantity', text: 'Use the minus and plus buttons to choose how many you want.' }
 const addToCart = { selector: '[data-order-tour="add"]', title: 'Add the model to your cart', text: 'Tap the highlighted button to review your selection in the cart.' }
 const checkout = { selector: '[data-order-tour="checkout"]', title: 'Go to checkout', text: 'Review your cart, then tap Proceed to Checkout. Sign in if prompted.' }
@@ -168,17 +168,17 @@ export default function ShoppingTour({ pathname }) {
   const panelMaxHeight = box ? Math.max(0, box.safeBottom - box.safeTop) : 160
 
   return <>
-    {showInvitation && createPortal(<aside className="shopping-guide" aria-labelledby="shopping-guide-title" style={{ bottom: invitationBottom }}>
-      <span className="shopping-guide__icon" aria-hidden="true"><Map size={20} /></span>
+    {showInvitation && createPortal(<aside className={`shopping-guide${!active ? ' shopping-guide--compact' : ''}`} aria-labelledby="shopping-guide-title" style={{ bottom: invitationBottom }}>
+      {active && <span className="shopping-guide__icon" aria-hidden="true"><Map size={20} /></span>}
       <div className="shopping-guide__copy">
-        <h2 id="shopping-guide-title">{active ? 'Ordering tour in progress' : 'First time ordering?'}</h2>
-        <p>{active && step ? 'This step will appear when its controls are ready.' : active ? 'Continue from your current step.' : 'Walk through ordering. Adding a model puts a real item in your cart.'}</p>
+        <h2 id="shopping-guide-title">{active ? 'Ordering tour in progress' : 'First order?'}</h2>
+        {active && <p>{step ? 'This step will appear when its controls are ready.' : 'Continue from your current step.'}</p>}
       </div>
       {(!active || !step) && <button type="button" className="shopping-tour-start" onClick={() => {
         sessionStorage.setItem(tourActiveKey, '1')
         if (step) setActive(true)
         else navigate('/marketplace')
-      }}>{active ? 'Resume tour' : 'Start tour'} <ArrowRight size={16} aria-hidden="true" /></button>}
+      }}>{active ? 'Resume tour' : 'Take a tour'} <ArrowRight size={16} aria-hidden="true" /></button>}
       <button type="button" className="shopping-guide__dismiss" onClick={finish}>{active ? 'Skip tour' : 'Dismiss'}</button>
       {active && canRemoveTourItem && <button type="button" className="shopping-guide__remove min-h-11 text-sm font-semibold" onClick={removeItemAndFinish}>Remove tour item and exit</button>}
     </aside>, document.body)}
