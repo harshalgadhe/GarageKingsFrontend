@@ -335,6 +335,9 @@ export default function AdminOrdersTab({
 
               {order.historical ? <div className="space-y-2">
                 <p className="text-sm">Shipping {shippingMoney.format(order.shippingFee)} · Legacy order</p>
+                {order.historicalPayments?.map((payment,index) => <p key={payment.receiptNumber}>
+                  {index === 0 ? 'Deposit' : 'Final payment'} &middot; {payment.receiptNumber} &middot; {payment.date} &middot; {shippingMoney.format(payment.amount)}
+                </p>)}
                 <button type="button" className="shop-secondary" onClick={async()=>{
                   if(!window.confirm('Remove '+order.originalReceipt+' from My Orders and dashboard totals? The original receipt will stay in the admin archive.'))return
                   try{
