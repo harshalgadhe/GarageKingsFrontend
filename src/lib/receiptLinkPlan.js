@@ -18,6 +18,7 @@ export function receiptLinkPlan(rows, selected, email) {
       continue
     }
     let reason = row.holdReason
+    if (reason?.split(" · ").every(part => part.startsWith("Missing catalog model ") || part.startsWith("Missing SKU for "))) reason = ""
     if (row.owner || [row.email,row.linkedEmail,row.suggestion].some(value => value && normalize(value) !== target)) reason = 'Different customer email'
     else if (row.sk !== selected.sk && accountConflict) reason = 'Phone shared across email addresses'
     else if (row.sk !== selected.sk && (!normalize(selected.customer) || normalize(row.customer) !== normalize(selected.customer))) reason = 'Different or missing buyer name'
