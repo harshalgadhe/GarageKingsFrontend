@@ -11,7 +11,7 @@ const API_BASE_URL = '/api/v1';
 
 export function historicalReceipt(r){
   return {receiptNumber:r.number,receiptDate:r.date,customerName:r.customer,companyName:'Garage Kings India',
-    formatType:'standard',amountPaid:r.paid/100,includeShipping:r.shipping>0,shippingCharges:r.shipping/100,
+    formatType:r.openPreorder?'prebooking':'standard',pendingBalance:(r.balancePaise || 0)/100,amountPaid:r.paid/100,includeShipping:r.shipping>0,shippingCharges:r.shipping/100,
     items:r.items.map(l=>({description:l.title,sku:l.catalogSku || l.sku,qty:l.qty,amount:l.unit/100}))}
 }
 

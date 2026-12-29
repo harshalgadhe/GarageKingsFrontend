@@ -298,7 +298,7 @@ export default function AdminOrdersTab({
                     {[order.customerName, order.customerEmail].filter(Boolean).join(' Â· ')}
                   </p>}
                   <p className="mt-1 line-clamp-1 text-xs [overflow-wrap:anywhere]">{order.items[0]?.productName} {order.items.length>1 && ' + '+(order.items.length-1)+' more'}</p>
-                  {order.historical && <p className="text-xs">Legacy · {order.fulfillmentStatus==='delivered'?'Delivered':'Paid'} · Receipt {order.originalReceipt}</p>}
+                  {order.historical && <p className="text-xs">Legacy · {order.fulfillmentStatus==='delivered'?'Delivered':order.fulfillmentStatus==='waiting'?'Waiting for arrival':'Paid'} · Receipt {order.originalReceipt}</p>}
                   {order.historyWarning && <p role="status">{order.historyWarning}</p>}
                   {order.orderKind === 'garage_shipment' && <p className="text-xs text-[var(--shop-muted)]">Combined Garage shipment</p>}
                   {order.orderKind === 'preorder_balance' && <p className="text-xs text-[var(--shop-muted)]">Pre-order balance payment</p>}
