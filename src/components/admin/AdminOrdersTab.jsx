@@ -1,3 +1,5 @@
+import OrderHistory from '../account/OrderHistory';
+import { archivedOrderCards } from '../../lib/archivedOrderCards';
 import PaymentTotals from './PaymentTotals';
 import PaymentReminder from './PaymentReminder';
 import React, { useState } from 'react';
@@ -27,8 +29,7 @@ const websiteStatuses = {
   cancelled: 'Cancelled',
   payment_timeout: 'Payment expired',
 };
-const orderFilters = ['all', 'awaiting_review', 'payment_review', 'late_payment_review', 'overdue_review', 'payment_refunded', 'payment_pending', 'payment_rejected', 'approved',
-  'packing', 'Shipped', 'Delivered', 'payment_timeout', 'cancelled', 'Verification Pending', 'Confirmed', 'Pre-Order', 'Awaiting Stock'];
+const orderFilters = ['all', 'awaiting_review', 'payment_pending', 'approved', 'fulfillment', 'cancelled', 'payment_timeout'];
 const shippingStatuses = { packing: 'Preparing to ship', shipped: 'Shipped', delivered: 'Delivered' };
 
 function ProofPreview({ url }) {
@@ -130,6 +131,27 @@ export default function AdminOrdersTab({
   fetchOrders,
   loadAllData
 }) {
+  const [previewEmail, setPreviewEmail] = useState('');
+  const [previewOrders, setPreviewOrders] = useState(null);
+  const [previewError, setPreviewError] = useState('');
+  React.useEffect(() => {
+    if (!previewEmail) return;
+    const controller = new AbortController();
+    async function loadPreview() {
+      try {
+        const response = await fetch(`${API_BASE_URL}/admin/customer-orders-preview?email=${encodeURIComponent(previewEmail)}`, { credentials: 'include', signal: controller.signal });
+        if (!response.ok) throw new Error(response.status === 404 ? 'No linked customer account found.' : 'Could not load the customer preview.');
+        const { orders, receipts } = await response.json();
+        if (!controller.signal.aborted) setPreviewOrders([...orders.map(order =>
+          ['payment_pending', 'payment_rejected'].includes(order.status) && Date.parse(order.paymentDueAt) <= Date.now()
+            ? { ...order, paymentExpired: true } : order), ...archivedOrderCards(receipts)]);
+      } catch (error) {
+        if (!controller.signal.aborted) setPreviewError(error.message);
+      }
+    }
+    loadPreview();
+    return () => controller.abort();
+  }, [previewEmail, API_BASE_URL]);
   const [reviewing, setReviewing] = useState(false);
   const [reviewError, setReviewError] = useState('');
   async function reviewPayment(order, paymentDecision, details) {
@@ -152,6 +174,11 @@ export default function AdminOrdersTab({
       setReviewing(false);
     }
   }
+  if (previewEmail) return <section className="space-y-4">
+    <button className="shop-secondary" onClick={() => setPreviewEmail('')}>Back to admin orders</button>
+    <p>Read-only customer preview &middot; {previewEmail}</p>
+    {previewError ? <p role="alert">{previewError}</p> : previewOrders ? <OrderHistory orders={previewOrders} preview /> : <p role="status">Loading My Orders...</p>}
+  </section>;
   return (
     <div className="space-y-6">
       {reviewError && <p role="alert" className="text-sm text-red-800">{reviewError}</p>}
@@ -219,7 +246,7 @@ export default function AdminOrdersTab({
           Order status
           <select aria-label="Order status" disabled={reviewing} value={orderFilter}
             onChange={event => { setOrderFilter(event.target.value); setOrdersPage(1); }} className="shop-field mt-1 block w-full px-3 sm:min-w-52">
-            {orderFilters.map(status => <option key={status} value={status}>{status === 'all' ? 'All orders' : websiteStatuses[status] || shippingStatuses[status] || status}</option>)}
+            {orderFilters.map(status => <option key={status} value={status}>{status === 'all' ? 'All except expired' : status === 'fulfillment' ? 'Preparing, shipped or delivered' : websiteStatuses[status] || shippingStatuses[status] || status}</option>)}
           </select>
         </label>
 
@@ -285,6 +312,9 @@ export default function AdminOrdersTab({
 
               <details className="space-y-3">
                 <summary className="cursor-pointer min-h-11 py-3 text-sm font-semibold text-[var(--shop-text)]">{['payment_review','late_payment_review'].includes(order.status)?'Review payment':'More details'}</summary>
+                  {order.customerEmail && <button type="button" className="shop-secondary mt-1" onClick={() => {
+                    setPreviewOrders(null); setPreviewError(''); setPreviewEmail(order.customerEmail);
+                  }}>Preview customer My Orders</button>}
                   {(order.user_id || order.customerId) && <button type="button" disabled={reviewing}
                     onClick={() => setOrderSearchQuery(order.user_id || order.customerId)}
                     className="shop-secondary mt-1">Find this customer’s orders</button>}

@@ -26,7 +26,7 @@ let lastCatalog
 export default function Marketplace() {
   const cartCount = useSyncExternalStore(subscribeCart, countCartModels)
   const location = useLocation()
-  const initial = useRef(lastCatalog && (!location.search || lastCatalog.search === location.search) ? lastCatalog : null).current
+  const initial = useRef(window.history.state?.catalogView ?? (lastCatalog && (!location.search || lastCatalog.search === location.search) ? lastCatalog : null)).current
   const [isMobile, setIsMobile] = useState(() => window.matchMedia('(max-width: 767px)').matches)
   const cached = useRef(initial?.mobile === isMobile && Date.now() - initial.savedAt < 60_000 ? initial : null)
   const [cars, setCars] = useState(() => cached.current?.cars || [])
@@ -38,7 +38,7 @@ export default function Marketplace() {
   const [searchQuery, setSearchQuery] = useState(initialSearch || initial?.searchQuery || '')
   
   // Pagination & Filtering States
-  const [page, setPage] = useState(() => cached.current?.page || 1)
+  const [page, setPage] = useState(() => cached.current?.page || (!isMobile && initial?.page) || 1)
   const [retry, setRetry] = useState(0)
   const [totalPages, setTotalPages] = useState(() => cached.current?.totalPages || 1)
   const [totalItems, setTotalItems] = useState(() => cached.current?.totalItems || 0)
@@ -74,6 +74,19 @@ export default function Marketplace() {
       totalPages, totalItems, filtersKey, brandFilter, scaleFilter, availability, orderType, sort, searchQuery,
       savedAt: loadedFilters === filtersKey && cars.length ? loadedAt.current : 0 }
   })
+  useEffect(() => {
+    function rememberCatalog() {
+      const view = snapshot.current
+      if (!view) return
+      window.history.replaceState({ ...window.history.state, catalogView: {
+        ...view, cars: isMobile ? view.cars : [], savedAt: isMobile ? view.savedAt : 0,
+        scroll: window.scrollY,
+      } }, '')
+    }
+    if (!isLoading && !error && loadedFilters === filtersKey) rememberCatalog()
+    window.addEventListener('pagehide', rememberCatalog)
+    return () => window.removeEventListener('pagehide', rememberCatalog)
+  }, [page, isMobile, isLoading, error, loadedFilters, filtersKey])
   useLayoutEffect(() => () => {
     lastCatalog = { ...snapshot.current, scroll: window.scrollY }
   }, [])
@@ -141,6 +154,10 @@ export default function Marketplace() {
         const carData = await getCars(params)
 
         if (controller.signal.aborted) return
+        if (page > (carData.totalPages || 1)) {
+          setPage(carData.totalPages || 1)
+          return
+        }
         loadedAt.current = Date.now()
 
         const rawProducts = (carData.products || []).map(p => ({

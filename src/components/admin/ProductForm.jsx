@@ -1,6 +1,6 @@
 import AdminDataGate from './AdminDataGate';
 import React, { useState, useEffect } from 'react';
-import { Upload, X, Check, Eye, Layers, Star } from 'lucide-react';
+import { Upload, X, Check, Eye, Layers } from 'lucide-react';
 import { checkProductSkuAvailability, getCatalogLookups, uploadImageToStorage } from '../../lib/db';
 import ShopProductCard from '../common/ShopProductCard';
 import SearchableSelect from './SearchableSelect';
@@ -52,7 +52,6 @@ export default function ProductForm({
 
   // Pre-Booking / PO Order
   const [isPrebook, setIsPrebook] = useState(false);
-  const [isFeatured, setIsFeatured] = useState(false);
   const [arrivalDate, setArrivalDate] = useState(''); // String: e.g. "Q3 2026"
 
   const [validationError, setValidationError] = useState('');
@@ -109,7 +108,6 @@ export default function ProductForm({
       setSubtagInput('');
 
       setIsPrebook(initialData.isPrebook || initialData.status === 'Pre-Order' || false);
-      setIsFeatured(Boolean(initialData.isFeatured));
       setArrivalDate(
         initialData.customerEta ??
         initialData.arrivalDate ??
@@ -165,7 +163,6 @@ export default function ProductForm({
       setImages([]);
 
       setIsPrebook(false);
-      setIsFeatured(false);
       setArrivalDate('');
     }
   }, [initialData]);
@@ -294,7 +291,7 @@ export default function ProductForm({
         image: primaryImage,
         images: images,
         isPrebook: isPrebook,
-        isFeatured: isFeatured,
+        isFeatured: Boolean(initialData?.isFeatured),
         status: isPrebook ? 'Pre-Order' : 'Published',
         poAmount: poDepositAmount,
         prebookDepositAmount: poDepositAmount,
@@ -691,31 +688,6 @@ export default function ProductForm({
               No images added for this product yet.
             </div>
           )}
-        </div>
-
-        {/* PRE-BOOKING / PO RELEASE SECTION */}
-        <div className="rounded-xl border border-[#E1BD65]/20 bg-[#E1BD65]/[0.045] p-4">
-          <div className="flex items-center justify-between gap-5">
-            <div className="flex items-start gap-3">
-              <span className="mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-lg border border-[#E1BD65]/20 bg-[#E1BD65]/10 text-[#805d23]">
-                <Star size={15} fill={isFeatured ? 'currentColor' : 'none'} />
-              </span>
-              <div>
-                <label htmlFor="featured-product" className="block text-xs font-bold text-[var(--shop-text)]">Feature on homepage</label>
-                <span className="mt-1 block max-w-md text-[10px] leading-4 text-[var(--shop-muted)]">Makes this the main model in the homepage collection preview. Selecting it replaces the previously featured model.</span>
-              </div>
-            </div>
-            <label className="relative inline-flex shrink-0 cursor-pointer items-center">
-              <input
-                id="featured-product"
-                type="checkbox"
-                checked={isFeatured}
-                onChange={event => setIsFeatured(event.target.checked)}
-                className="peer sr-only"
-              />
-              <span className="h-6 w-11 rounded-full bg-[var(--shop-surface)] transition peer-checked:bg-[#E1BD65] peer-focus-visible:ring-2 peer-focus-visible:ring-[#E1BD65]/40 after:absolute after:left-[2px] after:top-[2px] after:h-5 after:w-5 after:rounded-full after:border after:border-[var(--shop-border)] after:bg-white after:transition-transform after:content-[''] peer-checked:after:translate-x-full" />
-            </label>
-          </div>
         </div>
 
         {/* SUBMIT ACTIONS */}

@@ -1,3 +1,4 @@
+import { archivedOrderCards } from '../lib/archivedOrderCards';
 import { archiveRequest } from '../lib/db'
 import React, { useState, useEffect } from 'react';
 import { useLocation, useNavigate, Link } from 'react-router-dom';
@@ -109,12 +110,7 @@ export default function Account() {
     if(!customerEmail || activeSection!=='website-orders')return;
     let current=true;
     archiveRequest(false).then(rows=>{
-      if(current)setPast({customerEmail,orders:rows.map(r=>({
-        id:'history-'+(r.orderId||r.number),orderNumber:r.orderNumber||r.number,receiptId:r.number,createdAt:r.orderDate||r.date,
-        fulfillmentStatus:r.fulfillmentStatus,
-        totalPrice:r.paid/100,status:'approved',remainingBalance:0,
-        items:r.items.map(l=>({name:l.title,quantity:l.qty,unitPrice:l.unit/100,isPrebook:false,image:l.image,productId:l.productId}))
-      }))})
+      if(current)setPast({customerEmail,orders:archivedOrderCards(rows)})
     }).catch(()=>{if(current)setPast({customerEmail,error:true,orders:[]})})
     return ()=>{current=false}
   },[customerEmail,activeSection]);

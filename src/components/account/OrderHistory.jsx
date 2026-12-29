@@ -89,7 +89,7 @@ const typeOf = order => order.orderKind === 'garage_shipment' ? 'shipments'
   : order.orderKind === 'preorder_balance' || order.bookingType === 'pre_order' || order.items?.some(item => item.isPrebook) ? 'preorder' : 'stock';
 const pageSize = 8;
 
-export default function OrderHistory({ orders, initialFilter = 'all', focusOrderId = '' }) {
+export default function OrderHistory({ orders, initialFilter = 'all', focusOrderId = '', preview = false }) {
   const [filter, setFilter] = useState(initialFilter);
   const [page, setPage] = useState(1);
   const [paying, setPaying] = useState(null);
@@ -198,7 +198,7 @@ export default function OrderHistory({ orders, initialFilter = 'all', focusOrder
         {(order.customerMessage || order.rejectionReason) && <p className="whitespace-pre-line rounded-lg bg-[var(--shop-surface)] p-2 text-sm [overflow-wrap:anywhere]">
           <strong>From GarageKings</strong> {order.rejectionReason || order.customerMessage}
         </p>}
-        {(canPay || canPayBalance || parcels.length > 0 || canRequestShipment) && <div className="flex flex-wrap items-center gap-2 border-t border-[var(--shop-border)] pt-3">
+        {!preview && (canPay || canPayBalance || parcels.length > 0 || canRequestShipment) && <div className="flex flex-wrap items-center gap-2 border-t border-[var(--shop-border)] pt-3">
           {canPay && <Link to={`/checkout?order=${encodeURIComponent(order.id)}`} className="shop-primary">
             {order.status === 'payment_rejected' ? 'Replace screenshot' : 'Upload proof'}
           </Link>}
@@ -213,7 +213,7 @@ export default function OrderHistory({ orders, initialFilter = 'all', focusOrder
           </details>}
           {canRequestShipment && <Link to="/account#my-garage" className="shop-primary">Request shipping</Link>}
         </div>}
-        {order.paymentExpired && <ReportLatePayment orderId={order.id} />}
+        {!preview && order.paymentExpired && <ReportLatePayment orderId={order.id} />}
         <details className="group">
           <summary className="shop-back flex w-full cursor-pointer list-none justify-between border-t border-[var(--shop-border)] [&::-webkit-details-marker]:hidden">
             Order details <ChevronDown size={16} aria-hidden="true" className="group-open:rotate-180 motion-safe:transition-transform" />
@@ -237,7 +237,7 @@ export default function OrderHistory({ orders, initialFilter = 'all', focusOrder
             {order.fulfillmentMode && <p>{order.fulfillmentMode === 'ship_now' ? 'Ship now' : 'Hold in My Garage'}</p>}
             {order.shippingAddress && <p className="text-[var(--shop-muted)]">{[order.shippingRecipient, order.shippingAddress, order.shippingPhone].filter(Boolean).join(' · ')}</p>}
             {directTracking && <ShipmentTracking order={order} />}
-            {hasReceipt && <Link to={`/account/orders/${encodeURIComponent(order.id)}/receipt`} className="shop-secondary">
+            {!preview && hasReceipt && <Link to={`/account/orders/${encodeURIComponent(order.id)}/receipt`} className="shop-secondary">
               <Download size={16} aria-hidden="true" /> View receipt
             </Link>}
             {Number.isFinite(Date.parse(order.deliveredAt)) && <p>Delivered {shortDate.format(Date.parse(order.deliveredAt))}</p>}
